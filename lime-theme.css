@@ -806,7 +806,8 @@ body.game-shell { gap: 0; }
   #game.game-table #starter-guide { bottom: -27px; padding-block: 3px; font-size: 12px; }
 }
 
-@media (max-width: 760px) and (min-height: 700px) and (orientation: portrait) {
+@media (max-width: 760px) and (min-height: 700px) and (orientation: portrait),
+       (max-width: 420px) and (orientation: portrait) {
   #game.game-table .game-hud {
     grid-template-rows: auto auto;
     row-gap: 2px;

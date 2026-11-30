@@ -1,4 +1,5 @@
-import {availableHeads} from './assets/stack-order.mjs?rev=parcel26';
+import {relayItems} from './assets/stage-relay.mjs';
+import {availableHeads} from './assets/stack-order.mjs?rev=fair200v1';
 import {getLevel,ITEMS} from './data/levels.mjs';
 import {closedParcels,sealedIds} from './assets/parcel-orders.mjs';
 function complete(s){return s.goals.every(g=>s.collected[g.type]>=g.count)&&!closedParcels(s).length;}
@@ -39,7 +40,7 @@ export function vacuum(s){
  for(const type of targets){
   if(type===undefined)continue;
   result=collectTriple(s,type);
-  if(result||!s.config.layout?.parcels)break;
+  if(result||(!s.config.layout?.parcels&&!s.config.layout?.stageRelay))break;
  }
  if(result)s.uses.hint--;
  return result;
@@ -55,7 +56,8 @@ export function clearStarStack(s,id){
 function collectTriple(s,type,preferredId){
  const fromTray=s.tray.filter(item=>item.type===type);
  const sealed=s.config.layout?.parcels?sealedIds(s):null;
- const candidates=s.items.filter(item=>item.type===type&&!sealed?.has(item.id));
+ const active=s.config.layout?.stageRelay?relayItems(s):null;
+ const candidates=s.items.filter(item=>item.type===type&&!sealed?.has(item.id)&&(!active||active.has(item.id)));
  if(preferredId!==undefined)candidates.sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));
  const fromBoard=candidates.slice(0,3-fromTray.length);
  if(fromBoard.length+fromTray.length!==3)return null;

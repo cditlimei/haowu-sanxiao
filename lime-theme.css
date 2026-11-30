@@ -943,3 +943,12 @@ body.game-shell { gap: 0; }
 #game .parcel-ticket{position:absolute;display:flex;align-items:center;justify-content:center;gap:1px;right:3%;bottom:16%;width:72%;height:60%;background:#fffae8;border:1px solid #bd9861;border-radius:3px;box-shadow:0 2px 1px #94795170;transform:rotate(9deg);color:#354538}
 .parcel-ticket img{width:55%;height:125%;object-fit:contain}.parcel-ticket b{font:800 clamp(11px,3vw,14px)/1 system-ui}
 #game .sealed-parcel.unwrapping{pointer-events:none}
+
+#relay-stages {position:absolute;inset:1.5% 2.5% 2%;display:grid;grid-template-columns:1fr 1fr;gap:4px;pointer-events:none;z-index:2}
+#relay-stages[hidden] {display:none}
+#relay-stages div {display:flex;justify-content:center;align-items:flex-start;border:1px solid transparent;border-radius:18px;background:rgba(240,232,210,.22)}
+#relay-stages div.active {background:transparent;border:2px solid rgba(53,112,83,.68)}
+#relay-stages b {font:600 clamp(12px,2.8vw,15px)/1.2 system-ui,sans-serif;padding:4px 10px;border-radius:0 0 10px 10px;background:#f1e7cf;color:#685a49}
+#relay-stages .active b {background:#345f49;color:white}
+
+#game #relay-stages:not([hidden]) ~ #toast {top:29%;pointer-events:none}

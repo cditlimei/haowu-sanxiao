@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>好物三消</title><link rel="icon" href="assets/real-surfaces/tool-hint.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lime-theme.css?rev=parcel26"></head><body class="game-shell" data-release>
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>好物三消</title><link rel="icon" href="assets/real-surfaces/tool-hint.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lime-theme.css?rev=fair200v1"></head><body class="game-shell" data-release>
 <main id="game" class="game-table" aria-label="好物三消">
 <header class="game-hud">
   <span id="level">第 01 关</span>
@@ -8,7 +8,7 @@
 <section class="targets" aria-labelledby="target-heading">
   <h2 id="target-heading">收集目标</h2><div id="targets"></div>
 </section>
-<section id="playfield"><canvas id="scene" aria-label="三维物品桌，点击三个相同物件消除"></canvas><div id="toast" role="status"></div><div id="combo"></div><div id="starter-guide" role="status" hidden></div><div id="board-controls" hidden>
+<section id="playfield"><canvas id="scene" aria-label="三维物品桌，点击三个相同物件消除"></canvas><div id="relay-stages" aria-live="polite" hidden><div><b></b></div><div><b></b></div></div><div id="toast" role="status"></div><div id="combo"></div><div id="starter-guide" role="status" hidden></div><div id="board-controls" hidden>
   <button id="quick-zoom" aria-pressed="false" hidden>放大盘面</button>
   <button id="board-tools-toggle" aria-expanded="false" aria-controls="board-tools">盘面选项</button>
   <div id="board-tools" role="group" aria-label="盘面选项" hidden>
@@ -46,7 +46,7 @@
     <span id="level-quality" hidden></span><a id="source-link" hidden></a>
   </section>
 </div></main><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script><script type="module">
-import('./game.js?rev=century1').catch(error=>{
+import('./game.js?rev=fair200v1').catch(error=>{
  console.error('Game startup failed',error);
  document.getElementById('modal').hidden=false;
  document.getElementById('modal-title').textContent='游戏未能启动';

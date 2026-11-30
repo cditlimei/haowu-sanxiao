@@ -1,6 +1,7 @@
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=century1';
+import {stageForState} from './assets/stage-relay.mjs';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=fair200v1';
 import {parcelView} from './assets/parcel-view.mjs?rev=century1';
-import {availableHeads} from './assets/stack-order.mjs?rev=parcel26';
+import {availableHeads} from './assets/stack-order.mjs?rev=fair200v1';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
 import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-surfaces/individual-finish.mjs';
 import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
@@ -20,11 +21,11 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-layout.mjs?rev=parcel26';
+import {buildPile,settlePile} from './pile-layout.mjs?rev=fair200v1';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs?rev=opening25';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,undo,vacuum,clearStarStack,tick,settledGoalRemaining} from './rules.mjs?rev=parcel26';
+import {createState,pick,undo,vacuum,clearStarStack,tick,settledGoalRemaining} from './rules.mjs?rev=fair200v1';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -942,9 +943,19 @@ function updateStarterGuide(){
 
 function update(){
  renderDirty=true;
+ const relay=Boolean(state.config.layout?.stageRelay),panel=$('relay-stages');
+ panel.hidden=!relay;
+ if(relay){
+  const stage=stageForState(state);
+  for(const [i,side] of Array.from(panel.children).entries()){
+   const caption=(i===0?'灯台':'鼓台')+(i===stage?' · 可取':' · 候场');
+   side.classList.toggle('active',i===stage);
+   if(side.firstChild.textContent!==caption)side.firstChild.textContent=caption;
+  }
+ }
  const seals=state.config.layout?.parcels;
  $('level').textContent=state.config.layout?.parcelMode==='picnic'
-  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':`第${state.level}关`;
+  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':relay?'第200关 · 庙会换台':`第${state.level}关`;
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
  $('game').classList.toggle('vinyl-lesson',Boolean(state.config.vinyl));
  $('game').classList.toggle('starter-scene',state.level===1);
@@ -1262,6 +1273,7 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
+ if(state.config.layout?.stageRelay){toast('取亮台堆顶，凑三换台。槽里的对子会留下');return;}
  const orders=state.config.layout?.parcels;
  if(orders){
   const names=orders.map(p=>boardItemName(p.type));
@@ -1335,8 +1347,9 @@ function showResult(){
  if(win){
   $('modal').classList.add('victory');
   const picnic=state.config.layout?.parcelMode==='picnic';
-  $('modal-title').textContent=picnic?'野餐盒集齐！':'好物收齐！';
-  $('modal-text').textContent=picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
+  const fair=state.config.layout?.stageRelay;
+  $('modal-title').textContent=fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
+  $('modal-text').textContent=fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
   $('primary').textContent=next===null?'查看我的关卡':'挑战第 '+next+' 关';
   const figures=state.goals.slice(0,4).map(({type},i)=>{
    const img=new Image();img.alt='';img.src=boardItemIcon(type);

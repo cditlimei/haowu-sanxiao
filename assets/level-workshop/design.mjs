@@ -1,3 +1,5 @@
+import {secondHundredDeal,marketStage} from '../second-hundred.mjs';
+import {stageByLane,relayStage} from '../stage-relay.mjs';
 import {firstHundredDeal,picnic} from '../front-century.mjs';
 import {withParcelPlan} from '../parcel-orders.mjs?rev=century1';
 import {curveOffset} from './curve-offsets.mjs?rev=opening25';
@@ -474,10 +476,11 @@ export function hasTwoGoalOpening(config){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
- const edition=(!options.length||options[8])&&firstHundredDeal(config);
+ const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config));
  if(edition){
-  plan=config.id===100?{...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]}:
-   openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
+  if(config.id===100)plan={...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]};
+  else if(config.id===200)plan={...plan,stageRelay:true,pace:edition.pace,piles:marketStage.piles.map(p=>[...p]),route:[...marketStage.route]};
+  else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
  return options.length?plan:withParcelPlan(config,plan);
@@ -548,6 +551,7 @@ function standardDesign(config,tuned){
 }
 export function createPlay(d){return {piles:d.piles.map(s=>[...s]),tray:[],sets:0,collected:{},used:false,status:'playing'};}
 function sealedCount(p,d,i){
+ if(d.stageRelay && stageByLane[i]!==relayStage(p.sets,p.piles.map(pile=>pile.length>0)))return p.piles[i].length;
  const parcel=d.parcels?.find(order=>order.lane===i&&(p.collected[order.type]??0)<3);
  return parcel?.protectedCount??0;
 }
@@ -559,11 +563,12 @@ export function move(p,d,i,star=false){
  const t=p.piles[i].at(-1);
  if(star){
   if(!d.starAfter||p.used||p.sets<d.starAfter)return false;
+  const protectedDepth=p.piles.map((_,lane)=>sealedCount(p,d,lane));
   let count=p.tray.filter(v=>v===t).length;
-  if(count+p.piles.reduce((n,s,i)=>n+s.slice(sealedCount(p,d,i)).filter(v=>v===t).length,0)<3)return false;
+  if(count+p.piles.reduce((n,s,i)=>n+s.slice(protectedDepth[i]).filter(v=>v===t).length,0)<3)return false;
   p.tray=p.tray.filter(v=>v!==t);
   p.piles[i].pop();count++;
-  for(const [lane,s] of p.piles.entries())for(let j=s.length-1;j>=sealedCount(p,d,lane)&&count<3;j--)if(s[j]===t){s.splice(j,1);count++;}
+  for(const [lane,s] of p.piles.entries())for(let j=s.length-1;j>=protectedDepth[lane]&&count<3;j--)if(s[j]===t){s.splice(j,1);count++;}
   p.used=true;p.sets++;p.collected[t]=(p.collected[t]??0)+3;
  }else{
   p.tray.push(p.piles[i].pop());

@@ -1,4 +1,4 @@
-import {stackOrder} from './assets/stack-order.mjs?rev=parcel26';
+import {stackOrder} from './assets/stack-order.mjs?rev=fair200v1';
 import {level94Layout} from './level-94-layout.mjs';
 import {level56Layout} from './level-56-layout.mjs';
 import {level499Layout} from './level-499-layout.mjs';
@@ -26,7 +26,12 @@ export function buildPile(items,config,shuffle=0,presentation={}){
  const x0=(left-.5)*width,x1=(right-.5)*width,y0=(.5-bottom)*height,y1=(.5-top)*height;
  if(layout.chainStacks){
   const positions=new Map(),slots=[0,5,1,2,3,4];
-  if(shuffle)for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}
+  if(shuffle&&layout.stageRelay){
+   // Keep each stage on its labelled side when the rearrange booster is used.
+   for(const column of [[0,3,5],[1,2,4]])for(let i=column.length-1;i>0;i--){
+    const a=column[i],b=column[Math.floor(rand()*(i+1))];[slots[a],slots[b]]=[slots[b],slots[a]];
+   }
+  }else if(shuffle)for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}
   const fans=stackOrder(layout,shuffle);
   fans.forEach((ids,i)=>ids.forEach((id,layer)=>{
    const slot=slots[i],x=x0+(x1-x0)*(.26+.48*(slot%2));

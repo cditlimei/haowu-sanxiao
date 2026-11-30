@@ -1,5 +1,5 @@
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=parcel-rhythm1';
-import {parcelView} from './assets/parcel-view.mjs';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=century1';
+import {parcelView} from './assets/parcel-view.mjs?rev=century1';
 import {availableHeads} from './assets/stack-order.mjs?rev=parcel26';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
 import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-surfaces/individual-finish.mjs';
@@ -942,7 +942,9 @@ function updateStarterGuide(){
 
 function update(){
  renderDirty=true;
- $('level').textContent=`第${state.level}关`;
+ const seals=state.config.layout?.parcels;
+ $('level').textContent=state.config.layout?.parcelMode==='picnic'
+  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':`第${state.level}关`;
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
  $('game').classList.toggle('vinyl-lesson',Boolean(state.config.vinyl));
  $('game').classList.toggle('starter-scene',state.level===1);
@@ -1263,7 +1265,7 @@ function showLevelTip(){
  const orders=state.config.layout?.parcels;
  if(orders){
   const names=orders.map(p=>boardItemName(p.type));
-  const tip=names.length===1?'收齐三个'+names[0]+'，拆开图签包裹':state.config.layout.parcelMode==='choice'?names.join('、')+'各拆一包，先后由你选':'先收'+names[0]+'，再收'+names[1]+'拆第二包';
+  const tip=state.config.layout.parcelMode==='picnic'?'先选番茄或鸡蛋，再用吐司打开野餐盒':names.length===1?'收齐三个'+names[0]+'，拆开图签包裹':state.config.layout.parcelMode==='choice'?names.join('、')+'各拆一包，先后由你选':'先收'+names[0]+'，再收'+names[1]+'拆第二包';
   toast(tip);return;
  }
  const tip=openingTips.get(state.level);
@@ -1332,8 +1334,9 @@ function showResult(){
  );
  if(win){
   $('modal').classList.add('victory');
-  $('modal-title').textContent='好物收齐！';
-  $('modal-text').textContent='第 '+level+' 关完成';
+  const picnic=state.config.layout?.parcelMode==='picnic';
+  $('modal-title').textContent=picnic?'野餐盒集齐！':'好物收齐！';
+  $('modal-text').textContent=picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
   $('primary').textContent=next===null?'查看我的关卡':'挑战第 '+next+' 关';
   const figures=state.goals.slice(0,4).map(({type},i)=>{
    const img=new Image();img.alt='';img.src=boardItemIcon(type);

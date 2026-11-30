@@ -1,9 +1,11 @@
+import {picnic} from './front-century.mjs';
 import {chapterParcels} from './parcel-chapters.mjs?rev=parcel-rhythm1';
 
 // Slots in each rule: pile, loose items above the package, seal type.
 // Opening moves are verified in the game and reused by the editor and handbook.
 const orders = new Map([
  ...chapterParcels,
+ [100,picnic],
  [12, {seed:2061116726, seals:[[5,0,15]], opening:[0,0,4]}],
  [14, {seed:2061116746, seals:[[5,0,29],[2,0,16]], opening:[1,3,4,5,3,4,5]}],
  [569, {seed:2061120296, seals:[[4,0,29],[1,0,12588]], opening:[2,2,5,4,4,0,0]}],

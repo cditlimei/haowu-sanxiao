@@ -1,22 +1,26 @@
+import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
 import {getLevel} from '../data/levels.mjs?rev=opening25';
 import {createState} from '../rules.mjs?rev=parcel26';
-import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=opening25';
+import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=century1';
 
-import {parcelLayout} from './parcel-orders.mjs?rev=parcel-rhythm1';
+import {parcelLayout} from './parcel-orders.mjs?rev=century1';
 
 const compiled=new WeakMap();
 export function campaignConfig(level,variant,savedSeed){
  const base=getLevel(level,variant);
  if(level<=2||base.layout?.chainStacks||base.layout?.spreadTriples)return base;
+ const front=firstHundredDeal(base),frontSeed=base.seed+35011000;
+ const useFront=Boolean(front&&(savedSeed===undefined||savedSeed===frontSeed));
+ const priorSeed=useFront?undefined:savedSeed;
  const hasCurve=curveOffset(base)!==undefined;
  const previousCurveSeed=base.seed+35008000;
  const revisedOpening=hasTwoGoalOpening(base);
- const legacyOpening=revisedOpening&&savedSeed===previousCurveSeed;
+ const legacyOpening=revisedOpening&&priorSeed===previousCurveSeed;
  const curveSeed=revisedOpening&&!legacyOpening?base.seed+35009000:previousCurveSeed;
- const useCurve=hasCurve&&(savedSeed===undefined||savedSeed===curveSeed);
+ const useCurve=hasCurve&&(priorSeed===undefined||priorSeed===curveSeed);
  // A resumed curve deal uses the same baseline as a fresh deal.
- const baselineSeed=useCurve?undefined:savedSeed;
+ const baselineSeed=useCurve?undefined:priorSeed;
  const oldSeed=base.seed+([1529,1530].includes(level)?35001000:35000000);
  const tuned=hasChallengeDeal(base)&&baselineSeed!==oldSeed;
  const historical=hasChallengeDeal(base)&&!tuned;
@@ -35,9 +39,9 @@ export function campaignConfig(level,variant,savedSeed){
  const lateSeed=revised&&!originalTransition?base.seed+35007000:previousLateSeed;
  const useLate=late&&(baselineSeed===undefined||baselineSeed===lateSeed);
  const useCadence=cadence&&(baselineSeed===undefined||baselineSeed===cadenceSeed||useOpening||useLate);
- const cacheable=!legacyOpening&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
+ const cacheable=(!front||useFront)&&!legacyOpening&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
  if(cacheable&&compiled.has(base))return compiled.get(base);
- const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening);
+ const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening,useFront);
  const piles=plan.piles;
  const counts=new Map();
  for(const type of piles.flat())counts.set(type,(counts.get(type)??0)+1);
@@ -45,8 +49,8 @@ export function campaignConfig(level,variant,savedSeed){
  let id=0;
  const ids=new Map(inventory.map(({type,count})=>[type,Array.from({length:count},()=>id++)]));
  const fans=piles.map(pile=>pile.map(type=>ids.get(type).pop()));
- const seed=useCurve?curveSeed:useLate?lateSeed:useOpening?openingSeed:useCadence?cadenceSeed:useSample?sampleSeed:tuned?base.seed+35002000:oldSeed;
- const config={...base,seed,inventory,
+ const seed=useFront?frontSeed:useCurve?curveSeed:useLate?lateSeed:useOpening?openingSeed:useCadence?cadenceSeed:useSample?sampleSeed:tuned?base.seed+35002000:oldSeed;
+ const config={...base,...(useFront&&level===100?{title:'百关野餐盒'}:{}),seed,inventory,
   goals:plan.goals,boosters:{...base.boosters,star:plan.starAfter?1:0},
   layout:{...base.layout,aspect:.675,bounds:[.035,.08,.965,.89],fans,...parcelLayout(level,base.variant,seed,fans),chainStacks:true,starAfter:plan.starAfter},
   accuracy:plan.pace+' · 分层拆堆',notes:'点取各堆最上方的物件，凑齐三个同款。'};

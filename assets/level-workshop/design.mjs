@@ -1,4 +1,5 @@
-import {withParcelPlan} from '../parcel-orders.mjs?rev=parcel-rhythm1';
+import {firstHundredDeal,picnic} from '../front-century.mjs';
+import {withParcelPlan} from '../parcel-orders.mjs?rev=century1';
 import {curveOffset} from './curve-offsets.mjs?rev=opening25';
 import {LEVELS} from '../../data/levels.mjs?rev=opening25';
 import {challengeDeals} from './challenge-deals.mjs';
@@ -410,9 +411,9 @@ const lateOffsets={
 export function usesLateChallenge(config){
  return config.id>=1000&&config.variant===6&&!hasSampleStacks(config);
 }
-export function openingDeal(plan,config,offset,late=false){
+export function openingDeal(plan,config,offset,late=false,assignedPace){
  const id=config.id;
- const pace=id<=9?(id===3||id===7?'缓冲':id===5||id===9?'挑战':'拆堆'):plan.pace;
+ const pace=assignedPace??(id<=9?(id===3||id===7?'缓冲':id===5||id===9?'挑战':'拆堆'):plan.pace);
  const limit=pace==='缓冲'?4:pace==='挑战'?6:5;
  const r=rng(config.seed+93031+offset);
  const types=plan.piles.flat(),required=plan.goals.at(-1).type;
@@ -472,7 +473,12 @@ export function hasTwoGoalOpening(config){
  return config.id===15013&&config.variant===6;
 }
 export function design(config,...options){
- const plan=baseDesign(config,...options);
+ let plan=baseDesign(config,...options);
+ const edition=(!options.length||options[8])&&firstHundredDeal(config);
+ if(edition){
+  plan=config.id===100?{...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]}:
+   openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
+ }
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
  return options.length?plan:withParcelPlan(config,plan);
 }

@@ -38,7 +38,12 @@ export function parcelView(field, icon, name, notify, project) {
    card.classList.add('unwrapping');
    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
    card.animate([{opacity:1,scale:1},{opacity:0,scale:1.18,translate:'0 -9px'}],{duration:reduce?0:320}).finished.then(()=>card.remove(),()=>card.remove());
-   if (state.status === 'playing') notify(name(parcel.type) + '收齐，包裹拆开了！');
+   if (state.status === 'playing') {
+    if (state.config.layout.parcelMode === 'picnic') {
+     const next = closed.length===2?'再开另一份，凑齐吐司':closed.length===1?'收齐吐司，打开野餐盒':'收好青椒就出发';
+     notify(name(parcel.type)+'收齐！'+next);
+    } else notify(name(parcel.type) + '收齐，包裹拆开了！');
+   }
   }
   const live = new Set(state.items.map(item => item.id));
   for (const parcel of closed) {

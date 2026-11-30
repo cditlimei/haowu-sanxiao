@@ -1,7 +1,8 @@
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=tape400v1';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=cafe500v1';
 import {parcelView} from './assets/parcel-view.mjs?rev=century1';
-import {availableHeads,tapeFlipped} from './assets/stack-order.mjs?rev=tape400v1';
+import {counterRows} from './assets/breakfast-counter.mjs';
+import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=cafe500v1';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
 import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-surfaces/individual-finish.mjs';
 import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
@@ -10,7 +11,7 @@ import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
-import {captureRound,restoreRound} from './round-save.mjs?rev=tape400v1';
+import {captureRound,restoreRound} from './round-save.mjs?rev=cafe500v1';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
@@ -21,11 +22,11 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-layout.mjs?rev=tape400v1';
+import {buildPile,settlePile} from './pile-layout.mjs?rev=cafe500v1';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs?rev=opening25';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,undo,vacuum,clearStarStack,tick,settledGoalRemaining} from './rules.mjs?rev=tape400v1';
+import {createState,pick,undo,vacuum,clearStarStack,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=cafe500v1';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -948,7 +949,38 @@ function updateStarterGuide(){
  if(guide.textContent!==text)guide.textContent=text;
 }
 
+let servingRows=[];
+for(const [i,button] of Array.from($('order-rows').children).entries()){
+ button.onclick=()=>{
+  if(state.status!=='playing'||!servingRows[i])return;
+  starArmed=false;select(servingRows[i][0]);
+ };
+}
+function updateCounter(){
+ const food=state.config.layout?.breakfast,panel=$('breakfast');
+ panel.hidden=!food;
+ servingRows=[];
+ if(!food){$('order-rows').hidden=true;return;}
+ const orders=state.collected[food[0]];
+ panel.querySelector('b').textContent='出餐 '+orders+'/3';
+ const {heads,partners}=breakfastBoard(state);
+ servingRows=counterRows.map(([a,b])=>heads[a]&&partners.has(heads[a].id)?[heads[a].id,heads[b].id]:null);
+ $('order-rows').hidden=state.status!=='playing';
+ Array.from($('order-rows').children).forEach((label,i)=>label.hidden=!servingRows[i]);
+ positionOrders();
+}
+function positionOrders(){
+ if(!servingRows.length||$('order-rows').hidden)return;
+ const rect=canvas.getBoundingClientRect();
+ servingRows.forEach((ids,i)=>{
+  if(!ids)return;
+  const a=groups.get(ids[0]),b=groups.get(ids[1]);if(!a||!b)return;
+  const l=boardPoint(a.position),r=boardPoint(b.position),label=$('order-rows').children[i];
+  label.style.left=((l.x+r.x)/2-rect.left)+'px';label.style.top=((l.y+r.y)/2-rect.top)+'px';
+ });
+}
 function update(){
+ updateCounter();
  renderDirty=true;
  const tape=state.config.layout?.tapeTrigger,tapePanel=$('cassette');
  tapePanel.hidden=tape===undefined;
@@ -972,7 +1004,7 @@ function update(){
  }
  const seals=state.config.layout?.parcels;
  $('level').textContent=state.config.layout?.parcelMode==='picnic'
-  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':tape!==undefined?'第400关 · 双面录音带':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
+  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':state.config.layout?.breakfast?'第500关 · 街角早餐铺':tape!==undefined?'第400关 · 双面录音带':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
  $('game').classList.toggle('vinyl-lesson',Boolean(state.config.vinyl));
  $('game').classList.toggle('starter-scene',state.level===1);
@@ -1038,13 +1070,13 @@ function flyItem(item,start,end,size,endScale,onLand,className=''){
  return animation.finished.catch(()=>{}).then(()=>settleFlight(item.id,flight));
 }
 
-function removeToTray(item,index){
+function removeToTray(item,index,destination=traySlots[index]){
  const group=groups.get(item.id);
  const start=boardPoint(group.position);
  groups.delete(item.id);
  disposeGroup(group);
  if(reduceMotion.matches||document.hidden)return Promise.resolve();
- const slot=traySlots[index].getBoundingClientRect();
+ const slot=destination.getBoundingClientRect();
  const end={x:slot.left+slot.width/2,y:slot.top+slot.height/2};
  const size=Math.min(58,Math.max(32,slot.width*1.15));
  return flyItem(item,start,end,size,Math.min(slot.width,slot.height)/size,
@@ -1097,7 +1129,7 @@ function syncChainButtons(){
  starButton.hidden=!state.config.boosters.star||state.status!=='playing';
  if(starButton.hidden)return;
  const charge=state.config.layout.starAfter??2;
- const progress=Math.min(charge,state.config.inventory.reduce((sum,row)=>sum+state.collected[row.type],0)/3);
+ const progress=Math.min(charge,resolvedSets(state));
  starButton.disabled=!state.uses.star||progress<charge;
  const caption=!state.uses.star?'★ 已用':progress<charge?'★ 连消 '+progress+'/'+charge:starArmed?'选择要连消的堆顶':'★ 连消一次';
  if(starButton.textContent!==caption)starButton.textContent=caption;
@@ -1107,14 +1139,14 @@ function select(id){
   const result=clearStarStack(state,id);
   if(!result)return;
   starArmed=false;
-  const feedback=Promise.all(result.fromBoard.map((item,i)=>removeToTray(item,i)));
+  const feedback=Promise.all(result.fromBoard.map((item,i)=>removeToTray(item,i,result.served?$('breakfast').firstElementChild:traySlots[i])));
   layout();pileInstances.rebuild(groups.values());syncChainButtons();
-  beep(true);toast(result.kitScored?'三球配齐，得一分！':'连消！收齐三个'+boardItemName(result.type));finishAction(feedback);return;
+  beep(true);toast(result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':'连消！收齐三个'+boardItemName(result.type));finishAction(feedback);return;
  }
  const slot=state.tray.length;
  const result=pick(state,id);
  if(!result)return;
- const arrival=removeToTray(result.item,slot);
+ const arrival=result.served?Promise.all(result.fromBoard.map(i=>removeToTray(i,0,$('breakfast').firstElementChild))):removeToTray(result.item,slot);
  layout();
  pileInstances.rebuild(groups.values());
  beep();
@@ -1124,11 +1156,11 @@ function select(id){
   beep(true);
   combo=performance.now()-lastMatch<5000?combo+1:1;
   lastMatch=performance.now();
-  $('combo').textContent=result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
+  $('combo').textContent=result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
   $('combo').classList.remove('show');
   void $('combo').offsetWidth;
   $('combo').classList.add('show');
-  if(!reduceMotion.matches&&!document.hidden){
+  if(!result.served&&!reduceMotion.matches&&!document.hidden){
    const animation=traySlots[slot].animate([
     {boxShadow:'inset 0 0 0 2px #fff4b3, 0 0 10px #f6e887'},
     {boxShadow:'inset 0 0 0 1px transparent, 0 0 0 transparent'},
@@ -1290,6 +1322,7 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
+ if(state.config.layout?.breakfast){toast('先清开同排另一侧，让咖啡和甜甜圈一起露出来');return;}
  if(state.config.layout?.tapeTrigger!==undefined){
   toast(tapeFlipped(state.config.layout,state.collected)?'B 面从原堆底取物，接着凑槽里的对子':'第三个沙锤会翻转六堆，槽里已有的物件会留下');return;
  }
@@ -1369,8 +1402,8 @@ function showResult(){
   $('modal').classList.add('victory');
   const picnic=state.config.layout?.parcelMode==='picnic';
   const fair=state.config.layout?.stageRelay;
-  $('modal-title').textContent=state.config.layout?.tapeTrigger!==undefined?'双面录制完成！':state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
-  $('modal-text').textContent=state.config.layout?.tapeTrigger!==undefined?'四百关达成 · A、B 两面收录完成':state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
+  $('modal-title').textContent=state.config.layout?.breakfast?'早餐出齐啦！':state.config.layout?.tapeTrigger!==undefined?'双面录制完成！':state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
+  $('modal-text').textContent=state.config.layout?.breakfast?'五百关达成 · 三份早餐已上桌':state.config.layout?.tapeTrigger!==undefined?'四百关达成 · A、B 两面收录完成':state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
   $('primary').textContent=next===null?'查看我的关卡':'挑战第 '+next+' 关';
   const figures=state.goals.slice(0,4).map(({type},i)=>{
    const img=new Image();img.alt='';img.src=boardItemIcon(type);
@@ -1444,11 +1477,11 @@ $('undo').onclick=()=>{
 $('hint').onclick=()=>{
  const result=vacuum(state);
  if(!result)return;
- const feedback=Promise.all(result.fromBoard.map((item,index)=>removeToTray(item,index)));
+ const feedback=Promise.all(result.fromBoard.map((item,index)=>removeToTray(item,index,result.served?$('breakfast').firstElementChild:traySlots[index])));
  layout();
  pileInstances.rebuild(groups.values());
  beep(true);
- toast(result.kitScored?'三球配齐，得一分！':`已收走一组${boardItemName(result.type)}`);
+ toast(result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':`已收走一组${boardItemName(result.type)}`);
  finishAction(feedback);
 };
 $('shuffle').onclick=()=>{if(state.status!=='playing'||state.uses.shuffle===0)return;cancelFlights();state.uses.shuffle--;shuffleCount++;groups=new Map(shuffled([...groups]));layout();update();saveRound();
@@ -1566,7 +1599,7 @@ $('level-next').onclick=()=>{levelPage++;renderLevelList();};
 $('level-menu').addEventListener('keydown',event=>{
  if(event.key==='Escape')closeLevels();
 });
-function frame(now){if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty){parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
+function frame(now){if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty){if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
 $('secondary').disabled=true;
 await prepareRoundAssets();
 localizedIcons.clear();

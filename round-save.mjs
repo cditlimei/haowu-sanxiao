@@ -1,4 +1,5 @@
-import {createState} from './rules.mjs?rev=tape400v1';
+import {counterRows} from './assets/breakfast-counter.mjs';
+import {createState} from './rules.mjs?rev=cafe500v1';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={
@@ -128,11 +129,11 @@ export function restoreRound(saved,level,variant,makeState=createState){
   const type=items[id].type;
   countByType.set(type,countByType.get(type)-1);
  }
- const kit=config.layout?.ballKit;
+ const kit=config.layout?.ballKit,food=config.layout?.breakfast;
  for(const entry of saved.collected){
   if(!Array.isArray(entry)||entry.length!==2)return null;
   const [type,count]=entry;
-  if(!Number.isInteger(count)||count<=0||(!kit?.includes(type)&&count%3!==0)||countByType.get(type)!==count)return null;
+  if(!Number.isInteger(count)||count<=0||(!kit?.includes(type)&&!food?.includes(type)&&count%3!==0)||countByType.get(type)!==count)return null;
   state.collected[type]=count;
   countByType.delete(type);
  }
@@ -140,6 +141,14 @@ export function restoreRound(saved,level,variant,makeState=createState){
    ||state.goals.every(goal=>state.collected[goal.type]>=goal.count)&&!state.config.layout?.parcels?.some(p=>state.collected[p.type]<3))return null;
 
  const tray=saved.tray.map(id=>items[id]);
+ if(food){
+  if(state.collected[food[0]]!==state.collected[food[1]]||tray.some(item=>food.includes(item.type)))return null;
+  const live=new Set(saved.boardOrder);
+  for(const lanes of counterRows){
+   const order=lanes.flatMap(lane=>config.layout.fans[lane]).filter(id=>food.includes(items[id].type));
+   if(order.some(id=>live.has(id))&&!order.every(id=>live.has(id)))return null;
+  }
+ }
  if(kit&&(kit.some(t=>state.collected[t]!==state.collected[kit[0]])||kit.every(t=>tray.some(i=>i.type===t))))return null;
  if(tray.some(item=>!kit?.includes(item.type)&&tray.filter(other=>other.type===item.type).length>=3))return null;
  if(saved.last!==null&&(!Number.isInteger(saved.last)||tray.at(-1)?.id!==saved.last))return null;

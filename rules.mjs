@@ -1,6 +1,6 @@
 import {kitMembers} from './assets/ball-kit.mjs';
 import {relayItems} from './assets/stage-relay.mjs';
-import {availableHeads} from './assets/stack-order.mjs?rev=tape400v1';
+import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=cafe500v1';
 import {getLevel,ITEMS} from './data/levels.mjs';
 import {closedParcels,sealedIds} from './assets/parcel-orders.mjs';
 function complete(s){return s.goals.every(g=>s.collected[g.type]>=g.count)&&!closedParcels(s).length;}
@@ -16,10 +16,26 @@ export function remainingGoal(s,type){
  const pending=s.tray.filter(item=>item.type===type).length;
  return Math.max(0,settledGoalRemaining(s,type)-pending);
 }
+export function resolvedSets(s){
+ const total=s.config.inventory.reduce((n,row)=>n+s.collected[row.type],0);
+ const served=s.config.layout?.breakfast?s.collected[s.config.layout.breakfast[0]]:0;
+ return (total+served)/3;
+}
+function serve(s,item,partner){
+ const fromBoard=[item,partner];s.items=s.items.filter(i=>!fromBoard.includes(i));
+ for(const food of fromBoard)s.collected[food.type]++;
+ s.last=null;
+ if(complete(s))s.status='won';
+ return {item,type:item.type,fromBoard,served:true,matched:true};
+}
 export function pick(s,id){
  if(s.status!=='playing')return null;
  if(availableHeads(s)?.has(id)===false)return null;
  const i=s.items.findIndex(x=>x.id===id);if(i<0)return null;
+ if(s.config.layout?.breakfast?.includes(s.items[i].type)){
+  const partner=breakfastBoard(s).partners.get(id);
+  return partner?serve(s,s.items[i],partner):null;
+ }
  const [item]=s.items.splice(i,1);s.tray.push(item);s.last=item;
  const matches=s.tray.filter(x=>x.type===item.type);let matched=false;
  let kitScored=false;
@@ -46,20 +62,25 @@ export function vacuum(s){
  for(const type of targets){
   if(type===undefined)continue;
   result=collectTriple(s,type);
-  if(result||(!s.config.layout?.parcels&&!s.config.layout?.stageRelay))break;
+  if(result||(!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast))break;
  }
  if(result)s.uses.hint--;
  return result;
 }
 export function clearStarStack(s,id){
  if(!s.config.layout?.chainStacks||s.status!=='playing'||!s.uses.star||!availableHeads(s).has(id))return null;
- if(s.collected.reduce((sum,n)=>sum+n,0)<3*(s.config.layout.starAfter??2))return null;
+ if(resolvedSets(s)<(s.config.layout.starAfter??2))return null;
  const item=s.items.find(it=>it.id===id);
  const result=collectTriple(s,item.type,id);
  if(result)s.uses.star--;
  return result;
 }
 function collectTriple(s,type,preferredId){
+ if(s.config.layout?.breakfast?.includes(type)){
+  const pairs=breakfastBoard(s).partners;
+  const item=s.items.find(i=>i.type===type&&pairs.has(i.id)&&(preferredId===undefined||i.id===preferredId));
+  return item?serve(s,item,pairs.get(item.id)):null;
+ }
  const kit=s.config.layout?.ballKit;
  if(kit?.includes(type)){
   const preferred=s.items.find(i=>i.id===preferredId);

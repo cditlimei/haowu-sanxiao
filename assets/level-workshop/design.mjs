@@ -1,3 +1,5 @@
+import {canServe,counterHeads,oppositeLane} from '../breakfast-counter.mjs';
+import {fifthHundredDeal,cafe} from '../fifth-hundred.mjs';
 import {fourthHundredDeal,cassette} from '../fourth-hundred.mjs';
 import {thirdHundredDeal,sportsCup} from '../third-hundred.mjs';
 import {secondHundredDeal,marketStage} from '../second-hundred.mjs';
@@ -478,12 +480,13 @@ export function hasTwoGoalOpening(config){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
- const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config));
+ const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config));
  if(edition){
   if(config.id===100)plan={...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]};
   else if(config.id===200)plan={...plan,stageRelay:true,pace:edition.pace,piles:marketStage.piles.map(p=>[...p]),route:[...marketStage.route]};
   else if(config.id===300)plan={...plan,ballKit:sportsCup.ballKit,pace:edition.pace,piles:sportsCup.piles.map(p=>[...p]),route:[...sportsCup.route]};
   else if(config.id===400)plan={...plan,tapeTrigger:cassette.tapeTrigger,pace:edition.pace,piles:cassette.piles.map(p=>[...p]),route:[...cassette.route],alternateRoute:[...cassette.alternateRoute]};
+  else if(config.id===500)plan={...plan,breakfast:cafe.breakfast,pace:edition.pace,piles:cafe.piles.map(p=>[...p]),route:[...cafe.route],alternateRoute:[...cafe.alternateRoute]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
@@ -560,14 +563,23 @@ function sealedCount(p,d,i){
  return parcel?.protectedCount??0;
 }
 export function playableHeads(p,d){
- return p.piles.map((pile,i)=>pile.length>sealedCount(p,d,i)?pile.at(-1):undefined);
+ const heads=p.piles.map((pile,i)=>pile.length>sealedCount(p,d,i)?pile.at(-1):undefined);
+ return d.breakfast?counterHeads(d.breakfast,heads):heads;
 }
 export function move(p,d,i,star=false){
  if(p.status!=='playing'||!p.piles[i]?.length||p.piles[i].length<=sealedCount(p,d,i))return false;
  const t=p.piles[i].at(-1);
  const canFlip=t===d.tapeTrigger&&(p.collected[t]??0)<3;
  const kit=d.ballKit;
- if(kit?.includes(t)){
+ if(d.breakfast?.includes(t)){
+  if(!canServe(d.breakfast,p.piles.map(s=>s.at(-1)),i))return false;
+  if(star&&(!d.starAfter||p.used||p.sets<d.starAfter))return false;
+  for(const lane of [i,oppositeLane[i]]){
+   const food=p.piles[lane].pop();p.collected[food]=(p.collected[food]??0)+1;
+  }
+  if(star)p.used=true;
+  p.sets++;
+ }else if(kit?.includes(t)){
   if(star){
    if(!d.starAfter||p.used||p.sets<d.starAfter)return false;
    const others=kit.filter(type=>type!==t);

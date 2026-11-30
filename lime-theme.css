@@ -974,3 +974,13 @@ body.game-shell { gap: 0; }
 #cassette b {padding:2px 7px;background:#935135;color:#fff8e5;border-radius:5px}
 #cassette i {width:34px;height:12px;border:1px solid #8c775a;border-radius:8px;background:radial-gradient(circle at 6px 50%,#684c33 2px,#f8eacb 2.5px 4px,transparent 4.5px),radial-gradient(circle at 26px 50%,#684c33 2px,#f8eacb 2.5px 4px,transparent 4.5px),#af9772}
 #cassette[data-side="B"] b {background:#386458}
+
+#breakfast {align-self:center;display:flex;align-items:center;gap:8px;margin:3px 0 1px;padding:4px 11px 4px 5px;
+ border:1px solid #b18552;border-radius:8px;background:#fff0d2;color:#59381f;font:650 clamp(12px,3.3vw,14px)/1.4 system-ui,sans-serif}
+#breakfast b,#order-rows button {background:#64442d;color:#fff6df;border-radius:5px;padding:2px 7px}
+#order-rows {position:absolute;inset:0;pointer-events:none;z-index:2}
+#order-rows button {position:absolute;transform:translate(-50%,-50%);font:700 12px/1.4 system-ui,sans-serif;background:#446247;box-shadow:0 1px 2px #472d2080;white-space:nowrap}
+#breakfast[hidden],#order-rows[hidden],#order-rows button[hidden]{display:none}
+
+#order-rows button {pointer-events:auto;cursor:pointer;border:1px solid #e9f0d1;padding:5px 9px}
+#order-rows button::after {content:"";position:absolute;inset:-9px -3px}

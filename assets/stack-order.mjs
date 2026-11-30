@@ -1,3 +1,4 @@
+import {hasAnchorPair} from './balloon-wind.mjs';
 import {counterHeads,oppositeLane} from './breakfast-counter.mjs';
 import {stageByLane,stageForState} from './stage-relay.mjs';
 import {sealedIds} from './parcel-orders.mjs';
@@ -26,6 +27,10 @@ export function availableHeads(state){
  const ids=new Set(state.items.map(item=>item.id));
  const sealed=layout.parcels?sealedIds(state):null;
  const stage=layout.stageRelay?stageForState(state):null;
- return new Set(stackOrder(layout,state.config.boosters.shuffle-state.uses.shuffle,tapeFlipped(layout,state.collected))
+ const heads=new Set(stackOrder(layout,state.config.boosters.shuffle-state.uses.shuffle,tapeFlipped(layout,state.collected))
   .map((fan,i)=>stage===null||stageByLane[i]===stage?fan.findLast(id=>ids.has(id)):undefined).filter(id=>id!==undefined&&!sealed?.has(id)));
+ if(layout.balloons&&!hasAnchorPair(layout.balloons,state.tray.map(i=>i.type))){
+  for(const item of state.items)if(layout.balloons.includes(item.type))heads.delete(item.id);
+ }
+ return heads;
 }

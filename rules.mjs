@@ -1,9 +1,11 @@
+import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {kitMembers} from './assets/ball-kit.mjs';
 import {relayItems} from './assets/stage-relay.mjs';
-import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=gift600v1';
+import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=wind700v1';
 import {getLevel,ITEMS} from './data/levels.mjs';
 import {closedParcels,sealedIds} from './assets/parcel-orders.mjs';
+function windStalled(s){return s.config.layout?.balloons&&availableHeads(s).size===0;}
 function complete(s){return s.goals.every(g=>s.collected[g.type]>=g.count)&&!closedParcels(s).length;}
 export function createState(level=1,variant,config=getLevel(level,variant)){
  let id=0;const items=config.inventory.flatMap(({type,count})=>Array.from({length:count},()=>({id:id++,type})));
@@ -46,7 +48,7 @@ export function pick(s,id){
   if(group){s.tray=s.tray.filter(i=>!group.includes(i));for(const t of kit)s.collected[t]++;s.last=null;matched=true;kitScored=true;}
  }else if(matches.length===3){s.tray=s.tray.filter(x=>x.type!==item.type);s.collected[item.type]+=3;s.last=null;matched=true;}
  if(complete(s))s.status='won';
- else if(s.tray.length>=shelfCapacity(s.config.layout?.shelfKeys,s.collected,s.config.capacity))s.status='lost';
+ else if(s.tray.length>=shelfCapacity(s.config.layout?.shelfKeys,s.collected,s.config.capacity)||windStalled(s))s.status='lost';
  return {item,matched,...(kitScored?{kitScored}: {})};
 }
 export function undo(s){if(s.status!=='playing'||!s.last||s.uses.undo<=0)return null;const i=s.tray.findIndex(x=>x.id===s.last.id);if(i<0)return null;const [item]=s.tray.splice(i,1);s.items.push(item);s.last=null;s.uses.undo--;return item;}
@@ -63,7 +65,7 @@ export function vacuum(s){
  for(const type of targets){
   if(type===undefined)continue;
   result=collectTriple(s,type);
-  if(result||(!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast))break;
+  if(result||(!s.config.layout?.balloons&&!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast))break;
  }
  if(result)s.uses.hint--;
  return result;
@@ -77,6 +79,8 @@ export function clearStarStack(s,id){
  return result;
 }
 function collectTriple(s,type,preferredId){
+ const balloons=s.config.layout?.balloons;
+ if(balloons?.includes(type)&&!hasAnchorPair(balloons,s.tray.map(i=>i.type)))return null;
  if(s.config.layout?.breakfast?.includes(type)){
   const pairs=breakfastBoard(s).partners;
   const item=s.items.find(i=>i.type===type&&pairs.has(i.id)&&(preferredId===undefined||i.id===preferredId));
@@ -108,5 +112,6 @@ function collectTriple(s,type,preferredId){
  if(s.last?.type===type)s.last=null;
  s.collected[type]+=3;
  if(complete(s))s.status='won';
+ else if(windStalled(s))s.status='lost';
  return {type,fromBoard};
 }

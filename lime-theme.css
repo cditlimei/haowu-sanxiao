@@ -991,3 +991,11 @@ body.game-shell { gap: 0; }
 #game #tray .slot[data-ribbon]{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#f4dc9b 0 9px,#efcd81 9px 16px)}
 #game #tray .slot[data-ribbon="绿"]{background:repeating-linear-gradient(45deg,#bfd6a4 0 9px,#aec58e 9px 16px)}
 #game #tray .slot[data-ribbon]::after{content:attr(data-ribbon) "盒";font:bold 12px system-ui;color:#443a29}
+
+#wind-counter:not([hidden]){align-self:center;display:flex;align-items:center;gap:5px;margin:2px 3px;padding:4px 8px;border-radius:8px;border:1px solid #ccb68e;background:#fff0d2;color:#533e2b;font:650 clamp(12px,3vw,14px)/1.4 system-ui}
+#wind-counter b{white-space:nowrap}
+#wind-counter i{width:14px;height:17px;background:#b99f82;clip-path:polygon(0 0,100% 0,75% 36%,100% 63%,15% 63%,15% 100%,0 100%)}
+#wind-counter[data-open="true"]{background:#e1f1d7;border-color:#67a176;color:#254e39}
+#wind-counter[data-open="true"] i{background:#327755}
+
+#game #tray .slot.wind-pair{outline:2px solid #478762;outline-offset:-2px;background:linear-gradient(#dceacc,#f5f7d9)}

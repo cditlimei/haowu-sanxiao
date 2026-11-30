@@ -1,6 +1,6 @@
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {createState} from './rules.mjs?rev=gift600v1';
+import {createState} from './rules.mjs?rev=wind700v1';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={

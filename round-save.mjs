@@ -1,5 +1,6 @@
+import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {createState} from './rules.mjs?rev=cafe500v1';
+import {createState} from './rules.mjs?rev=gift600v1';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={
@@ -140,6 +141,7 @@ export function restoreRound(saved,level,variant,makeState=createState){
  if([...countByType.values()].some(count=>count!==0)
    ||state.goals.every(goal=>state.collected[goal.type]>=goal.count)&&!state.config.layout?.parcels?.some(p=>state.collected[p.type]<3))return null;
 
+ if(saved.tray.length>=shelfCapacity(config.layout?.shelfKeys,state.collected,config.capacity))return null;
  const tray=saved.tray.map(id=>items[id]);
  if(food){
   if(state.collected[food[0]]!==state.collected[food[1]]||tray.some(item=>food.includes(item.type)))return null;

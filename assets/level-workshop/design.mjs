@@ -1,4 +1,6 @@
+import {shelfCapacity} from '../gift-shelf.mjs';
 import {canServe,counterHeads,oppositeLane} from '../breakfast-counter.mjs';
+import {sixthHundredDeal,shelf} from '../sixth-hundred.mjs';
 import {fifthHundredDeal,cafe} from '../fifth-hundred.mjs';
 import {fourthHundredDeal,cassette} from '../fourth-hundred.mjs';
 import {thirdHundredDeal,sportsCup} from '../third-hundred.mjs';
@@ -480,12 +482,13 @@ export function hasTwoGoalOpening(config){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
- const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config));
+ const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config));
  if(edition){
   if(config.id===100)plan={...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]};
   else if(config.id===200)plan={...plan,stageRelay:true,pace:edition.pace,piles:marketStage.piles.map(p=>[...p]),route:[...marketStage.route]};
   else if(config.id===300)plan={...plan,ballKit:sportsCup.ballKit,pace:edition.pace,piles:sportsCup.piles.map(p=>[...p]),route:[...sportsCup.route]};
   else if(config.id===400)plan={...plan,tapeTrigger:cassette.tapeTrigger,pace:edition.pace,piles:cassette.piles.map(p=>[...p]),route:[...cassette.route],alternateRoute:[...cassette.alternateRoute]};
+  else if(config.id===600)plan={...plan,shelfKeys:shelf.shelfKeys,pace:edition.pace,piles:shelf.piles.map(p=>[...p]),route:[...shelf.route],alternateRoute:[...shelf.alternateRoute]};
   else if(config.id===500)plan={...plan,breakfast:cafe.breakfast,pace:edition.pace,piles:cafe.piles.map(p=>[...p]),route:[...cafe.route],alternateRoute:[...cafe.alternateRoute]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
@@ -612,7 +615,7 @@ export function move(p,d,i,star=false){
   if(p.tray.filter(x=>x===t).length===3){p.tray=p.tray.filter(x=>x!==t);p.sets++;p.collected[t]=(p.collected[t]??0)+3;}
  }
  if(canFlip&&p.collected[t]>=3)for(const stack of p.piles)stack.reverse();
- if(p.tray.length>=d.capacity||d.parcels&&!playableHeads(p,d).some(t=>t!==undefined)&&d.parcels.some(q=>(p.collected[q.type]??0)<3))p.status='lost';
+ if(p.tray.length>=shelfCapacity(d.shelfKeys,p.collected,d.capacity)||d.parcels&&!playableHeads(p,d).some(t=>t!==undefined)&&d.parcels.some(q=>(p.collected[q.type]??0)<3))p.status='lost';
  else if(d.goals?.length?d.goals.every(g=>(p.collected[g.type]??0)>=g.count)&&!d.parcels?.some(q=>(p.collected[q.type]??0)<3):!p.tray.length&&p.piles.every(s=>!s.length))p.status='won';
  return true;
 }

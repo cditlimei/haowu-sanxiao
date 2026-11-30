@@ -1,8 +1,9 @@
+import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=cafe500v1';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=gift600v1';
 import {parcelView} from './assets/parcel-view.mjs?rev=century1';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=cafe500v1';
+import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=gift600v1';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
 import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-surfaces/individual-finish.mjs';
 import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
@@ -11,7 +12,7 @@ import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
-import {captureRound,restoreRound} from './round-save.mjs?rev=cafe500v1';
+import {captureRound,restoreRound} from './round-save.mjs?rev=gift600v1';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
@@ -22,11 +23,11 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-layout.mjs?rev=cafe500v1';
+import {buildPile,settlePile} from './pile-layout.mjs?rev=gift600v1';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs?rev=opening25';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,undo,vacuum,clearStarStack,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=cafe500v1';
+import {createState,pick,undo,vacuum,clearStarStack,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=gift600v1';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -936,7 +937,16 @@ function updateTray(){
   image.classList.toggle('in-transit',flights.has(item.id));
   if(image.parentNode!==traySlots[index])traySlots[index].append(image);
  });
- $('tray').classList.toggle('near-capacity',state.tray.length>=5);
+ const keys=state.config.layout?.shelfKeys;
+ const limit=shelfCapacity(keys,state.collected,state.config.capacity);
+ const locked=keys?.filter(k=>state.collected[k]<3)??[];
+ traySlots.forEach((cell,i)=>{
+  if(i>=limit&&keys)cell.dataset.ribbon=locked[i-limit]===55?'黄':'绿';
+  else delete cell.dataset.ribbon;
+ });
+ $('tray').classList.toggle('near-capacity',state.tray.length>=limit-2);
+ $('gift-counter').hidden=!keys;
+ if(keys)$('gift-counter').firstElementChild.textContent='可用 '+limit+'/7 格';
 }
 
 function updateStarterGuide(){
@@ -1004,7 +1014,7 @@ function update(){
  }
  const seals=state.config.layout?.parcels;
  $('level').textContent=state.config.layout?.parcelMode==='picnic'
-  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':state.config.layout?.breakfast?'第500关 · 街角早餐铺':tape!==undefined?'第400关 · 双面录音带':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
+  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':state.config.layout?.breakfast?'第500关 · 街角早餐铺':state.config.layout?.shelfKeys?'第600关 · 礼物包装台':tape!==undefined?'第400关 · 双面录音带':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
  $('game').classList.toggle('vinyl-lesson',Boolean(state.config.vinyl));
  $('game').classList.toggle('starter-scene',state.level===1);
@@ -1013,7 +1023,7 @@ function update(){
  updateTray();
  updateStarterGuide();
  parcels.refresh(state);
- $('capacity').textContent=`收纳槽 ${state.tray.length} / 7`;
+ $('capacity').textContent=`收纳槽 ${state.tray.length} / ${shelfCapacity(state.config.layout?.shelfKeys,state.collected,state.config.capacity)}`;
  for(const [key,unlock] of Object.entries({hint:3,undo:5,shuffle:7,freeze:9})){
   const button=$(key), locked=state.level<unlock;
   const remaining=state.uses[key];
@@ -1322,6 +1332,7 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
+ if(state.config.layout?.shelfKeys){toast('先收三只同色礼盒，为包装台打开新槽位');return;}
  if(state.config.layout?.breakfast){toast('先清开同排另一侧，让咖啡和甜甜圈一起露出来');return;}
  if(state.config.layout?.tapeTrigger!==undefined){
   toast(tapeFlipped(state.config.layout,state.collected)?'B 面从原堆底取物，接着凑槽里的对子':'第三个沙锤会翻转六堆，槽里已有的物件会留下');return;
@@ -1402,8 +1413,8 @@ function showResult(){
   $('modal').classList.add('victory');
   const picnic=state.config.layout?.parcelMode==='picnic';
   const fair=state.config.layout?.stageRelay;
-  $('modal-title').textContent=state.config.layout?.breakfast?'早餐出齐啦！':state.config.layout?.tapeTrigger!==undefined?'双面录制完成！':state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
-  $('modal-text').textContent=state.config.layout?.breakfast?'五百关达成 · 三份早餐已上桌':state.config.layout?.tapeTrigger!==undefined?'四百关达成 · A、B 两面收录完成':state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
+  $('modal-title').textContent=state.config.layout?.breakfast?'早餐出齐啦！':state.config.layout?.shelfKeys?'礼物包好啦！':state.config.layout?.tapeTrigger!==undefined?'双面录制完成！':state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
+  $('modal-text').textContent=state.config.layout?.breakfast?'五百关达成 · 三份早餐已上桌':state.config.layout?.shelfKeys?'六百关达成 · 礼物打包完毕':state.config.layout?.tapeTrigger!==undefined?'四百关达成 · A、B 两面收录完成':state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
   $('primary').textContent=next===null?'查看我的关卡':'挑战第 '+next+' 关';
   const figures=state.goals.slice(0,4).map(({type},i)=>{
    const img=new Image();img.alt='';img.src=boardItemIcon(type);

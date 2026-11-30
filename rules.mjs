@@ -1,6 +1,7 @@
+import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {kitMembers} from './assets/ball-kit.mjs';
 import {relayItems} from './assets/stage-relay.mjs';
-import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=cafe500v1';
+import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=gift600v1';
 import {getLevel,ITEMS} from './data/levels.mjs';
 import {closedParcels,sealedIds} from './assets/parcel-orders.mjs';
 function complete(s){return s.goals.every(g=>s.collected[g.type]>=g.count)&&!closedParcels(s).length;}
@@ -45,7 +46,7 @@ export function pick(s,id){
   if(group){s.tray=s.tray.filter(i=>!group.includes(i));for(const t of kit)s.collected[t]++;s.last=null;matched=true;kitScored=true;}
  }else if(matches.length===3){s.tray=s.tray.filter(x=>x.type!==item.type);s.collected[item.type]+=3;s.last=null;matched=true;}
  if(complete(s))s.status='won';
- else if(s.tray.length>=s.config.capacity)s.status='lost';
+ else if(s.tray.length>=shelfCapacity(s.config.layout?.shelfKeys,s.collected,s.config.capacity))s.status='lost';
  return {item,matched,...(kitScored?{kitScored}: {})};
 }
 export function undo(s){if(s.status!=='playing'||!s.last||s.uses.undo<=0)return null;const i=s.tray.findIndex(x=>x.id===s.last.id);if(i<0)return null;const [item]=s.tray.splice(i,1);s.items.push(item);s.last=null;s.uses.undo--;return item;}

@@ -985,3 +985,9 @@ body.game-shell { gap: 0; }
 
 #order-rows button {pointer-events:auto;cursor:pointer;border:1px solid #e9f0d1;padding:5px 9px}
 #order-rows button::after {content:"";position:absolute;inset:-9px -3px}
+
+#gift-counter:not([hidden]){display:flex;align-items:center;justify-content:center;align-self:center;gap:6px;padding:4px 9px;margin:3px 0;border-radius:7px;background:#fff1d5;color:#573820;font:650 clamp(12px,3vw,14px)/1.35 system-ui}
+#gift-counter b{padding:2px 6px;border-radius:4px;background:#805677;color:white}
+#game #tray .slot[data-ribbon]{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#f4dc9b 0 9px,#efcd81 9px 16px)}
+#game #tray .slot[data-ribbon="绿"]{background:repeating-linear-gradient(45deg,#bfd6a4 0 9px,#aec58e 9px 16px)}
+#game #tray .slot[data-ribbon]::after{content:attr(data-ribbon) "盒";font:bold 12px system-ui;color:#443a29}

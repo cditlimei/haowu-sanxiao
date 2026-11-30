@@ -1,4 +1,4 @@
-import {stackOrder} from './assets/stack-order.mjs?rev=fair200v1';
+import {stackOrder} from './assets/stack-order.mjs?rev=tape400v1';
 import {level94Layout} from './level-94-layout.mjs';
 import {level56Layout} from './level-56-layout.mjs';
 import {level499Layout} from './level-499-layout.mjs';
@@ -32,7 +32,7 @@ export function buildPile(items,config,shuffle=0,presentation={}){
     const a=column[i],b=column[Math.floor(rand()*(i+1))];[slots[a],slots[b]]=[slots[b],slots[a]];
    }
   }else if(shuffle)for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}
-  const fans=stackOrder(layout,shuffle);
+  const fans=stackOrder(layout,shuffle,presentation.tapeFlipped);
   fans.forEach((ids,i)=>ids.forEach((id,layer)=>{
    const slot=slots[i],x=x0+(x1-x0)*(.26+.48*(slot%2));
    const y=y1-(y1-y0)*(.18+.32*Math.floor(slot/2));

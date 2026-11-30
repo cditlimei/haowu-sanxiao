@@ -1,6 +1,6 @@
 import {kitMembers} from './assets/ball-kit.mjs';
 import {relayItems} from './assets/stage-relay.mjs';
-import {availableHeads} from './assets/stack-order.mjs?rev=fair200v1';
+import {availableHeads} from './assets/stack-order.mjs?rev=tape400v1';
 import {getLevel,ITEMS} from './data/levels.mjs';
 import {closedParcels,sealedIds} from './assets/parcel-orders.mjs';
 function complete(s){return s.goals.every(g=>s.collected[g.type]>=g.count)&&!closedParcels(s).length;}

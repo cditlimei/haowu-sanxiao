@@ -1,3 +1,4 @@
+import {fourthHundredDeal,cassette} from '../fourth-hundred.mjs';
 import {thirdHundredDeal,sportsCup} from '../third-hundred.mjs';
 import {secondHundredDeal,marketStage} from '../second-hundred.mjs';
 import {stageByLane,relayStage} from '../stage-relay.mjs';
@@ -477,11 +478,12 @@ export function hasTwoGoalOpening(config){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
- const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config));
+ const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config));
  if(edition){
   if(config.id===100)plan={...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]};
   else if(config.id===200)plan={...plan,stageRelay:true,pace:edition.pace,piles:marketStage.piles.map(p=>[...p]),route:[...marketStage.route]};
   else if(config.id===300)plan={...plan,ballKit:sportsCup.ballKit,pace:edition.pace,piles:sportsCup.piles.map(p=>[...p]),route:[...sportsCup.route]};
+  else if(config.id===400)plan={...plan,tapeTrigger:cassette.tapeTrigger,pace:edition.pace,piles:cassette.piles.map(p=>[...p]),route:[...cassette.route],alternateRoute:[...cassette.alternateRoute]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
@@ -563,6 +565,7 @@ export function playableHeads(p,d){
 export function move(p,d,i,star=false){
  if(p.status!=='playing'||!p.piles[i]?.length||p.piles[i].length<=sealedCount(p,d,i))return false;
  const t=p.piles[i].at(-1);
+ const canFlip=t===d.tapeTrigger&&(p.collected[t]??0)<3;
  const kit=d.ballKit;
  if(kit?.includes(t)){
   if(star){
@@ -596,6 +599,7 @@ export function move(p,d,i,star=false){
   p.tray.push(p.piles[i].pop());
   if(p.tray.filter(x=>x===t).length===3){p.tray=p.tray.filter(x=>x!==t);p.sets++;p.collected[t]=(p.collected[t]??0)+3;}
  }
+ if(canFlip&&p.collected[t]>=3)for(const stack of p.piles)stack.reverse();
  if(p.tray.length>=d.capacity||d.parcels&&!playableHeads(p,d).some(t=>t!==undefined)&&d.parcels.some(q=>(p.collected[q.type]??0)<3))p.status='lost';
  else if(d.goals?.length?d.goals.every(g=>(p.collected[g.type]??0)>=g.count)&&!d.parcels?.some(q=>(p.collected[q.type]??0)<3):!p.tray.length&&p.piles.every(s=>!s.length))p.status='won';
  return true;
@@ -612,7 +616,7 @@ export function solve(d){
  function search(p){
   if(p.status==='won')return true;
   if(p.status==='lost'||seen.size>=80000)return false;
-  const key=p.piles.map(a=>a.length).join(',');if(seen.has(key))return false;seen.add(key);
+  const key=d.tapeTrigger===undefined?p.piles.map(a=>a.length).join(','):JSON.stringify(p.piles);if(seen.has(key))return false;seen.add(key);
   const choices=playableHeads(p,d).map((t,i)=>({i,t})).filter(x=>x.t!==undefined);
   const score=t=>p.tray.filter(v=>v===t).length*10+choices.filter(c=>c.t===t).length;
   for(const {i} of choices.sort((a,b)=>score(b.t)-score(a.t))){

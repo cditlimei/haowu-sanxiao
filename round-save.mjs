@@ -1,4 +1,4 @@
-import {createState} from './rules.mjs?rev=cup300v1';
+import {createState} from './rules.mjs?rev=tape400v1';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={

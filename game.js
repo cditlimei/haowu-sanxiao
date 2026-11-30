@@ -1,7 +1,7 @@
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=cup300v1';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=tape400v1';
 import {parcelView} from './assets/parcel-view.mjs?rev=century1';
-import {availableHeads} from './assets/stack-order.mjs?rev=fair200v1';
+import {availableHeads,tapeFlipped} from './assets/stack-order.mjs?rev=tape400v1';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
 import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-surfaces/individual-finish.mjs';
 import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
@@ -10,7 +10,7 @@ import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
-import {captureRound,restoreRound} from './round-save.mjs?rev=cup300v1';
+import {captureRound,restoreRound} from './round-save.mjs?rev=tape400v1';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
@@ -21,11 +21,11 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-layout.mjs?rev=fair200v1';
+import {buildPile,settlePile} from './pile-layout.mjs?rev=tape400v1';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs?rev=opening25';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,undo,vacuum,clearStarStack,tick,settledGoalRemaining} from './rules.mjs?rev=cup300v1';
+import {createState,pick,undo,vacuum,clearStarStack,tick,settledGoalRemaining} from './rules.mjs?rev=tape400v1';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -620,11 +620,12 @@ function settlePanelPoses(items,positions){
 function layout(){
  prepareContactShadows(groups.size);
  if(usesPileLayout()){
-  const key=state.level+':'+state.config.variant+':'+shuffleCount;
+  const flipped=tapeFlipped(state.config.layout,state.collected);
+  const key=state.level+':'+state.config.variant+':'+shuffleCount+':'+flipped;
   if(pileKey!==key){
    const opening=createState(state.level,state.config.variant,state.config).items;
    const geometryConfig=state.config.referenceOnly&&!state.config.layout?.chainStacks?{...state.config,layout:referenceTableLayout,openingGoalSets:2}:state.config;
-   pile=buildPile(opening,geometryConfig,shuffleCount,{solid:true,foregroundGoals:usesLimeReference(),studio:state.level!==719});
+   pile=buildPile(opening,geometryConfig,shuffleCount,{solid:true,tapeFlipped:flipped,foregroundGoals:usesLimeReference(),studio:state.level!==719});
    if(state.config.vinyl){
     for(const {id,type} of opening){
      const pose=pile.positions.get(id);
@@ -949,6 +950,16 @@ function updateStarterGuide(){
 
 function update(){
  renderDirty=true;
+ const tape=state.config.layout?.tapeTrigger,tapePanel=$('cassette');
+ tapePanel.hidden=tape===undefined;
+ if(tape!==undefined){
+  const flipped=tapeFlipped(state.config.layout,state.collected);
+  const side=flipped?'B':'A';
+  tapePanel.dataset.side=side;
+  const label=side+' 面',caption=flipped?'从原堆底取物':'沙锤 '+state.tray.filter(item=>item.type===tape).length+'/3 · 收齐翻面';
+  if(tapePanel.firstElementChild.textContent!==label)tapePanel.firstElementChild.textContent=label;
+  if(tapePanel.lastElementChild.textContent!==caption)tapePanel.lastElementChild.textContent=caption;
+ }
  const relay=Boolean(state.config.layout?.stageRelay),panel=$('relay-stages');
  panel.hidden=!relay;
  if(relay){
@@ -961,7 +972,7 @@ function update(){
  }
  const seals=state.config.layout?.parcels;
  $('level').textContent=state.config.layout?.parcelMode==='picnic'
-  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
+  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':tape!==undefined?'第400关 · 双面录音带':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
  $('game').classList.toggle('vinyl-lesson',Boolean(state.config.vinyl));
  $('game').classList.toggle('starter-scene',state.level===1);
@@ -1113,7 +1124,7 @@ function select(id){
   beep(true);
   combo=performance.now()-lastMatch<5000?combo+1:1;
   lastMatch=performance.now();
-  $('combo').textContent=result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
+  $('combo').textContent=result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
   $('combo').classList.remove('show');
   void $('combo').offsetWidth;
   $('combo').classList.add('show');
@@ -1279,6 +1290,9 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
+ if(state.config.layout?.tapeTrigger!==undefined){
+  toast(tapeFlipped(state.config.layout,state.collected)?'B 面从原堆底取物，接着凑槽里的对子':'第三个沙锤会翻转六堆，槽里已有的物件会留下');return;
+ }
  if(state.config.layout?.ballKit){toast('网球、橄榄球、足球各收一个得一分。其余同款三消');return;}
  if(state.config.layout?.stageRelay){toast('取亮台堆顶，凑三换台。槽里的对子会留下');return;}
  const orders=state.config.layout?.parcels;
@@ -1355,8 +1369,8 @@ function showResult(){
   $('modal').classList.add('victory');
   const picnic=state.config.layout?.parcelMode==='picnic';
   const fair=state.config.layout?.stageRelay;
-  $('modal-title').textContent=state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
-  $('modal-text').textContent=state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
+  $('modal-title').textContent=state.config.layout?.tapeTrigger!==undefined?'双面录制完成！':state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
+  $('modal-text').textContent=state.config.layout?.tapeTrigger!==undefined?'四百关达成 · A、B 两面收录完成':state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
   $('primary').textContent=next===null?'查看我的关卡':'挑战第 '+next+' 关';
   const figures=state.goals.slice(0,4).map(({type},i)=>{
    const img=new Image();img.alt='';img.src=boardItemIcon(type);

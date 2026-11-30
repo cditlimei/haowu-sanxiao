@@ -1,5 +1,5 @@
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=fair200v1';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=cup300v1';
 import {parcelView} from './assets/parcel-view.mjs?rev=century1';
 import {availableHeads} from './assets/stack-order.mjs?rev=fair200v1';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -10,7 +10,7 @@ import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
-import {captureRound,restoreRound} from './round-save.mjs?rev=parcel26';
+import {captureRound,restoreRound} from './round-save.mjs?rev=cup300v1';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
@@ -25,7 +25,7 @@ import {buildPile,settlePile} from './pile-layout.mjs?rev=fair200v1';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs?rev=opening25';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,undo,vacuum,clearStarStack,tick,settledGoalRemaining} from './rules.mjs?rev=fair200v1';
+import {createState,pick,undo,vacuum,clearStarStack,tick,settledGoalRemaining} from './rules.mjs?rev=cup300v1';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -880,6 +880,10 @@ function updateItemImage(image,type){
 
 function updateGoals(){
  const container=$('targets');
+ const kit=state.config.layout?.ballKit;
+ container.parentElement.classList.toggle('sports-score',Boolean(kit));
+ const heading=kit?'三种目标球各收一个得一分':'收集目标';
+ if($('target-heading').textContent!==heading)$('target-heading').textContent=heading;
  container.classList.toggle('compact',state.goals.length>3);
  container.classList.toggle('many-targets',state.goals.length>=5);
  container.style.setProperty('--goal-count',state.goals.length);
@@ -904,9 +908,11 @@ function updateGoals(){
   if(view.name.textContent!==view.image.alt)view.name.textContent=view.image.alt;
   const remaining=settledGoalRemaining(state,goal.type);
   view.card.classList.toggle('done',remaining===0);
-  const title=view.image.alt+(remaining===0?' · 已收齐':' · 剩余 '+remaining+' 件');
+  const held=kit&&state.tray.some(item=>item.type===goal.type);
+  view.card.classList.toggle('kit-held',Boolean(held));view.card.classList.toggle('kit-ball',Boolean(kit));
+  const title=kit?view.image.alt+(held?' · 本组已有':' · 本组待收'):view.image.alt+(remaining===0?' · 已收齐':' · 剩余 '+remaining+' 件');
   if(view.card.title!==title)view.card.title=title;
-  const label=remaining===0?'✓':String(remaining);
+  const label=kit?(held||remaining===0?'已收':'待收'):remaining===0?'✓':String(remaining);
   if(view.count.textContent!==label)view.count.textContent=label;
  });
 }
@@ -955,7 +961,7 @@ function update(){
  }
  const seals=state.config.layout?.parcels;
  $('level').textContent=state.config.layout?.parcelMode==='picnic'
-  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':relay?'第200关 · 庙会换台':`第${state.level}关`;
+  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
  $('game').classList.toggle('vinyl-lesson',Boolean(state.config.vinyl));
  $('game').classList.toggle('starter-scene',state.level===1);
@@ -1092,7 +1098,7 @@ function select(id){
   starArmed=false;
   const feedback=Promise.all(result.fromBoard.map((item,i)=>removeToTray(item,i)));
   layout();pileInstances.rebuild(groups.values());syncChainButtons();
-  beep(true);toast('连消！收齐三个'+boardItemName(result.type));finishAction(feedback);return;
+  beep(true);toast(result.kitScored?'三球配齐，得一分！':'连消！收齐三个'+boardItemName(result.type));finishAction(feedback);return;
  }
  const slot=state.tray.length;
  const result=pick(state,id);
@@ -1107,7 +1113,7 @@ function select(id){
   beep(true);
   combo=performance.now()-lastMatch<5000?combo+1:1;
   lastMatch=performance.now();
-  $('combo').textContent=combo>1?`${combo} 连消！`:'三个一组！';
+  $('combo').textContent=result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
   $('combo').classList.remove('show');
   void $('combo').offsetWidth;
   $('combo').classList.add('show');
@@ -1273,6 +1279,7 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
+ if(state.config.layout?.ballKit){toast('网球、橄榄球、足球各收一个得一分。其余同款三消');return;}
  if(state.config.layout?.stageRelay){toast('取亮台堆顶，凑三换台。槽里的对子会留下');return;}
  const orders=state.config.layout?.parcels;
  if(orders){
@@ -1348,8 +1355,8 @@ function showResult(){
   $('modal').classList.add('victory');
   const picnic=state.config.layout?.parcelMode==='picnic';
   const fair=state.config.layout?.stageRelay;
-  $('modal-title').textContent=fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
-  $('modal-text').textContent=fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
+  $('modal-title').textContent=state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
+  $('modal-text').textContent=state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
   $('primary').textContent=next===null?'查看我的关卡':'挑战第 '+next+' 关';
   const figures=state.goals.slice(0,4).map(({type},i)=>{
    const img=new Image();img.alt='';img.src=boardItemIcon(type);
@@ -1427,7 +1434,7 @@ $('hint').onclick=()=>{
  layout();
  pileInstances.rebuild(groups.values());
  beep(true);
- toast(`已收走一组${boardItemName(result.type)}`);
+ toast(result.kitScored?'三球配齐，得一分！':`已收走一组${boardItemName(result.type)}`);
  finishAction(feedback);
 };
 $('shuffle').onclick=()=>{if(state.status!=='playing'||state.uses.shuffle===0)return;cancelFlights();state.uses.shuffle--;shuffleCount++;groups=new Map(shuffled([...groups]));layout();update();saveRound();

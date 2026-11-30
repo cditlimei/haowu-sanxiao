@@ -1,3 +1,4 @@
+import {kitMembers} from './assets/ball-kit.mjs';
 import {relayItems} from './assets/stage-relay.mjs';
 import {availableHeads} from './assets/stack-order.mjs?rev=fair200v1';
 import {getLevel,ITEMS} from './data/levels.mjs';
@@ -21,10 +22,15 @@ export function pick(s,id){
  const i=s.items.findIndex(x=>x.id===id);if(i<0)return null;
  const [item]=s.items.splice(i,1);s.tray.push(item);s.last=item;
  const matches=s.tray.filter(x=>x.type===item.type);let matched=false;
- if(matches.length===3){s.tray=s.tray.filter(x=>x.type!==item.type);s.collected[item.type]+=3;s.last=null;matched=true;}
+ let kitScored=false;
+ const kit=s.config.layout?.ballKit;
+ if(kit?.includes(item.type)){
+  const group=kitMembers(kit,s.tray,i=>i.type);
+  if(group){s.tray=s.tray.filter(i=>!group.includes(i));for(const t of kit)s.collected[t]++;s.last=null;matched=true;kitScored=true;}
+ }else if(matches.length===3){s.tray=s.tray.filter(x=>x.type!==item.type);s.collected[item.type]+=3;s.last=null;matched=true;}
  if(complete(s))s.status='won';
  else if(s.tray.length>=s.config.capacity)s.status='lost';
- return {item,matched};
+ return {item,matched,...(kitScored?{kitScored}: {})};
 }
 export function undo(s){if(s.status!=='playing'||!s.last||s.uses.undo<=0)return null;const i=s.tray.findIndex(x=>x.id===s.last.id);if(i<0)return null;const [item]=s.tray.splice(i,1);s.items.push(item);s.last=null;s.uses.undo--;return item;}
 export function tick(s,dt){if(s.status!=='playing'||!Number.isFinite(dt)||dt<0)return;const freeze=Math.min(s.frozen,dt);s.frozen-=freeze;s.remaining=Math.max(0,s.remaining-(dt-freeze));if(s.remaining===0)s.status='timeout';}
@@ -54,6 +60,18 @@ export function clearStarStack(s,id){
  return result;
 }
 function collectTriple(s,type,preferredId){
+ const kit=s.config.layout?.ballKit;
+ if(kit?.includes(type)){
+  const preferred=s.items.find(i=>i.id===preferredId);
+  const group=kitMembers(kit,[...(preferred?[preferred]:[]),...s.tray,...s.items],i=>i.type);
+  if(!group)return null;
+  const fromBoard=s.items.filter(i=>group.includes(i));
+  s.items=s.items.filter(i=>!group.includes(i));s.tray=s.tray.filter(i=>!group.includes(i));
+  if(group.includes(s.last))s.last=null;
+  for(const t of kit)s.collected[t]++;
+  if(complete(s))s.status='won';
+  return {type,fromBoard,kitScored:true};
+ }
  const fromTray=s.tray.filter(item=>item.type===type);
  const sealed=s.config.layout?.parcels?sealedIds(s):null;
  const active=s.config.layout?.stageRelay?relayItems(s):null;

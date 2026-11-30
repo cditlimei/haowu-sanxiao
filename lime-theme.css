@@ -952,3 +952,18 @@ body.game-shell { gap: 0; }
 #relay-stages .active b {background:#345f49;color:white}
 
 #game #relay-stages:not([hidden]) ~ #toast {top:29%;pointer-events:none}
+
+#game.game-table .sports-score #target-heading {
+ position:static;width:auto;height:auto;clip-path:none;text-align:center;
+ margin:0 0 4px;font-size:13px;color:#69503b;line-height:1.25
+}
+#game.game-table .sports-score #targets .kit-ball {
+ display:grid;grid-template-columns:minmax(24px,38px) max-content;
+ grid-template-rows:repeat(2,auto);align-content:center;gap:0 3px;min-height:48px
+}
+#game.game-table .sports-score #targets .kit-ball img {grid-area:1/1/3/2;width:100%;height:36px}
+#game.game-table .sports-score #targets .kit-ball .target-name {display:block;font-size:13px;text-align:left;color:#573b29}
+#game.game-table .sports-score #targets .kit-ball b {color:#77634e;font-size:12px;line-height:1.4;white-space:nowrap;text-align:left}
+#game.game-table .sports-score #targets .kit-ball b::before {content:none}
+#game.game-table .sports-score #targets .kit-held {outline:2px solid #438259;background:#edf4db}
+#game.game-table .sports-score #targets .kit-held b {color:#276742}

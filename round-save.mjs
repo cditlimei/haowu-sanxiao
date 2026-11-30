@@ -1,4 +1,4 @@
-import {createState} from './rules.mjs?rev=parcel26';
+import {createState} from './rules.mjs?rev=cup300v1';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={
@@ -128,10 +128,11 @@ export function restoreRound(saved,level,variant,makeState=createState){
   const type=items[id].type;
   countByType.set(type,countByType.get(type)-1);
  }
+ const kit=config.layout?.ballKit;
  for(const entry of saved.collected){
   if(!Array.isArray(entry)||entry.length!==2)return null;
   const [type,count]=entry;
-  if(!Number.isInteger(count)||count<=0||count%3!==0||countByType.get(type)!==count)return null;
+  if(!Number.isInteger(count)||count<=0||(!kit?.includes(type)&&count%3!==0)||countByType.get(type)!==count)return null;
   state.collected[type]=count;
   countByType.delete(type);
  }
@@ -139,7 +140,8 @@ export function restoreRound(saved,level,variant,makeState=createState){
    ||state.goals.every(goal=>state.collected[goal.type]>=goal.count)&&!state.config.layout?.parcels?.some(p=>state.collected[p.type]<3))return null;
 
  const tray=saved.tray.map(id=>items[id]);
- if(tray.some(item=>tray.filter(other=>other.type===item.type).length>=3))return null;
+ if(kit&&(kit.some(t=>state.collected[t]!==state.collected[kit[0]])||kit.every(t=>tray.some(i=>i.type===t))))return null;
+ if(tray.some(item=>!kit?.includes(item.type)&&tray.filter(other=>other.type===item.type).length>=3))return null;
  if(saved.last!==null&&(!Number.isInteger(saved.last)||tray.at(-1)?.id!==saved.last))return null;
  for(const [key,max] of Object.entries(config.boosters)){
   const uses=saved.uses?.[key];

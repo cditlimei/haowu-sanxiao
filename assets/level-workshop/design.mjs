@@ -1,3 +1,4 @@
+import {thirdHundredDeal,sportsCup} from '../third-hundred.mjs';
 import {secondHundredDeal,marketStage} from '../second-hundred.mjs';
 import {stageByLane,relayStage} from '../stage-relay.mjs';
 import {firstHundredDeal,picnic} from '../front-century.mjs';
@@ -476,10 +477,11 @@ export function hasTwoGoalOpening(config){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
- const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config));
+ const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config));
  if(edition){
   if(config.id===100)plan={...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]};
   else if(config.id===200)plan={...plan,stageRelay:true,pace:edition.pace,piles:marketStage.piles.map(p=>[...p]),route:[...marketStage.route]};
+  else if(config.id===300)plan={...plan,ballKit:sportsCup.ballKit,pace:edition.pace,piles:sportsCup.piles.map(p=>[...p]),route:[...sportsCup.route]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
@@ -561,7 +563,27 @@ export function playableHeads(p,d){
 export function move(p,d,i,star=false){
  if(p.status!=='playing'||!p.piles[i]?.length||p.piles[i].length<=sealedCount(p,d,i))return false;
  const t=p.piles[i].at(-1);
- if(star){
+ const kit=d.ballKit;
+ if(kit?.includes(t)){
+  if(star){
+   if(!d.starAfter||p.used||p.sets<d.starAfter)return false;
+   const others=kit.filter(type=>type!==t);
+   if(others.some(type=>!p.tray.includes(type)&&!p.piles.some(stack=>stack.includes(type))))return false;
+   p.piles[i].pop();
+   for(const type of others){
+    if(p.tray.includes(type))p.tray.splice(p.tray.indexOf(type),1);
+    else {const stack=p.piles.find(stack=>stack.includes(type));stack.splice(stack.lastIndexOf(type),1);}
+   }
+   p.used=true;
+  }else p.tray.push(p.piles[i].pop());
+  if(star||kit.every(type=>p.tray.includes(type))){
+   for(const type of kit){
+    if(!star)p.tray.splice(p.tray.indexOf(type),1);
+    p.collected[type]=(p.collected[type]??0)+1;
+   }
+   p.sets++;
+  }
+ }else if(star){
   if(!d.starAfter||p.used||p.sets<d.starAfter)return false;
   const protectedDepth=p.piles.map((_,lane)=>sealedCount(p,d,lane));
   let count=p.tray.filter(v=>v===t).length;

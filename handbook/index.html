@@ -114,7 +114,7 @@ function showCollectionSteps(info,r,name){
  position.oninput=()=>draw(Number(position.value));
  draw(1);
 }
-const alternateBuckets={"0":"0-8f3ccee47707f7da.json","1":"1-7660b6a71a9cc0d2.json","2":"2-75559206fd619fb3.json","3":"3-eaf18a79a0003396.json","4":"4-fb9d115e648f50e9.json","5":"5-4723752f935fbbb1.json","6":"6-3710269e57b60cac.json","7":"7-6c9bc48d96e4e6a1.json","8":"8-877da9d25a4fdf52.json","14":"14-aa8f922cef211108.json"};
+const alternateBuckets={"0":"0-8f3ccee47707f7da.json","1":"1-7660b6a71a9cc0d2.json","2":"2-75559206fd619fb3.json","3":"3-eaf18a79a0003396.json","4":"4-fb9d115e648f50e9.json","5":"5-4723752f935fbbb1.json","6":"6-3710269e57b60cac.json","7":"7-6c9bc48d96e4e6a1.json","8":"8-0adb1135f6cfdd73.json","9":"9-8b79f3df3d5ea4b3.json","14":"14-aa8f922cef211108.json"};
 const alternateFilms={"1199-1-2061123591":"shots/play/1199-1-2061123591-f1052e675c18.mp4","1529-1-2061127891":"shots/play/1529-1-2061127891-6356c0130a12.mp4"};
 const alternateIndices=new Map();
 function retryOpeningImage(img,caption,url){
@@ -247,7 +247,13 @@ function render(id,record,group){
   const body=table.createTBody();
   for(const [n,pace,first,peak,wins] of group.adjacent){
    const tr=body.insertRow();if(n===id)tr.className='current';
-   for(const value of n===1000?[n,'千关保龄球','6步','6格','见本关三种先手']:[n,pace,first+'步',peak+'格',wins===null?'—':wins+'/32'])tr.insertCell().textContent=value;
+   const cell=tr.insertCell();
+   if(n===id){cell.textContent=n;cell.setAttribute('aria-current','page')}
+   else{
+    const link=node('a',String(n));link.href='?level='+n;link.setAttribute('aria-label','查看第 '+n+' 关');
+    cell.append(link);
+   }
+   for(const value of n===1000?['千关保龄球','6步','6格','见本关三种先手']:[pace,first+'步',peak+'格',wins===null?'—':wins+'/32'])tr.insertCell().textContent=value;
   }
   section(info,'相邻关难度',table);
  }
@@ -281,6 +287,21 @@ function render(id,record,group){
   const link=node('a'),img=node('img');img.loading='lazy';img.src='shots/play/2924-snow-3b7c08976c88.webp';img.alt='第2924关雪板扇形叠放开局';link.href=img.src;link.append(img);
   fig.append(link,node('figcaption','三块雪板交叠。点露出的板头可取下层，点交叠处取最上层。'));
  }else{showAlternateOpening(fig,id,r,opening)}
+ if(r.main&&r.title==='双层收尾'&&r.route.length>=3&&r.piles.length){
+  const piles=r.piles.map(pile=>pile.slice());
+  const picks=r.route.map(lane=>({lane,type:piles[lane-1]?.pop()}));
+  const [a,b,c]=picks.slice(-3);
+  if(a.type!==undefined&&a.type===b.type&&b.type===c.type&&a.lane===b.lane&&b.lane!==c.lane){
+   const details=node('details');details.append(node('summary','查看最后一组的取法'),
+    node('p','参考路线最后收的是'+name(a.type)+'。从第'+a.lane+'堆连取两件，再从第'+c.lane+'堆补第三件。'));
+   if(id===2000&&r.v===6&&r.seed===2061138606){
+    const link=node('a'),shot=node('img');link.href='shots/play/2000-finish-9b6feeb20776.jpg';shot.alt='第2000关三次点取甜甜圈的手机实跑图';shot.style.maxWidth='100%';
+    details.addEventListener('toggle',()=>{if(details.open&&!shot.hasAttribute('src'))shot.src=link.href});
+    link.append(shot);details.append(link);
+   }
+   info.append(details);
+  }
+ }
  function more(title,content){const d=node('details');d.append(node('summary',title),content);card.append(d)}
  const detail=node('div');detail.append(node('p',r.piles.length?'开局可直接凑三：'+(r.ready.map(name).join('、')||'无'):'自由取物盘面。'));
  if(r.wins!==null)detail.append(node('p','固定策略模拟通关 '+r.wins+' / 32 次。'));

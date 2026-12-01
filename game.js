@@ -1111,14 +1111,17 @@ function updateGoals(){
   const remaining=settledGoalRemaining(state,goal.type);
   view.card.classList.toggle('done',remaining===0);
   const inTray=state.tray.filter(item=>item.type===goal.type).length;
+  const layout=state.config.layout;
+  const finalSet=remaining===3&&inTray>0&&inTray<3&&!kit&&!layout?.duet&&!layout?.breakfast?.includes(goal.type);
+  view.card.classList.toggle('last-set',finalSet);
   const held=kit&&inTray>0;
   view.card.classList.toggle('kit-held',Boolean(held));view.card.classList.toggle('kit-ball',Boolean(kit));
-  const title=kit?view.image.alt+(held?' · 本组已有':' · 本组待收'):view.image.alt+(remaining===0?' · 已收齐':' · 剩余 '+remaining+' 件');
-  const detail=remaining===0?view.image.alt+'已收齐':kit&&inTray>1?view.image.alt+'已收'+inTray+'个，得分时用一个':kit?title:
+  const title=finalSet?view.image.alt+' · 槽中已有'+inTray+'件，再拿'+(3-inTray)+'件收齐':kit?view.image.alt+(held?' · 本组已有':' · 本组待收'):view.image.alt+(remaining===0?' · 已收齐':' · 剩余 '+remaining+' 件');
+  const detail=finalSet?title:remaining===0?view.image.alt+'已收齐':kit&&inTray>1?view.image.alt+'已收'+inTray+'个，得分时用一个':kit?title:
    view.image.alt+' · 目标还差'+remaining+'件'+(inTray?'，槽中已有'+inTray+'件':'');
   if(view.card.getAttribute('aria-label')!==detail)view.card.setAttribute('aria-label',detail);
   if(view.card.title!==title)view.card.title=title;
-  const label=kit?(inTray>1?'已收×'+inTray:held||remaining===0?'已收':'待收'):remaining===0?'✓':String(remaining);
+  const label=finalSet?'差'+(3-inTray):kit?(inTray>1?'已收×'+inTray:held||remaining===0?'已收':'待收'):remaining===0?'✓':String(remaining);
   if(view.count.textContent!==label)view.count.textContent=label;
  });
 }

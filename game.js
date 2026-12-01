@@ -1562,10 +1562,24 @@ starButton.className='chain-star';
 starButton.style.cssText='left:8px;bottom:6px;top:auto;transform:none';
 starButton.hidden=true;$('playfield').append(starButton);
 starButton.onclick=()=>{starArmed=!starArmed;if(state.config.layout?.juiceStand)setBoardTools(false);syncChainButtons();};
+function explainUnavailableGroup(){
+ const layout=state.config.layout;
+ if(layout?.stageRelay){
+  const stage=stageForState(state)===0?'灯台':'鼓台';
+  toast('当前台凑不齐目标，先在'+stage+'消一组换台',stage+'先消一组\n再换台');
+ }else if(layout?.carousel){
+  toast('目标还在餐罩下，先在罩外消一组移开餐罩','罩外先消一组\n移开餐罩');
+ }else if(layout?.parcels){
+  toast('当前凑不齐一组，先收封签上的物件开包','先收封签物件\n打开包裹');
+ }else{
+  toast('当前凑不齐一组，先拿露出的物件','先拿堆顶\n再试道具');
+ }
+}
 function syncChainButtons(){
  const home=state.config.layout?.juiceStand?$('board-tools'):$('playfield');
  if(starButton.parentElement!==home)home.append(starButton);
  starButton.hidden=!state.config.boosters.star||state.status!=='playing';
+ starButton.setAttribute('aria-pressed',String(starArmed));
  if(starButton.hidden)return;
  const charge=state.config.layout.starAfter??2;
  const progress=Math.min(charge,resolvedSets(state));
@@ -1578,7 +1592,21 @@ function select(id){
  if(juiceStand.covers(id))return;
  if(state.config.layout?.chainStacks&&starArmed){
   const result=clearStarStack(state,id);
-  if(!result)return;
+  if(!result){
+   const preview=structuredClone(state);
+   const target=pickableGroups().find(group=>clearStarStack(preview,group.userData.id));
+   if(target){
+    const {id,type}=target.userData;
+    parcels.pointTo(id);
+    parcels.position(state,groups);
+    toast('点圈里的'+boardItemName(type)+'，可以收齐一组','点圈里的'+boardItemName(type)+'\n可用连消',id);
+   }else{
+    starArmed=false;
+    syncChainButtons();
+    explainUnavailableGroup();
+   }
+   return;
+  }
   starArmed=false;
   const feedback=Promise.all(result.fromBoard.map((item,i)=>removeToTray(item,i,result.served?$('breakfast').firstElementChild:traySlots[i])));
   layout();pileInstances.rebuild(groups.values());syncChainButtons();
@@ -2170,7 +2198,10 @@ $('undo').onclick=()=>{
 };
 $('hint').onclick=()=>{
  const result=vacuum(state);
- if(!result)return;
+ if(!result){
+  if(state.status==='playing'&&state.uses.hint>0)explainUnavailableGroup();
+  return;
+ }
  if(state.config.layout?.market?.baskets.some(b=>b.type===result.type&&state.collected[b.type]===3))observeFirstOrder('vacuum',result.type);
  const feedback=Promise.all(result.fromBoard.map((item,index)=>removeToTray(item,index,result.served?$('breakfast').firstElementChild:traySlots[index])));
  layout();

@@ -16,7 +16,11 @@
     }
   }
 }
-</script></head><body class="game-shell" data-release>
+</script><style>
+#style-recovery:not([hidden]){position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#faf2de;color:#503e29;font:600 17px/1.5 system-ui;text-align:center}
+#style-recovery button:not([hidden]){border:0;border-radius:22px;background:#47613f;color:#fff9e8;padding:10px 24px;font:inherit;min-height:44px;cursor:pointer}
+#style-recovery[hidden],#style-recovery button[hidden]{display:none}
+</style></head><body class="game-shell" data-release>
 <main id="game" class="game-table" aria-label="好物三消">
 <header class="game-hud">
   <span id="level">第 01 关</span>
@@ -68,7 +72,42 @@
     </nav>
     <span id="level-quality" hidden></span><a id="source-link" hidden></a>
   </section>
-</div></main><script type="module">
+</div></main>
+<section id="style-recovery" aria-label="载入游戏画面" hidden>
+  <p role="status">正在重新载入游戏画面…</p>
+  <button type="button" hidden>重试加载</button>
+</section>
+<script type="module">
+const sheets=[...document.querySelectorAll('link[rel="stylesheet"]')];
+const missing=()=>sheets.filter(link=>{
+ // Some engines keep an inaccessible sheet after a failed same-origin request.
+ try{return !link.sheet?.cssRules.length;}catch{return true;}
+});
+function retrySheet(link){
+ return new Promise(resolve=>{
+  const url=new URL(link.href);
+  url.searchParams.set('retryStyle',Date.now());
+  const finish=()=>{link.onload=null;link.onerror=null;resolve();};
+  link.onload=finish;link.onerror=finish;link.href=url.href;
+ });
+}
+async function prepareStyles(){
+ if(!missing().length)return;
+ const game=document.getElementById('game');
+ const panel=document.getElementById('style-recovery');
+ const message=panel.querySelector('p'),retry=panel.querySelector('button');
+ game.inert=true;game.style.visibility='hidden';panel.hidden=false;
+ while(missing().length){
+  retry.hidden=true;message.textContent='正在重新载入游戏画面…';
+  await Promise.all(missing().map(retrySheet));
+  if(!missing().length)break;
+  message.textContent=navigator.onLine?'画面资源未能载入，请重试。':'网络已断开，请连接后重试。';
+  retry.hidden=false;retry.focus();
+  await new Promise(resolve=>retry.addEventListener('click',resolve,{once:true}));
+ }
+ panel.hidden=true;game.style.visibility='';game.inert=false;
+}
+await prepareStyles();
 import('./game.js?rev=cover569').catch(error=>{
  console.error('Game startup failed',error);
  document.getElementById('modal').hidden=false;

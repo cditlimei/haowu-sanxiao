@@ -1,6 +1,6 @@
 import {availableHeads} from './stack-order.mjs?rev=juice569a';
 import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
-import {juiceGuide} from './juice-stand-guide.mjs?rev=fresh569c';
+import {juiceGuide} from './juice-stand-guide.mjs?rev=fruitChoice';
 import * as THREE from 'three';
 import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=fresh569c';
 import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=juicePalette';
@@ -141,14 +141,14 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  const toggle=document.createElement('button');toggle.id='bell-guide-toggle';toggle.type='button';
  toggle.textContent='看提示';toggle.setAttribute('aria-pressed','false');status.append(toggle);
  const revealedLabel=document.createElement('button');revealedLabel.type='button';revealedLabel.className='revealed-item-label';focus.append(revealedLabel);
- let guide=null,guided=false,lastGroups=null,readyItemId=null;
+ let guide=null,guided=false,preferredSide=null,lastGroups=null,readyItemId=null;
  revealedLabel.onclick=()=>{
   if(round?.status!=='playing'||press.active||moving()||focus.hidden||revealedLabel.hidden)return;
   if(availableHeads(round)?.has(readyItemId))select(readyItemId);
  };
  toggle.onclick=()=>{
   if(!round?.config.layout?.juiceStand||round.status!=='playing')return;
-  guided=!guided;toggle.setAttribute('aria-pressed',String(guided));
+  guided=!guided;if(!guided)preferredSide=null;toggle.setAttribute('aria-pressed',String(guided));
   toggle.textContent=guided?'收起':'看提示';
   updateStatus(round,round.config.layout.juiceStand);frame(round,lastGroups,performance.now());invalidate();
  };
@@ -165,7 +165,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  function discard(view){scene.remove(view.model);view.button.remove();if(view.pouring)scene.remove(view.pouring,view.stream);}
  function cleanup(){
   for(const view of views.values())discard(view);
-  press.close();announced.clear();views.clear();cues.clear();focus.hidden=true;guide=null;guided=false;toggle.textContent='看提示';toggle.setAttribute('aria-pressed','false');
+  press.close();announced.clear();views.clear();cues.clear();focus.hidden=true;guide=null;guided=false;preferredSide=null;toggle.textContent='看提示';toggle.setAttribute('aria-pressed','false');
   if(station)scene.remove(station,reservoir);
   for(const cup of servedCups.values())scene.remove(cup);
   servedCups.clear();
@@ -197,7 +197,10 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
    if(round?.status!=='playing'||moving())return;
    if(recipe){
     if(readyJuiceTrays(round).some(t=>t.side===tray.side))openPress(tray,button);
-    else {
+    else if(guided){
+     preferredSide=tray.side;
+     updateStatus(round,round.config.layout.juiceStand);frame(round,lastGroups,performance.now());invalidate();
+    }else {
      const missing=3-round.tray.filter(item=>item.type===recipe.type).length;
      setHint('fruit','再收 '+missing+' 个'+recipe.fruit+'就能榨'+recipe.juice);
     }
@@ -213,7 +216,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   return {model,button,action,actionText,liquid,origin:new THREE.Vector3(),start:0};
  }
  function updateStatus(state,stand){
-  guide=juiceGuide(state,stand,shortName);
+  guide=juiceGuide(state,stand,shortName,preferredSide);
   status.dataset.guided=String(guided);
   const neutral={orange:'凑齐 3 个橘子榨汁',uncover:'凑齐 3 个橘子榨汁',space:'留意最后一个收纳格',finish:'收齐清单上的物件'};
   let message=guided?guide.text:neutral[guide.kind]??guide.text;

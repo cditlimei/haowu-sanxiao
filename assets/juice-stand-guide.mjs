@@ -2,7 +2,7 @@ import {availableHeads} from './stack-order.mjs?rev=juice569a';
 import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=fresh569c';
 
 // Choose a visible next action after a pick, pour, shuffle, or restored game.
-export function juiceGuide(state,stand,shortName){
+export function juiceGuide(state,stand,shortName,preferredSide=null){
  const guide=(kind,text,ids=[],sides=[])=>({kind,text,ids,sides});
  const opened=state.juicePours,charges=juiceCharges(state,stand);
  const closed=stand.trays.filter(t=>!opened.includes(t.side));
@@ -17,11 +17,16 @@ export function juiceGuide(state,stand,shortName){
  const visible=[...heads];
  const preview=opened.map(side=>stand.trays.find(t=>t.side===side)).findLast(t=>heads.has(t.previewId));
  const wants=closed.map(t=>t.recipe?recipes[t.recipe].type:stand.orangeType);
- const candidates=visible.filter(id=>wants.includes(items.get(id)));
+ const selected=closed.find(t=>t.side===preferredSide&&t.recipe);
+ const selectedType=selected&&recipes[selected.recipe].type;
+ // Only commit the hint to a fruit if an open pile still contains it.
+ const reachable=selected&&state.config.layout.fans.some(fan=>heads.has(fan.findLast(id=>items.has(id)))&&fan.some(id=>items.get(id)===selectedType));
+ const targetTypes=reachable?[selectedType]:wants;
+ const candidates=visible.filter(id=>targetTypes.includes(items.get(id)));
  const chosen=candidates.sort((a,b)=>state.tray.filter(i=>i.type===items.get(b)).length-state.tray.filter(i=>i.type===items.get(a)).length)[0];
  const fruitType=items.get(chosen)??wants[0],oranges=candidates.filter(id=>items.get(id)===fruitType);
  function next(){
-  if(preview&&(!closed.length||!held))return guide('pick',shortName(preview)+'露出来了，点它就能拿',[preview.previewId]);
+  if(preview&&!reachable&&(!closed.length||!held))return guide('pick',shortName(preview)+'露出来了，点它就能拿',[preview.previewId]);
   if(!closed.length)return guide('finish','看上面的清单，找三个一样的');
   if(oranges.length){
    const text=held||opened.length?'再点 '+(3-held)+' 个橘子，榨一杯果汁':'点橘子，凑齐 3 个就能榨汁';
@@ -33,12 +38,13 @@ export function juiceGuide(state,stand,shortName){
    const pile=fan.filter(id=>items.has(id));
    const top=pile.at(-1);
    if(!heads.has(top))continue;
-   const index=pile.findLastIndex(id=>wants.includes(items.get(id)));
+   const index=pile.findLastIndex(id=>targetTypes.includes(items.get(id)));
    if(index<0)continue;
    const depth=pile.length-1-index;
    if(depth<nearest){nearest=depth;covers=[];}
    if(depth===nearest)covers.push(top);
   }
+  if(covers.length&&reachable)return guide('uncover','先取箭头所指的物件，下面有'+recipes[selected.recipe].fruit,covers);
   if(covers.length)return guide('uncover',stand.trays[0].recipe?'挪开箭头所指的物件找水果':'橘子压在下面，先点箭头指的物件',covers);
   return guide('finish','看上面的清单，找三个一样的');
  }

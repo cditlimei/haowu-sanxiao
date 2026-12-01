@@ -205,7 +205,7 @@ function render(id,record,group){
  if(id===300&&r.main)section(info,'怎么配球',node('p','网球、橄榄球、足球各收一个得一分。集齐两种后，看目标栏还差哪种球。每次得分只扣每种一个，重复的球留在槽里，下一分可以接着用。'));
  if(r.parcelMode==='picnic')section(info,'怎么选第一包',node('p','点封签查看包内第一件物品，再点一次看还差几件。番茄包和鸡蛋包任选先手，先取露出的吐司。凑齐三片吐司打开主盒，再收青椒。'));
  if(r.juice){
-  section(info,'先挑一种水果',node('p','收齐 3 个橘子做左杯橙汁，或收齐 3 个草莓做右杯草莓汁。点杯签能看还差几个。杯签下排显示端走托盘后能取的物件。'));
+  section(info,'先挑一种水果',node('p','收齐 3 个橘子做左杯橙汁，或收齐 3 个草莓做右杯草莓汁。点杯签能看还差几个。打开「看提示」后，点另一只杯签可以换口味，箭头也会跟着换。杯签下排显示端走托盘后能取的物件。'));
   section(info,'压一杯果汁',node('p','向下拖把手，压到果肉就开始出汁。松手能留住当前杯量，继续压到满杯线就会出杯。也可以轻点把手，一次压到底。'));
   const servingPhoto=node('img');servingPhoto.alt='左列橙汁、右列草莓汁，上排出汁、下排满杯';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-pour-11d2b1f7ab5e.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';const zoom=node('a');zoom.href=servingPhoto.src;zoom.append(servingPhoto);info.append(zoom);
   const film=node('details');film.append(node('summary','看两种水果榨汁实录 · 10 秒'));

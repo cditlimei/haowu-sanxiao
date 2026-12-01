@@ -1,4 +1,4 @@
-import {recoveryDeals} from './recovery-deals.mjs?rev=freeChoice4';
+import {recoveryDeals} from './recovery-deals.mjs?rev=freeChoice24';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';
@@ -574,10 +574,34 @@ const restShuffleOffsets={
 };
 const previousRecoveryDeals={
  1445:[4,2],
+ 3476:[4,23],
+ 4143:[2,3],
  4445:[4,28],
+ 4621:[2,5],
+ 4671:[2,12],
+ 5021:[5,0],
+ 5545:[5,4],
  5948:[3,0],
+ 6498:[5,4],
+ 7218:[5,46],
+ 7735:[5,37],
+ 8152:[5,2],
+ 8225:[5,8],
+ 8245:[5,24],
+ 8265:[5,0],
  8562:[3,0],
+ 9322:[5,0],
+ 10325:[4,6],
+ 10405:[4,10],
+ 11265:[5,0],
+ 11652:[5,4],
+ 12518:[4,1],
+ 12612:[5,2],
+ 13796:[5,6],
+ 14309:[5,0],
+ 14783:[3,0],
  16437:[5,64],
+ 16973:[5,171],
 };
 export function previousRecoveryDeal(config){
  return config.variant===6?previousRecoveryDeals[config.id]:undefined;

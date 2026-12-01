@@ -1,3 +1,5 @@
+import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
+import {juiceGuide} from './juice-stand-guide.mjs?rev=juiceHint1';
 import * as THREE from 'three';
 import {juiceCharges} from './juice-stand.mjs';
 
@@ -76,10 +78,15 @@ function makeModels(){
  return {station:press(),left:plate('left'),right:plate('right'),jug:glassware(true),stream};
 }
 
-export function juiceStandView(scene,field,camera,project,name,pour,invalidate){
+export function juiceStandView(scene,field,camera,project,name,icon,pour,invalidate){
  const layer=document.createElement('div');layer.id='juice-stand';layer.hidden=true;field.append(layer);
  const status=document.createElement('div');status.id='juice-status';status.hidden=true;status.setAttribute('role','status');
- const caption=document.createElement('b'),hint=document.createElement('span');status.append(caption,hint);field.before(status);
+ const hint=document.createElement('b'),progress=document.createElement('span');
+ progress.className='juice-progress';progress.setAttribute('aria-hidden','true');
+ const fruit=Array.from({length:3},()=>progress.appendChild(document.createElement('img')));
+ status.append(hint,progress);field.before(status);
+ const cues=juiceStandCues(layer,project);
+ let guide=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const views=new Map(),point=new THREE.Vector3(),jugHome=new THREE.Vector3();
  let round,models,station,reservoir;
@@ -87,7 +94,7 @@ export function juiceStandView(scene,field,camera,project,name,pour,invalidate){
  function discard(view){scene.remove(view.model);view.button.remove();if(view.pouring)scene.remove(view.pouring,view.stream);}
  function cleanup(){
   for(const view of views.values())discard(view);
-  views.clear();
+  views.clear();cues.clear();guide=null;
   if(station)scene.remove(station,reservoir);
   station=null;reservoir=null;layer.hidden=true;status.hidden=true;
  }
@@ -107,16 +114,22 @@ export function juiceStandView(scene,field,camera,project,name,pour,invalidate){
   return {model,button,label,liquid,origin:new THREE.Vector3(),start:0};
  }
  function updateStatus(state,stand){
-  const charges=juiceCharges(state),held=state.tray.filter(i=>i.type===stand.orangeType).length;
-  const both=state.juicePours.length===stand.trays.length;
-  caption.textContent=both?'两杯鲜榨完成':charges?'鲜榨果汁 ×'+charges:'鲜榨果汁摊';
-  hint.textContent=both?'收齐剩下的物件':charges?'点一只空杯，把果汁倒进去':'收齐橘子榨汁　'+held+' / 3';
-  if(state.juicePours.length===1){
-   const next=stand.trays.find(tray=>!state.juicePours.includes(tray.side));
-   const cup=next.side==='left'?'左杯':'右杯';
-   hint.textContent=charges?'点'+cup+'，取'+shortName(next):'为'+cup+'再收橘子　'+held+' / 3';
+  guide=juiceGuide(state,stand,shortName);
+  setHint(guide.kind,guide.text);
+  const showProgress=guide.kind==='orange'||guide.kind==='uncover';
+  progress.hidden=!showProgress;
+  if(showProgress){
+   const held=state.tray.filter(item=>item.type===stand.orangeType).length;
+   const src=icon(stand.orangeType);
+   for(const [index,img] of fruit.entries()){
+    if(img.getAttribute('src')!==src)img.src=src;
+    img.classList.toggle('filled',index<held);
+   }
   }
-  status.dataset.ready=String(Boolean(charges)&&!both);
+ }
+ function setHint(kind,text){
+  if(hint.textContent!==text)hint.textContent=text;
+  status.dataset.guide=kind;status.dataset.ready=String(kind==='pour');
  }
  function shortName(tray){return tray.revealType===45?'咖啡':name(tray.revealType);}
  function refresh(state,groups){
@@ -133,15 +146,16 @@ export function juiceStandView(scene,field,camera,project,name,pour,invalidate){
     if(view&&!view.start){
      view.start=performance.now();view.origin.copy(view.model.position);view.button.remove();
      view.pouring=models.jug.clone();view.stream=models.stream.clone();view.stream.visible=false;scene.add(view.pouring,view.stream);
-     caption.textContent=(tray.side==='left'?'左':'右')+'杯正在倒汁';hint.textContent='托盘下是'+name(tray.revealType);
+     setHint('pouring','正在往'+(tray.side==='left'?'左':'右')+'杯倒果汁');progress.hidden=true;
     }
     continue;
    }
    if(!view){view=create(tray);views.set(tray.side,view);}
    const side=tray.side==='left'?'左':'右',ready=charges>0;
-   view.label.textContent=(ready?'倒':'')+side+'杯 · '+(ready?'取':'')+shortName(tray);
+   view.label.textContent=ready?'倒汁露出'+shortName(tray):'盘下是'+shortName(tray);
    view.button.dataset.ready=String(ready);
-   view.button.setAttribute('aria-label',(ready?'倒入':'空杯，')+side+'杯，托盘下是'+name(tray.revealType));
+   view.button.setAttribute('aria-disabled',String(!ready));
+   view.button.setAttribute('aria-label',ready?'点'+side+'杯倒果汁，露出'+name(tray.revealType):side+'杯，盘下是'+name(tray.revealType));
   }
   frame(state,groups,performance.now());
  }
@@ -193,7 +207,9 @@ export function juiceStandView(scene,field,camera,project,name,pour,invalidate){
    v.button.style.left=p.x-rect.left+'px';v.button.style.top=p.y-rect.top+'px';
    v.button.style.setProperty('--tray-w',Math.round(unit*3.15)+'px');
   }
-  reservoir.visible=active&&!moving();
+  const still=!moving();
+  reservoir.visible=active&&still;
+  cues.update(state,groups,active&&still?guide:null,rect);
  }
  function moving(){for(const v of views.values())if(v.start)return true;return false;}
  return {refresh,frame,get moving(){return moving();}};

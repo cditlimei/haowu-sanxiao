@@ -4,7 +4,7 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=juice569a';
 import {marketBasketView} from './assets/market-basket-view.mjs';
-import {juiceStandView} from './assets/juice-stand-view.mjs';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceHint1';
 import {juiceCharges,pourJuice} from './assets/juice-stand.mjs';
 import {parcelView} from './assets/parcel-view.mjs?rev=marketPilot1';
 import {counterRows} from './assets/breakfast-counter.mjs';
@@ -347,7 +347,7 @@ function boardItemIcon(type){
 }
 const parcels=parcelView($('playfield'),boardItemIcon,boardItemName,toast,boardPoint);
 const marketBaskets=marketBasketView(scene,$('playfield'),boardItemIcon,boardItemName,toast,boardPoint,()=>{renderDirty=true;});
-const juiceStand=juiceStandView(scene,$('playfield'),camera,boardPoint,boardItemName,side=>{
+const juiceStand=juiceStandView(scene,$('playfield'),camera,boardPoint,boardItemName,boardItemIcon,side=>{
  if(!pourJuice(state,side))return;
  layout();pileInstances.rebuild(groups.values());beep(true);finishAction(Promise.resolve());
 },()=>{renderDirty=true;});

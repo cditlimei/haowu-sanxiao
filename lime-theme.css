@@ -1053,3 +1053,27 @@ body.game-shell { gap: 0; }
 #game button.juice-tray span{position:absolute;left:50%;top:80%;transform:translate(-50%,-50%);border:1px solid #bc9968;border-radius:12px;padding:1px 8px;background:#fff1d5;color:#694a33;font:700 clamp(11px,2.9vw,15px)/1.35 system-ui;white-space:nowrap;box-shadow:0 1px 2px #7955293b}
 #game button.juice-tray[data-ready=true] span{color:#fff8d5;background:#386a50;border-color:#e8dd9b;box-shadow:0 2px 4px #3c523c59;cursor:pointer}
 #game button.juice-tray:focus-visible{outline:2px solid #57815a;border-radius:38%}
+
+#juice-stand .juice-cue{
+ position:absolute;z-index:2;display:block;width:22px;height:27px;
+ transform:translate(-50%,calc(-100% - 6px));pointer-events:none;
+ filter:drop-shadow(0 2px 2px #32271173)
+}
+#juice-stand .juice-cue[hidden]{display:none}
+#juice-stand .juice-cue-below{transform:translate(-50%,6px) rotate(180deg)}
+#juice-stand .juice-cue::before,#juice-stand .juice-cue::after{
+ content:"";position:absolute;inset:0;background:#245545;
+ clip-path:polygon(28% 0,72% 0,72% 43%,100% 43%,100% 56%,54% 100%,46% 100%,0 56%,0 43%,28% 43%)
+}
+#juice-stand .juice-cue::after{inset:2px 3px 4px;background:#ffef99}
+#game button.juice-tray[data-guided] .juice-cue{top:22%;left:50%}
+#game button.juice-tray[data-guided] span{outline:2px solid #fff4ad;outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+ #juice-stand .juice-cue::before,#juice-stand .juice-cue::after{animation:juice-guide-point .78s ease-out 2}
+ @keyframes juice-guide-point{0%,100%{translate:0 0}40%{translate:0 -4px}}
+}
+
+#juice-status .juice-progress{display:inline-flex;gap:2px;align-items:center;flex-shrink:0}
+#juice-status .juice-progress[hidden]{display:none}
+#juice-status .juice-progress img{width:17px;height:17px;object-fit:contain;border:1px dashed #ae7846;border-radius:50%;background:#fff9e9;filter:grayscale(1);opacity:.58}
+#juice-status .juice-progress .filled{opacity:1;filter:none;border:1px solid #bd7227;background:#ffedb6}

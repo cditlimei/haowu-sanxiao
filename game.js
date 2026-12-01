@@ -1148,7 +1148,18 @@ function updateTray(){
  });
  $('tray').classList.toggle('near-capacity',state.tray.length>=limit-2);
  $('gift-counter').hidden=!keys;
- if(keys)$('gift-counter').firstElementChild.textContent='可用 '+limit+'/7 格';
+ if(keys){
+  const counter=$('gift-counter');
+  const ribbons=keys.map(type=>{
+   const name=type===55?'黄盒':'绿盒';
+   if(state.collected[type]>=3)return name+'已开';
+   return name+' '+state.tray.filter(item=>item.type===type).length+'/3';
+  });
+  const caption=locked.length?ribbons.join(' · ')+'｜凑齐开格':'两格全开，收完剩余目标';
+  const heading='可用 '+limit+'/7 格';
+  if(counter.firstElementChild.textContent!==heading)counter.firstElementChild.textContent=heading;
+  if(counter.lastElementChild.textContent!==caption)counter.lastElementChild.textContent=caption;
+ }
 }
 
 function updateStarterGuide(){
@@ -1810,7 +1821,7 @@ function showLevelTip(){
   clearTimeout(toastTimer);$('toast').style.opacity=0;$('toast').textContent='';return;
  }
  if(state.config.layout?.balloons){toast('先留一对普通物件，再取气球');return;}
- if(state.config.layout?.shelfKeys){toast('先收三只同色礼盒，为包装台打开新槽位');return;}
+ if(state.config.layout?.shelfKeys){clearTimeout(toastTimer);$('toast').style.opacity=0;return;}
  if(state.config.layout?.breakfast){clearTimeout(toastTimer);$('toast').style.opacity=0;return;}
  if(state.config.layout?.tapeTrigger!==undefined){
   toast(tapeFlipped(state.config.layout,state.collected)?'B 面从原堆底取物，接着凑槽里的对子':'第三个沙锤会翻转六堆，槽里已有的物件会留下');return;

@@ -1078,7 +1078,7 @@ body.game-shell { gap: 0; }
 #juice-status .juice-progress img{width:17px;height:17px;object-fit:contain;border:1px dashed #ae7846;border-radius:50%;background:#fff9e9;filter:grayscale(1);opacity:.58}
 #juice-status .juice-progress .filled{opacity:1;filter:none;border:1px solid #bd7227;background:#ffedb6}
 
-.bell-rail[hidden],.bell-effect[hidden],.bell-claim[hidden]{display:none}
+#game .bell-rail[hidden],.bell-effect[hidden],.bell-claim[hidden]{display:none}
 #game .bell-rail{flex:none;align-self:stretch;display:flex;align-items:center;gap:9px;position:relative;margin:3px 9px 0;padding:3px 7px 3px 3px;min-height:45px;color:#51351e;border:1px solid #b68549;border-radius:14px;background:linear-gradient(103deg,#ddbb82 2%,#fbebcb 25%,#f9e2ba 92%,#e1b980);box-shadow:inset 0 1px 1px #fff6d8,0 2px 3px #79533133}
 #game .service-bell{position:relative;flex:none;display:flex;align-items:center;justify-content:flex-start;gap:6px;height:43px;padding:2px 7px;color:#fff2ca;background:linear-gradient(150deg,#446854,#31533f 65%,#274735);border:1px solid #e7c68c;border-radius:12px;box-shadow:inset 0 1px 1px #99a882,0 2px 2px #805d35;isolation:isolate;touch-action:manipulation}
 #game .service-bell:disabled{opacity:1;filter:none;cursor:default}
@@ -1135,3 +1135,17 @@ body.game-shell { gap: 0; }
     border-left:1px solid currentColor; padding-left:4px;
   }
 }
+
+#playfield .fruit-press[hidden]{display:none}
+#playfield .fruit-press{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:#4c5d433b;isolation:isolate;touch-action:manipulation}
+.fruit-press .press-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size;width:min(94%,420px);height:min(94%,396px);border-radius:19px;background:radial-gradient(ellipse at 50% 54%,#fffbee,#f7edda 85%);border:1px solid #f9f2dc;box-shadow:0 9px 27px #3c4b3c52, inset 0 0 0 4px #e2d8bd;box-sizing:border-box;padding:10px 8px}
+.fruit-press h3{color:var(--juice-color);font:800 clamp(20px,5cqw,30px)/1.18 'Songti SC',serif;letter-spacing:.04em;margin:0}
+.fruit-press canvas{display:block;width:min(100%,calc((100cqh - 106px)*1.4545));height:auto;flex:none;aspect-ratio:400/275;object-fit:contain;touch-action:none;cursor:grab}
+.fruit-press .press-card h3{flex:none}.fruit-press p{font:650 clamp(12px,2.8cqw,15px)/1.2 system-ui;color:#4d5f49;margin:0 0 7px}
+#game .fruit-press .press-handle{touch-action:none;cursor:pointer;background:var(--juice-color);color:#fffaf0;border-radius:11px;padding:7px 34px;min-height:44px;min-width:138px;border:1px solid #713d2933;box-shadow:inset 0 1px 0 #ffffff55,0 3px 0 #774b3840;font:750 16px/1.1 system-ui}
+#game .fruit-press .press-back{position:absolute;top:3px;right:6px;min-height:42px;padding:0 6px;background:none;color:#546650;border:0;box-shadow:none;font:600 12px system-ui}
+#game:has(.fruit-press:not([hidden])) :is(footer,.bell-rail,#bell-guide-toggle){pointer-events:none}
+#game button.juice-tray[data-flavor] .juice-serving-label{border-color:var(--recipe)}
+#game button.juice-tray[data-flavor][data-ready="false"] strong{color:var(--recipe)}
+#game.game-table button.juice-tray[data-flavor][data-ready="true"] .juice-serving-label{background:var(--recipe);color:white}
+@media(max-height:675px){.fruit-press .press-card{padding-block:6px}.fruit-press canvas{width:min(100%,calc((100cqh - 94px)*1.4545))}.fruit-press p{margin-bottom:4px}}

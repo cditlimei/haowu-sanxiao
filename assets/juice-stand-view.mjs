@@ -1,9 +1,10 @@
 import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
-import {juiceGuide} from './juice-stand-guide.mjs?rev=juiceHint1';
+import {juiceGuide} from './juice-stand-guide.mjs?rev=fresh569c';
 import * as THREE from 'three';
-import {juiceCharges} from './juice-stand.mjs';
+import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=fresh569c';
+import {fruitPress} from './fruit-press.mjs?rev=fresh569c';
 
-function makeModels(counterDesign=false){
+function makeModels(counterDesign=false,matched=false){
  const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});
  const mint=paint(0x68ab91),dark=paint(0x285747),cream=paint(0xffe6b8),chrome=paint(0xdbe1d9,.21,{metalness:.63});
  const coral=paint(0xc75b3c),wood=paint(0x9d5734),yellow=paint(0xffaa20,.22),pith=paint(0xffec9e);
@@ -54,13 +55,20 @@ function makeModels(counterDesign=false){
  }
  function plate(side){
   const g=new THREE.Group(),bowl=new THREE.Group();g.add(bowl);
-  const coating=side==='left'?mint:coral;
+  const recipe=matched?recipes[side==='left'?'orange':'berry']:null;
+  const coating=recipe?paint(recipe.color):side==='left'?mint:coral;
   shell(bowl,[[0,-.14],[.88,-.14],[1.12,-.06],[1.22,.14],[1.18,.23],[1.10,.14],[.88,.035],[0,.035]],counterDesign?cream:coating);
   cylinder(bowl,.98,.89,.065,cream,0,.045);
   lip(bowl,1.20,counterDesign?.035:.046,counterDesign?coating:pith,.18);
   if(counterDesign)lip(bowl,1.07,.018,coating,.12);
   bowl.scale.set(counterDesign?1.05:1.24,1,.88);bowl.rotation.x=.61;
   const cup=glassware(false);cup.name='cup';cup.position.set(-.11,.04,.13);cup.scale.setScalar(counterDesign?1.30:1.18);cup.rotation.x=.30;g.add(cup);
+  if(recipe){
+   const liquid=cup.getObjectByName('liquid');
+   liquid.children[0].material=paint(recipe.color,.2,{emissive:recipe.color,emissiveIntensity:.16});
+   liquid.children[1].material=paint(recipe.light);
+   lip(cup,.427,.043,coating,.93);
+  }
   if(counterDesign){
    contact(g,.02,-.28,-.12,2.64,.92,.49);
    contact(g,-.08,-.012,.38,1.12,.46,.67);
@@ -68,8 +76,15 @@ function makeModels(counterDesign=false){
    // from the squat takeaway coffee that can be collected underneath.
    const garnish=new THREE.Group();garnish.position.set(-.34,.95,.03);garnish.rotation.set(.17,-.25,-.34);cup.add(garnish);
    const wheel=(r,d,material,z)=>{const disk=cylinder(garnish,r,r,d,material,0,0,z);disk.rotation.x=Math.PI/2;};
+   if(matched&&side==='right'){
+    const berry=paint(0xe83a4a);sphere(garnish,berry,0,.02,0,.21,.22,.11);
+    const end=node(garnish,new THREE.ConeGeometry(.16,.26,18),berry,0,-.14,0);end.rotation.z=Math.PI;
+    for(let i=-1;i<=1;i++)sphere(garnish,mint,i*.08,.21,.02,.10,.045,.07);
+    for(const [x,y] of [[-.11,.04],[.08,.10],[0,-.07]])sphere(garnish,pith,x,y,.11,.015,.026,.009);
+   }else{
    wheel(.23,.072,yellow,0);wheel(.203,.014,pith,.04);wheel(.174,.010,juice,.049);
    for(let i=0;i<6;i++){const a=i*Math.PI/3;pipe(garnish,pith,[[0,0,.06],[.09*Math.cos(a),.09*Math.sin(a),.061],[.17*Math.cos(a),.17*Math.sin(a),.061]],.009);}
+   }
   }
   return g;
  }
@@ -100,7 +115,7 @@ function makeModels(counterDesign=false){
  return {station:press(),left:plate('left'),right:plate('right'),jug:glassware(true),stream};
 }
 
-export function juiceStandView(scene,field,camera,project,name,icon,pour,invalidate){
+export function juiceStandView(scene,field,camera,project,name,icon,pour,invalidate,sound){
  const layer=document.createElement('div');layer.id='juice-stand';layer.hidden=true;field.append(layer);
  const status=document.createElement('div');status.id='juice-status';status.hidden=true;status.setAttribute('role','status');
  const hint=document.createElement('b'),progress=document.createElement('span');
@@ -118,6 +133,10 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   toggle.textContent=guided?'收起':'看提示';
   updateStatus(round,round.config.layout.juiceStand);frame(round,lastGroups,performance.now());invalidate();
  };
+ const press=fruitPress(field,icon,side=>{
+  if(round?.status==='playing'&&readyJuiceTrays(round).some(t=>t.side===side))pour(side);
+ },sound);
+ let announced=new Set();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const views=new Map(),point=new THREE.Vector3(),jugHome=new THREE.Vector3();
  const modelSets=new Map();
@@ -126,7 +145,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  function discard(view){scene.remove(view.model);view.button.remove();if(view.pouring)scene.remove(view.pouring,view.stream);}
  function cleanup(){
   for(const view of views.values())discard(view);
-  views.clear();cues.clear();focus.hidden=true;guide=null;guided=false;toggle.textContent='看提示';toggle.setAttribute('aria-pressed','false');
+  press.close();announced.clear();views.clear();cues.clear();focus.hidden=true;guide=null;guided=false;toggle.textContent='看提示';toggle.setAttribute('aria-pressed','false');
   if(station)scene.remove(station,reservoir);
   station=null;reservoir=null;layer.hidden=true;status.hidden=true;
  }
@@ -135,11 +154,18 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   const label=document.createElement('span');button.append(label);button.type='button';button.dataset.juiceSide=tray.side;
   label.className='juice-serving-label';
   const contents=document.createElement('small');contents.textContent='盘下是'+shortName(tray);
-  const action=document.createElement('strong');action.textContent=tray.side==='left'?'端走左盘':'端走右盘';
+  const action=document.createElement('strong'),recipe=recipes[tray.recipe];
+  if(recipe){action.textContent=recipe.cup+' · '+recipe.juice;button.style.setProperty('--recipe',recipe.dark);}
+  else action.textContent=tray.side==='left'?'端走左盘':'端走右盘';
   label.append(action,contents);
   button.className='juice-tray';scene.add(model);layer.append(button);
   button.onclick=()=>{
    if(round?.status!=='playing'||moving())return;
+   if(recipe){
+    if(readyJuiceTrays(round).some(t=>t.side===tray.side))press.open(recipe,tray.side,button);
+    else setHint('fruit','这只'+recipe.cup+'需要 3 个'+recipe.fruit);
+    return;
+   }
    if(!juiceCharges(round)){
     if(!reduced.matches)status.animate([{backgroundColor:'#ffdf83'},{backgroundColor:'#fff2d4'}],{duration:450});
     return;
@@ -167,8 +193,14 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
    const tray=stand.trays.find(t=>t.previewId===readyItemId);
    message=(tray.side==='left'?'左':'右')+'盘已端走，可以拿'+shortName(tray)+'了';
   }
+  if(stand.trays[0].recipe){
+   const ready=readyJuiceTrays(state,stand);
+   if(ready.length===2)message='两杯都能榨，选你想先做的口味';
+   else if(ready.length===1)message='点'+recipes[ready[0].recipe].cup+'，压一杯'+recipes[ready[0].recipe].juice;
+   else if(!guided&&['orange','uncover'].includes(guide.kind))message='收 3 个同种水果，压一杯汁';
+  }
   setHint(guide.kind,message);
-  const showProgress=guide.kind==='orange'||guide.kind==='uncover';
+  const showProgress=!stand.trays[0].recipe&&(guide.kind==='orange'||guide.kind==='uncover');
   progress.hidden=!showProgress;
   if(showProgress){
    const held=state.tray.filter(item=>item.type===stand.orangeType).length;
@@ -189,9 +221,11 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   if(state!==round){cleanup();round=state;}
   const stand=state.config.layout?.juiceStand;
   if(!stand)return;
+  if(state.status!=='playing')press.close();
   const counterDesign=Boolean(stand.counterDesign);
-  if(!modelSets.has(counterDesign))modelSets.set(counterDesign,makeModels(counterDesign));
-  models=modelSets.get(counterDesign);
+  const matched=Boolean(stand.trays[0].recipe),key=String(counterDesign)+':'+matched;
+  if(!modelSets.has(key))modelSets.set(key,makeModels(counterDesign,matched));
+  models=modelSets.get(key);
   if(!station){station=models.station.clone();reservoir=models.jug.clone();scene.add(station,reservoir);}
   const charges=juiceCharges(state),pours=state.juicePours;
   updateStatus(state,stand);
@@ -206,11 +240,27 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     continue;
    }
    if(!view){view=create(tray);views.set(tray.side,view);}
-   const side=tray.side==='left'?'左':'右',ready=charges>0;
-   view.action.hidden=!ready;
+   const side=tray.side==='left'?'左':'右',recipe=recipes[tray.recipe],ready=recipe?readyJuiceTrays(state).some(t=>t.side===tray.side):charges>0;
+   view.action.hidden=!recipe&&!ready;
+   if(recipe){
+    view.button.dataset.flavor=tray.recipe;
+    const held=state.tray.filter(i=>i.type===recipe.type).length;
+    const text=ready?'压'+recipe.juice:recipe.cup+' · '+recipe.fruit+' '+held+'/3';
+    if(view.action.textContent!==text)view.action.textContent=text;
+   }
    view.button.dataset.ready=String(ready);
    view.button.setAttribute('aria-disabled',String(!ready));
-   view.button.setAttribute('aria-label',(ready?'倒满'+side+'杯，端走整盘，可拿':'这盘下面是')+shortName(tray));
+   view.button.setAttribute('aria-label',recipe?
+    (ready?'压'+recipe.juice:'收 3 个'+recipe.fruit)+'，'+recipe.cup+'，盘下是'+shortName(tray):
+    (ready?'倒满'+side+'杯，端走整盘，可拿':'这盘下面是')+shortName(tray));
+  }
+  if(matched&&state.status==='playing'&&!field.inert&&!moving()&&!press.active){
+   const available=readyJuiceTrays(state,stand);
+   const fresh=available.filter(t=>!announced.has(t.side));
+   if(fresh.length===1){
+    const t=fresh[0];press.open(recipes[t.recipe],t.side,views.get(t.side)?.button);
+   }
+   fresh.forEach(t=>announced.add(t.side));
   }
   frame(state,groups,performance.now());
  }
@@ -243,7 +293,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  function frame(state,groups,now){
   const stand=state.config.layout?.juiceStand;
   if(!station||!stand)return;
-  const active=state.status==='playing';status.hidden=!active;layer.hidden=!active;
+  const active=state.status==='playing';if(!active)press.close();status.hidden=!active;layer.hidden=!active;
   station.visible=active;
   const rect=field.getBoundingClientRect();
   // The juicer sits on the unused front rim, below the last two pickable stacks.
@@ -253,14 +303,16 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   station.scale.setScalar(scale);
   jugHome.copy(station.position);jugHome.x+=1.02*scale;jugHome.y-=.08;jugHome.z+=.3;
   reservoir.position.copy(jugHome);reservoir.rotation.x=.30;reservoir.scale.setScalar(.87*scale);
-  reservoir.getObjectByName('liquid').scale.y=juiceCharges(state)?.85:.07;
+  reservoir.getObjectByName('liquid').scale.y=!stand.trays[0].recipe&&juiceCharges(state)?.85:.04;
   for(const tray of stand.trays){
    const v=views.get(tray.side);if(!v)continue;
    const item=groups.get(tray.previewId);
    v.model.visible=active;
    if(v.start){
-    const t=THREE.MathUtils.clamp((now-v.start)/(reduced.matches?1:1540),0,1);
-    carryTray(v,tray.side==='left'?'左':'右',t);
+    const recipe=recipes[tray.recipe];
+    const t=THREE.MathUtils.clamp((now-v.start)/(reduced.matches?1:recipe?920:1540),0,1);
+    carryTray(v,tray.side==='left'?'左':'右',recipe ? .56+.44*t:t);
+    if(recipe){v.pouring.visible=false;setHint('carrying',recipe.cup+'已满，端走整盘');}
     if(t>=1){discard(v);views.delete(tray.side);updateStatus(state,stand);}
     invalidate();continue;
    }
@@ -290,7 +342,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   cues.update(state,groups,active&&still&&guided?guide:null,rect);
  }
  function moving(){for(const v of views.values())if(v.start)return true;return false;}
- return {refresh,frame,get moving(){return moving();},
+ return {refresh,frame,closePress:press.close,get moving(){return moving();},get operating(){return moving()||press.active;},
   covers(id){return Boolean(round?.config.layout?.juiceStand?.trays.some(t=>t.previewId===id&&views.get(t.side)?.start));}
  };
 }

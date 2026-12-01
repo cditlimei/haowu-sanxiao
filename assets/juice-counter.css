@@ -411,7 +411,6 @@ body:has(#game.juice-counter) {
 }
 
 /* This stylesheet is loaded only by the counter review URL. Hide the rail as its component leaves. */
-#game .bell-rail[hidden] {display: none}
 #game.game-table.juice-counter .bell-rail[data-groups="0"][data-used="false"] .bell-label small,
 #game.game-table.juice-counter .bell-rail[data-groups="0"][data-used="false"] .bell-words small,
 #game.game-table.juice-counter .bell-rail[data-groups="0"][data-used="false"] .bell-tickets {display:none}

@@ -3,10 +3,10 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=juiceBell1';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=fresh569c';
 import {marketBasketView} from './assets/market-basket-view.mjs';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=serve569b';
-import {juiceCharges,pourJuice} from './assets/juice-stand.mjs';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fresh569c';
+import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {parcelView} from './assets/parcel-view.mjs?rev=marketPilot1';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=juice569a';
@@ -18,7 +18,7 @@ import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
-import {captureRound,restoreRound} from './round-save.mjs?rev=juiceBell1';
+import {captureRound,restoreRound} from './round-save.mjs?rev=fresh569c';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
@@ -158,7 +158,7 @@ function updateLevelAddress(id,variant){
 // The visual review has its own session save. Never mutate the cached campaign config.
 function applyCounterDesign(round){
  const layout=round.config.layout;
- const active=juicePreview&&juiceStandEntry==='juice-counter'&&Boolean(layout?.juiceStand);
+ const active=Boolean(layout?.juiceStand&&(layout.juiceStand.trays[0].recipe||juicePreview&&juiceStandEntry==='juice-counter'));
  $('game').classList.toggle('juice-counter',active);
  if(active)round.config={...round.config,layout:{...layout,juiceStand:{...layout.juiceStand,counterDesign:true}}};
  return round;
@@ -365,9 +365,9 @@ const marketBaskets=marketBasketView(scene,$('playfield'),boardItemIcon,boardIte
 const juiceStand=juiceStandView(scene,$('playfield'),camera,boardPoint,boardItemName,boardItemIcon,side=>{
  if(!pourJuice(state,side))return;
  layout();pileInstances.rebuild(groups.values());beep(true);finishAction(Promise.resolve());
-},()=>{renderDirty=true;});
+},()=>{renderDirty=true;},pressSound);
 const juiceBell=juiceBellView($('playfield'),boardItemIcon,boardItemName,()=>{
- if(juiceStand.moving)return;
+ if(juiceStand.operating)return;
  const orders=ringJuiceBell(state);
  if(!orders.length)return;
  cancelFlights();
@@ -1187,6 +1187,18 @@ function update(){
 }
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,2600);}
 function beep(match=false){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();[0,...(match?[.09,.18]:[])].forEach((delay,i)=>{const o=audio.createOscillator(),gain=audio.createGain();o.type='sine';o.frequency.value=(match?660:440)*[1,1.25,1.5][i];gain.gain.setValueAtTime(.07,audio.currentTime+delay);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+delay+.18);o.connect(gain);gain.connect(audio.destination);o.start(audio.currentTime+delay);o.stop(audio.currentTime+delay+.19);});}catch{}}
+function pressSound(){
+ if(!sound)return;
+ try{
+  audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+  const now=audio.currentTime,buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*.95),audio.sampleRate);
+  const noise=buffer.getChannelData(0);for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1;
+  const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),volume=audio.createGain();
+  source.buffer=buffer;filter.type='bandpass';filter.frequency.setValueAtTime(740,now);filter.frequency.exponentialRampToValueAtTime(1900,now+.72);
+  volume.gain.setValueAtTime(.001,now);volume.gain.linearRampToValueAtTime(.17,now+.12);volume.gain.exponentialRampToValueAtTime(.004,now+.93);
+  source.connect(filter).connect(volume).connect(audio.destination);source.start(now);
+ }catch{}
+}
 function bellTone(step){
  if(!sound)return;
  try{
@@ -1326,8 +1338,9 @@ function select(id){
  const result=pick(state,id);
  if(!result)return;
  const deliveredBasket=result.matched&&state.config.layout?.market?.baskets.some(b=>b.type===result.item.type&&state.collected[b.type]===3);
- const pressedOranges=result.matched&&result.item.type===state.config.layout?.juiceStand?.orangeType;
- if(pressedOranges)$('combo').classList.remove('show');
+ const stand=state.config.layout?.juiceStand;
+ const pressedFruit=result.matched&&stand&&stand.trays.some(t=>result.item.type===(recipes[t.recipe]?.type??stand.orangeType));
+ if(pressedFruit)$('combo').classList.remove('show');
  if(deliveredBasket){
   observeFirstOrder('manual',result.item.type);
   $('combo').classList.remove('show');
@@ -1342,7 +1355,7 @@ function select(id){
   beep(true);
   combo=performance.now()-lastMatch<5000?combo+1:1;
   lastMatch=performance.now();
-  if(deliveredBasket||pressedOranges)return;
+  if(deliveredBasket||pressedFruit)return;
   $('combo').textContent=result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
   $('combo').classList.remove('show');
   void $('combo').offsetWidth;
@@ -1626,7 +1639,7 @@ function showResult(){
 }
 if(state.config.layout?.juiceStand?.counterDesign){
  document.querySelector('#modal-title .opening-title').textContent='鲜榨果汁摊';
- $('modal-text').textContent='凑齐三个橘子榨汁，倒满一杯就端走一盘';
+ $('modal-text').textContent=state.config.layout.juiceStand.trays[0].recipe?'橘子配橙杯，草莓配红杯。凑齐三个，自己压汁。':'凑齐三个橘子榨汁，倒满一杯就端走一盘';
 }
 $('primary').textContent=`开始第 ${progress.current} 关`;
 $('primary').onclick=()=>start(progress.current,progress.variant);
@@ -1637,7 +1650,7 @@ if(savedRound){
 }
 $('pause').onclick=()=>{
  if(state.status!=='playing')return;
- juiceBell.stop();
+ juiceStand.closePress();juiceBell.stop();
  state.status='paused';
  saveRound();
  updateTimer();

@@ -1,4 +1,4 @@
-import {isJuiceDeal,juicePlan,juiceCharges,closedJuiceTrays,pourJuice} from '../juice-stand.mjs';
+import {isJuiceDeal,juicePlan,readyJuiceTrays,closedJuiceTrays,pourJuice} from '../juice-stand.mjs?rev=fresh569c';
 import {hasAnchorPair} from '../balloon-wind.mjs';
 import {shelfCapacity} from '../gift-shelf.mjs';
 import {canServe,counterHeads,oppositeLane} from '../breakfast-counter.mjs';
@@ -497,7 +497,7 @@ export function design(config,...options){
   else if(config.id===500)plan={...plan,breakfast:cafe.breakfast,pace:edition.pace,piles:cafe.piles.map(p=>[...p]),route:[...cafe.route],alternateRoute:[...cafe.alternateRoute]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
- if(isJuiceDeal(config)&&(!options.length||options[12]))return juicePlan(plan);
+ if(isJuiceDeal(config)&&(!options.length||options[12]))return juicePlan(plan,options[13]);
  if(marketEdition(config)&&(!options.length||options[9]))plan=marketPlan(plan,config,options[10],options[11]);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
  return options.length?plan:withParcelPlan(config,plan);
@@ -577,7 +577,7 @@ function sealedCount(p,d,i){
 export function playableHeads(p,d){
  const heads=p.piles.map((pile,i)=>pile.length>sealedCount(p,d,i)?pile.at(-1):undefined);
  // A charged, closed tray is one available action. move() pours once before its item can be taken.
- if(juiceCharges(p,d.juiceStand)>0)for(const tray of closedJuiceTrays(p,d.juiceStand))heads[tray.lane]=tray.revealType;
+ for(const tray of readyJuiceTrays(p,d.juiceStand))heads[tray.lane]=tray.revealType;
  if(d.balloons&&!hasAnchorPair(d.balloons,p.tray))return heads.map(t=>d.balloons.includes(t)?undefined:t);
  return d.breakfast?counterHeads(d.breakfast,heads):heads;
 }

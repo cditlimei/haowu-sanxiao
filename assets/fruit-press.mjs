@@ -1,0 +1,144 @@
+// Draw the mechanism and the juice from the same stroke value as the handle.
+function paintPress(ctx,recipe,fruit,load,stroke,time,reduced){
+ const c=ctx,{color,dark,light}=recipe;
+ const grad=(x,y,u,v,stops)=>{const g=c.createLinearGradient(x,y,u,v);stops.forEach(([n,col])=>g.addColorStop(n,col));return g;};
+ const fill=(shape,style)=>{c.beginPath();shape();c.fillStyle=style;c.fill();};
+ const ellipse=(x,y,rx,ry,style)=>fill(()=>c.ellipse(x,y,rx,ry,0,0,Math.PI*2),style);
+ const rect=(x,y,w,h,r,style)=>fill(()=>c.roundRect(x,y,w,h,r),style);
+ const poly=(ps,style)=>fill(()=>{c.moveTo(...ps[0]);for(const p of ps.slice(1))c.lineTo(...p);c.closePath();},style);
+ const line=(ps,width,style)=>{c.beginPath();c.moveTo(...ps[0]);for(const p of ps.slice(1))c.lineTo(...p);c.strokeStyle=style;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();};
+ const metal=grad(77,0,100,0,[[0,'#4c6a5d'],[.24,'#e5ecda'],[.45,'#f8f5de'],[.72,'#80a99b'],[1,'#4c6a5d']]);
+ const bowl=grad(0,149,0,198,[[0,'#fff9da'],[.16,'#e0e6ba'],[.24,'#a9c692'],[.6,'#739773'],[1,'#365e4d']]);
+ c.clearRect(0,0,400,275);
+ c.save();c.filter='blur(5px)';ellipse(190,245,146,8,'#5c54372d');c.restore();
+ // Cast foot and sliding piston.
+ rect(37,224,169,18,9,'#395c48');rect(39,218,168,19,10,grad(0,218,0,240,[[0,'#dbebbf'],[.36,'#a6c5a2'],[.8,'#76a38a'],[1,'#648674']]));
+ rect(64,185,100,37,10,grad(64,185,160,224,[[0,'#cadfc1'],[.45,'#88ad8a'],[1,'#3c6c57']]));
+ rect(57,55,26,161,11,grad(55,0,86,0,[[0,'#456d58'],[.29,'#a6c6a6'],[.5,'#c4d8b9'],[.78,'#749d83'],[1,'#49755f']]));
+ rect(78,62,18,135,7,metal);
+ // Guide rails, rivets and an exposed return spring make the travel legible.
+ line([[61,67],[61,197]],1.5,'#d3e1ba');line([[79,70],[79,180]],1,'#456b5d');
+ for(const y of [80,171,207]){ellipse(68,y,3.8,3.8,'#587161');ellipse(67,y-1,2.5,2.5,'#d1d6af');line([[66,y],[69,y-1]],.8,'#697d69');}
+ for(let k=0;k<9;k++){const y=85+k*(5.2-2.4*stroke);line([[83,y],[94,y+2]],2.2,'#8d9b87');line([[84,y-.5],[91,y+1]],.8,'#f8f5dd');}
+ // Serving glass, including the liquid surface and a small matching fruit on the rim.
+ const glassX=271,base=234,top=157,level=base-4-stroke*62;
+ ellipse(glassX,base+4,32,5,'#56523230');
+ const cup=()=>{c.moveTo(235,top);c.lineTo(242,base);c.quadraticCurveTo(glassX,base+10,300,base);c.lineTo(307,top);c.closePath();};
+ c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(234,0,307,0,[[0,'#b0cabcaa'],[.12,'#f6fff380'],[.48,'#fff7e746'],[.88,'#d6e2d17f'],[1,'#91b5a1aa']]);c.fillRect(232,top-1,78,90);
+ if(stroke>.006){
+  c.fillStyle=grad(0,level,0,base+6,[[0,light],[.26,color],[1,dark]]);c.fillRect(232,level,78,base+12-level);
+  const wave=reduced?0:Math.sin(time*.016)*1.6*Math.sin(Math.PI*stroke);
+  ellipse(271,level+wave,34,4.2,light);
+  for(let j=0;j<9;j++){const xx=247+(j*37)%49,yy=level+6+((j*13+(reduced?0:time*.013))%57);
+   if(yy<base-3)ellipse(xx,yy,1.3,1.8,'#fff4b38c');}
+ }
+ line([[244,top+7],[250,base-9]],2.2,'#ffffff9c');line([[298,top+8],[294,base-8]],1.4,'#fffefaab');c.restore();
+ line([[235,top],[242,base],[251,base+3],[292,base+3],[300,base],[307,top]],1.5,'#749d8b');
+ c.beginPath();c.ellipse(glassX,top,36,5,0,0,Math.PI*2);c.strokeStyle='#769886';c.lineWidth=2;c.stroke();
+ rect(253,199,36,23,9,'#fff4d4d9');if(fruit.complete&&fruit.naturalWidth)c.drawImage(fruit,259,198,23,23);
+ // Three matching fruit pieces settle independently and compress under the piston.
+ ellipse(145,151,57,13,'#688970');ellipse(145,150,51,10,'#e6d4a1');
+ for(let i=0;i<3;i++){
+  const p=Math.max(0,Math.min(1,(load-i*.18)/.64));if(p===0)continue;
+  const ease=1-(1-p)**3,x=[119,165,142][i]+(i-1)*(1-ease)*26,y=[143,145,132][i]-(1-ease)*88+stroke*11;
+  const h=(i===2?48:43)*(1-.79*stroke),w=(i===2?48:42)*(1+.22*stroke);
+  c.save();c.translate(x,y);c.rotate((1-p)*(i%2?.5:-.4));
+  if(fruit.complete&&fruit.naturalWidth)c.drawImage(fruit,-w/2,-h,w,h);
+  else{ellipse(0,-h/2,w*.45,h*.49,color);ellipse(-5,-h*.7,4,2,light);}
+  c.restore();
+ }
+ // Spout is physically connected to the bowl. The stream thins as the press empties.
+ if(!reduced&&stroke>.12&&stroke<.92){
+  for(let j=0;j<7;j++){const phase=(time*.0019+j*.143)%1,dir=j%2?1:-1;
+   const x=143+dir*(21+phase*(26+(j%3)*9)),y=147-Math.sin(phase*Math.PI)*(12+j%4*5);
+   ellipse(x,y,1.1+1.2*(1-phase),2.4*(1-phase)+.6,color);}
+ }
+ if(stroke>.065&&stroke<.988){
+  const a=Math.min(1,(stroke-.065)*5),width=(4.8+3.2*Math.sin(stroke*Math.PI))*(stroke>.9?(1-stroke)/.1:1);
+  c.beginPath();c.moveTo(213,150);c.bezierCurveTo(230,148,248,150,258,150+(level-149)*a);
+  c.lineCap='round';c.lineWidth=Math.max(.8,width);c.strokeStyle=color;c.stroke();
+  c.lineWidth=1.5;c.strokeStyle=light;c.stroke();
+  if(!reduced)for(let j=0;j<6;j++){
+   const phase=(time*.002+j*.167)%1,x=258+(j%2?1:-1)*phase*(7+j),y=level-18*Math.sin(phase*Math.PI);
+   ellipse(x,y,1.2,2,light);
+  }
+ }
+ fill(()=>{c.moveTo(87,149);c.quadraticCurveTo(135,166,199,149);c.lineTo(217,145);c.lineTo(218,152);c.lineTo(197,159);c.quadraticCurveTo(188,194,146,194);c.quadraticCurveTo(106,191,87,149);},bowl);
+ line([[90,149],[116,155],[150,158],[182,155],[216,148]],3,'#fff5cf');
+ const pressY=67+stroke*64;
+ rect(135,pressY-19,11,31,4,grad(135,0,148,0,[[0,'#6c8c7c'],[.38,'#fff7d9'],[1,'#6e8e80']]));
+ ellipse(141,pressY+9,37,8,'#446451');fill(()=>{c.moveTo(104,pressY+8);c.bezierCurveTo(105,pressY-15,177,pressY-15,178,pressY+8);c.quadraticCurveTo(142,pressY+20,104,pressY+8);},grad(0,pressY-12,0,pressY+11,[[0,'#e5f0ce'],[.32,'#b9d2ad'],[1,'#739783']]));
+ // Lever pivots at the fixed axle and drives the piston as the player's finger descends.
+ const angle=-.23+stroke*.66,tipX=76+163*Math.cos(angle),tipY=54+163*Math.sin(angle);
+ line([[77,55],[tipX,tipY]],12,'#3f5e51');line([[77,53],[tipX,tipY-2]],6,'#bdd2b9');
+ const gripX=76+128*Math.cos(angle),gripY=54+128*Math.sin(angle);
+ line([[gripX,gripY],[tipX+8,tipY+2]],17,'#805131');line([[gripX,gripY-2],[tipX+7,tipY]],11,'#bc8150');line([[gripX+2,gripY-5],[tipX+3,tipY-3]],2,'#e9b581');
+ line([[106,54+30*Math.sin(angle)],[140,pressY-14]],7,'#829c89');ellipse(76,54,13,13,'#5a7862');ellipse(76,54,8,8,'#d8e1c6');ellipse(76,54,3,3,'#7e9982');
+}
+export function fruitPress(field,icon,done,sound){
+ const dialog=document.createElement('section');dialog.className='fruit-press';dialog.hidden=true;dialog.setAttribute('role','dialog');dialog.setAttribute('aria-label','手压榨汁机');
+ const card=document.createElement('div');card.className='press-card';
+ const title=document.createElement('h3'),status=document.createElement('p');status.setAttribute('role','status');
+ const canvas=document.createElement('canvas');canvas.width=800;canvas.height=550;canvas.setAttribute('aria-hidden','true');
+ const handle=document.createElement('button');handle.type='button';handle.className='press-handle';
+ const back=document.createElement('button');back.type='button';back.className='press-back';back.textContent='回盘面';
+ card.append(title,canvas,status,handle,back);dialog.append(card);field.append(dialog);
+ const ctx=canvas.getContext('2d');ctx.setTransform(2,0,0,2,0,0);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let heldControls=[];
+ let order=null,fruit=null,raf=0,opened=0,stroke=0,startY=null,startStroke=0,auto=null,finished=0,sounded=false,caller=null;
+ function close(){
+  if(!order)return;
+  for(const [control,wasInert] of heldControls)control.inert=wasInert;heldControls=[];
+  cancelAnimationFrame(raf);raf=0;order=null;auto=null;startY=null;finished=0;dialog.hidden=true;
+  if(caller?.isConnected&&document.activeElement===handle)caller.focus({preventScroll:true});
+  caller=null;
+ }
+ function requestDraw(){if(order&&!raf)raf=requestAnimationFrame(draw);}
+ function draw(now){
+  raf=0;if(!order)return;
+  if(auto)stroke=auto.from+(1-auto.from)*Math.min(1,(now-auto.time)/auto.ms);
+  if(stroke>.07&&!sounded){sounded=true;sound();}
+  const load=reduced.matches?1:Math.min(1,(now-opened)/560);
+  if(stroke>=1&&!finished){
+   finished=now;dialog.dataset.phase='full';status.textContent=order.recipe.juice+'已满';handle.textContent='满杯';handle.setAttribute('aria-disabled','true');
+  }
+  paintPress(ctx,order.recipe,fruit,load,stroke,now,reduced.matches);
+  if(finished&&now-finished>(reduced.matches?240:510)){
+   const side=order.side;close();done(side);return;
+  }
+  if(load<1||auto||finished||startY!==null)requestDraw();
+ }
+ function squeeze(){
+  if(!order||finished||auto)return;
+  auto={from:stroke,time:performance.now(),ms:reduced.matches?230:Math.max(320,1100*(1-stroke))};
+  requestDraw();dialog.dataset.phase='press';status.textContent=order.recipe.juice+'正在流入'+order.recipe.cup;
+ }
+ const pressed=e=>{
+  if(!order||finished||auto||!e.isPrimary||e.button!==0)return;
+  startY=e.clientY;startStroke=stroke;requestDraw();e.currentTarget.setPointerCapture(e.pointerId);
+ };
+ const dragged=e=>{
+  if(startY===null||auto||finished)return;
+  const distance=(e.clientY-startY)/Math.max(58,canvas.clientHeight*.40);
+  if(distance>.025){stroke=Math.max(stroke,Math.min(1,startStroke+distance));dialog.dataset.phase='press';status.textContent=order.recipe.juice+'正在流入'+order.recipe.cup;}
+ };
+ const released=()=>{if(startY===null)return;startY=null;squeeze();};
+ for(const target of [handle,canvas]){
+  target.addEventListener('pointerdown',pressed);target.addEventListener('pointermove',dragged);
+  target.addEventListener('pointerup',released);target.addEventListener('pointercancel',()=>{startY=null;});
+ }
+ handle.onclick=squeeze;back.onclick=close;dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
+ function open(recipe,side,returnTo){
+  if(order)return;
+  const game=field.closest('#game');
+  heldControls=[...game.querySelectorAll('footer,.bell-rail,#bell-guide-toggle,#board-controls')].map(el=>[el,el.inert]);
+  for(const [el] of heldControls)el.inert=true;
+  order={recipe,side};caller=returnTo;fruit=new Image();fruit.src=icon(recipe.type);stroke=0;startY=null;auto=null;finished=0;sounded=false;
+  dialog.hidden=false;dialog.dataset.recipe=side;dialog.dataset.phase='loaded';dialog.style.setProperty('--juice-color',recipe.dark);
+  title.textContent='鲜榨'+recipe.juice;status.textContent='向下拖动压杆，或轻点把手';handle.textContent='压下把手';handle.title='可向下拖动压杆，或轻点完成一压';handle.removeAttribute('aria-disabled');
+  handle.setAttribute('aria-label','压下把手榨'+recipe.juice);handle.focus({preventScroll:true});
+  opened=performance.now();fruit.onload=requestDraw;requestDraw();
+ }
+ return {open,close,get active(){return Boolean(order);}};
+}

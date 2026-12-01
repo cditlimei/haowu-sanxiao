@@ -1,3 +1,4 @@
+import {recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {createState} from './rules.mjs?rev=juiceBell1';
@@ -165,7 +166,11 @@ export function restoreRound(saved,level,variant,makeState=createState){
  const onBoard=new Set(saved.boardOrder);
  if(config.layout?.juiceStand){
   const {orangeType,trays}=config.layout.juiceStand,pours=saved.juicePours;
-  if(!Array.isArray(pours)||pours.length>Math.floor(state.collected[orangeType]/3)||new Set(pours).size!==pours.length||
+  if(!Array.isArray(pours))return null;
+  const paid=trays[0].recipe?pours.every(side=>{
+   const t=trays.find(t=>t.side===side);return t&&state.collected[recipes[t.recipe].type]>=3;
+  }):pours.length<=Math.floor(state.collected[orangeType]/3);
+  if(!paid||new Set(pours).size!==pours.length||
     pours.some(side=>!trays.some(t=>t.side===side))||trays.some(t=>!pours.includes(t.side)&&t.ids.some(id=>!onBoard.has(id))))return null;
   if(saved.juiceBellUsed!==undefined&&typeof saved.juiceBellUsed!=='boolean')return null;
   // Old juice boards have neither field. The earliest bell checkpoint only

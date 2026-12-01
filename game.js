@@ -1546,9 +1546,9 @@ function finishAction(feedback){
 }
 
 function pickableGroups(){const heads=availableHeads(state);return [...groups.values()].filter(group=>!group.userData.returning&&(!heads||heads.has(group.userData.id)));}
-function hitBoardGroup(raycaster,selectable){
+function hitBoardGroup(raycaster,selectable,allowAssist=true){
  const hits=raycaster.intersectObjects(selectable,true);
- const hit=hits.find(({object})=>!object.userData.pickAssist)??hits[0];
+ const hit=hits.find(({object})=>!object.userData.pickAssist)??(allowAssist?hits[0]:null);
  if(!hit)return null;
  let root=hit.object;
  while(root.parent!==scene)root=root.parent;
@@ -1665,6 +1665,11 @@ function nearbyTouchTarget(event,rect,groups){
  }
  return nearest;
 }
+// Keep exposed lower pieces distinct from empty tabletop when extending a tap target.
+function coveredSurface(raycaster){
+ if(!state.config.layout?.chainStacks)return null;
+ return hitBoardGroup(raycaster,[...groups.values()].filter(item=>!item.userData.returning),false);
+}
 canvas.addEventListener('pointerup',e=>{
  if(!press||press.id!==e.pointerId)return;
  const start=press;
@@ -1675,26 +1680,32 @@ canvas.addEventListener('pointerup',e=>{
   pointer.set((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2);
   ray.setFromCamera(pointer,camera);
  }
- // A small lift-off drift must not discard a touch that landed on a visible edge.
+ function handleSurface(){
+  const group=hitBoardGroup(ray,candidates);
+  if(group){select(group.userData.id);return true;}
+  if(coveredHead!==null&&hitBoardGroup(ray,[groups.get(coveredHead)])){servingLid.click();return true;}
+  const under=coveredSurface(ray);
+  if(under){
+   const fan=state.config.layout.fans.find(ids=>ids.includes(under.userData.id));
+   const top=fan&&candidates.find(item=>fan.includes(item.userData.id));
+   if(top){
+    parcels.pointTo(top.userData.id);
+    parcels.position(state,groups);
+    toast('这件被压住了，先拿圈里的'+boardItemName(top.userData.type),'被压住了\n先拿圈里',top.userData.id);
+   }
+   return true;
+  }
+  return false;
+ }
+ // Use the first surface touched, including a covered item, despite small lift-off drift.
  if(e.pointerType==='touch'&&(start.x!==e.clientX||start.y!==e.clientY)){
   aim(start.x,start.y);
-  const first=hitBoardGroup(ray,candidates);
-  if(first){select(first.userData.id);return;}
+  if(handleSurface())return;
  }
  aim(e.clientX,e.clientY);
- const group=hitBoardGroup(ray,candidates)??nearbyTouchTarget(e,rect,candidates);
- if(group)select(group.userData.id);
- else if(coveredHead!==null&&hitBoardGroup(ray,[groups.get(coveredHead)]))servingLid.click();
- else if(state.config.layout?.chainStacks){
-  const under=hitBoardGroup(ray,[...groups.values()].filter(item=>!item.userData.returning));
-  const fan=under&&state.config.layout.fans.find(ids=>ids.includes(under.userData.id));
-  const top=fan&&candidates.find(item=>fan.includes(item.userData.id));
-  if(top){
-   parcels.pointTo(top.userData.id);
-   parcels.position(state,groups);
-   toast('这件被压住了，先拿圈里的'+boardItemName(top.userData.type),'被压住了\n先拿圈里',top.userData.id);
-  }
- }
+ if(handleSurface())return;
+ const near=nearbyTouchTarget(e,rect,candidates);
+ if(near)select(near.userData.id);
 });
 canvas.addEventListener('pointercancel',e=>{if(press?.id===e.pointerId)press=null;});
 function setBoardTools(open){
@@ -2418,7 +2429,7 @@ window.prototypeState=(options={})=>{
     const point=group.position.clone().add(new THREE.Vector3(dx*scale,dy*scale,0)).project(camera);
     ray.setFromCamera(new THREE.Vector2(point.x,point.y),camera);
     let hit=hitBoardGroup(ray,selectable);
-    if(!hit&&state.config.layout?.chainStacks)hit=nearbyTouchTarget({clientX:board.left+(point.x+1)*board.width/2,clientY:board.top+(1-point.y)*board.height/2},board,selectable);
+    if(!hit&&state.config.layout?.chainStacks&&!coveredSurface(ray))hit=nearbyTouchTarget({clientX:board.left+(point.x+1)*board.width/2,clientY:board.top+(1-point.y)*board.height/2},board,selectable);
     if(hit!==group)continue;
     sample=point;
     clickable=true;

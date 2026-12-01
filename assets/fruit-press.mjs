@@ -232,7 +232,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   if(finished&&now-finished>(reduced.matches?240:510)){
    const side=order.side;close();done(side);return;
   }
-  if(load<1||auto||finished||startY!==null||remaining>.001)requestDraw();
+  if(load<1||auto||finished||remaining>.001)requestDraw();
  }
  function squeeze(){
   if(!order||finished||auto)return;
@@ -243,28 +243,30 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   if(volume>=.84)return '快满了，再压一点就能出杯';
   if(volume>=.5)return '已过半杯，继续向下压';
   if(volume>0)return '还没到半杯，继续向下压';
+  if(startY!==null&&!stroke)return '抓住把手，向下压';
   return stroke?'再往下压一点，压到果肉就出汁':'沿箭头向下压，或轻点把手';
  }
- let pointer=null,moved=false;
+ let pointer=null,moved=false,startX=0,pressedAt=0;
  const pressed=e=>{
   if(!order||finished||auto||!e.isPrimary||e.button!==0)return;
   if(e.currentTarget===canvas&&!touchesLever(canvas,e,stroke))return;
-  pointer=e.pointerId;moved=false;startY=e.clientY;startStroke=stroke;requestDraw();e.currentTarget.setPointerCapture(e.pointerId);
+  pointer=e.pointerId;pressedAt=e.timeStamp;moved=false;startX=e.clientX;startY=e.clientY;startStroke=stroke;requestDraw();e.currentTarget.setPointerCapture(e.pointerId);
  };
  const dragged=e=>{
   if(e.pointerId!==pointer||startY===null||auto||finished)return;
   const pixels=e.clientY-startY;
-  if(Math.abs(pixels)>5)moved=true;
-  if(!moved||pixels<=0)return;
+  if(Math.hypot(e.clientX-startX,pixels)>5)moved=true;
+  if(!moved||pixels<=5)return;
   const distance=pixels/Math.max(58,canvas.clientHeight*.40);
   stroke=Math.max(stroke,Math.min(1,startStroke+distance));
   order.strokes[order.side]=stroke;
-  dialog.dataset.phase='press';
+  dialog.dataset.phase='press';requestDraw();
  };
  function release(e){
   if(e.pointerId!==pointer||startY===null)return;
+  if(e.type==='pointerup')dragged(e);
   pointer=null;startY=null;
-  if(e.type==='pointerup'&&!moved){squeeze();return;}
+  if(e.type==='pointerup'&&!moved&&e.timeStamp-pressedAt<=400){squeeze();return;}
   if(!finished&&stroke<1){
    dialog.dataset.phase=stroke?'paused':'loaded';
    if(stroke>0)checkpoint();

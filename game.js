@@ -11,7 +11,7 @@ import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {pressPreview} from './assets/fruit-press.mjs?rev=juicePair569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juicePair569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
-import {parcelView} from './assets/parcel-view.mjs?rev=parcelResume';
+import {parcelView} from './assets/parcel-view.mjs?rev=coveredGrip';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=rotating800a';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -1371,12 +1371,12 @@ function placeNotice(){
  }
 }
 compactHud.addEventListener('change',placeNotice);
-function toast(text,compact){
- currentNotice={text,compact};
+function toast(text,compact,pointedId){
+ currentNotice={text,compact,pointedId};
  placeNotice();
  $('toast').style.opacity=1;
  clearTimeout(toastTimer);
- toastTimer=setTimeout(()=>$('toast').style.opacity=0,2600);
+ toastTimer=setTimeout(()=>$('toast').style.opacity=0,pointedId===undefined?2600:1050);
 }
 function beep(match=false){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();[0,...(match?[.09,.18]:[])].forEach((delay,i)=>{const o=audio.createOscillator(),gain=audio.createGain();o.type='sine';o.frequency.value=(match?660:440)*[1,1.25,1.5][i];gain.gain.setValueAtTime(.07,audio.currentTime+delay);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+delay+.18);o.connect(gain);gain.connect(audio.destination);o.start(audio.currentTime+delay);o.stop(audio.currentTime+delay+.19);});}catch{}}
 let juiceVoice=null,juiceNoise=null;
@@ -1558,6 +1558,12 @@ function select(id){
  const slot=priorTray.length;
  const result=pick(state,id);
  if(!result)return;
+ if(currentNotice?.pointedId===id){
+  clearTimeout(toastTimer);
+  currentNotice=null;
+  $('toast').style.opacity=0;
+  $('toast').textContent='';
+ }
  if(state.level===5&&!marketStudy&&!shownUndoLesson&&state.status==='playing'&&state.last&&state.uses.undo>0){
   shownUndoLesson=true;
   const name=boardItemName(state.last.type);
@@ -1647,6 +1653,16 @@ canvas.addEventListener('pointerup',e=>{
  const group=hitBoardGroup(ray,candidates)??nearbyTouchTarget(e,rect,candidates);
  if(group)select(group.userData.id);
  else if(coveredHead!==null&&hitBoardGroup(ray,[groups.get(coveredHead)]))servingLid.click();
+ else if(state.config.layout?.chainStacks){
+  const under=hitBoardGroup(ray,[...groups.values()].filter(item=>!item.userData.returning));
+  const fan=under&&state.config.layout.fans.find(ids=>ids.includes(under.userData.id));
+  const top=fan&&candidates.find(item=>fan.includes(item.userData.id));
+  if(top){
+   parcels.pointTo(top.userData.id);
+   parcels.position(state,groups);
+   toast('这件被压住了，先拿圈里的'+boardItemName(top.userData.type),'被压住了\n先拿圈里',top.userData.id);
+  }
+ }
 });
 canvas.addEventListener('pointercancel',e=>{if(press?.id===e.pointerId)press=null;});
 function setBoardTools(open){

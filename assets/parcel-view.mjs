@@ -19,6 +19,7 @@ export function parcelView(field, icon, name, notify, project) {
   layer.replaceChildren();
  }
  function markItem(id,card,reduce) {
+  reveals.get(id)?.remove();
   const mark = document.createElement('span');
   mark.className = 'parcel-reveal'; mark.setAttribute('aria-hidden','true');
   if (card) { mark.style.left = card.style.left; mark.style.top = card.style.top; }
@@ -69,15 +70,15 @@ export function parcelView(field, icon, name, notify, project) {
  }
  function refresh(state) {
   if (state !== previousRound) { clear(); previousRound = state; }
+  for (const [id, mark] of reveals) {
+   if (state.items.some(item => item.id === id)) continue;
+   mark.remove(); reveals.delete(id);
+  }
   if (!state.config.layout?.parcels) return;
   const closed = closedParcels(state);
   const sequence = state.config.layout.parcelMode === 'sequence';
   const justOpened = sequence && previousClosed.find(parcel => !closed.includes(parcel));
   previousClosed = closed;
-  for (const [id, mark] of reveals) {
-   if (state.items.some(item => item.id === id)) continue;
-   mark.remove(); reveals.delete(id);
-  }
   for (const [parcel, {card}] of cards) {
    if (closed.includes(parcel)) continue;
    if (inspecting === parcel) inspecting = null;
@@ -170,5 +171,8 @@ export function parcelView(field, icon, name, notify, project) {
   const order=closed.length===1&&parcels.length>1?'最后一包':'先拆这包';
   notify(order+'：再收'+need+'个'+label,order+'\n'+label+'差'+need);
  }
- return {refresh,position,showTip};
+ function pointTo(id) {
+  markItem(id,null,matchMedia('(prefers-reduced-motion: reduce)').matches);
+ }
+ return {refresh,position,showTip,pointTo};
 }

@@ -1,18 +1,17 @@
-import {createCampaignState} from './campaign-level.mjs?rev=music900a';
 import {ITEMS} from '../data/levels.mjs';
 import {captureRound,restoreRound} from '../round-save.mjs?rev=music900a';
 import {tick} from '../rules.mjs?rev=music900a';
-import {accessible,ballCount,collect,gates,roll} from './bowling-lanes.mjs';
+import {accessible,ballCount,bowlingRound,collect,gates,roll} from './bowling-lanes.mjs?rev=lanes2';
 const $=id=>document.getElementById(id),types=[1,2,8,15,16,17,24,25,26,27,28];
 const key='goodthings-bowling-preview-v1';
 let state,opened,rolling=false,lastTime=performance.now(),savedAt=lastTime;
-const newRound=()=>createCampaignState(1000);
+const newRound=()=>bowlingRound();
 function load(){
  state=newRound();opened=[];
  try{
   const data=JSON.parse(sessionStorage.getItem(key));
   if(data?.opened?.every(l=>gates.includes(l))&&new Set(data.opened).size===data.opened.length){
-   const restored=restoreRound(data.round,1000,state.config.variant,newRound);
+   const restored=restoreRound(data.round,1000,state.config.variant,()=>bowlingRound(data.round.seed));
    if(restored){state=restored.state;opened=data.opened;}
   }
  }catch{}

@@ -482,6 +482,8 @@ body:has(#game.juice-counter) {
 }
 #game.juice-counter .juice-tray[data-ready="true"] small {color:#f2eddb}
 
+#game .juice-tray[data-flavor] strong {display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+#game .juice-tray .juice-ingredient {width:19px;height:19px;object-fit:contain}
 #game.juice-counter .covered-item-preview {
  display:inline-flex;align-items:center;gap:3px;white-space:nowrap;
 }

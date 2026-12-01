@@ -170,18 +170,24 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   label.className='juice-serving-label';
   const contents=document.createElement('small');contents.textContent='盘下是'+shortName(tray);
   const action=document.createElement('strong'),recipe=recipes[tray.recipe];
+  const actionText=document.createTextNode('');action.append(actionText);
   if(recipe){
    const preview=document.createElement('img');preview.alt='';preview.src=icon(tray.revealType);
    contents.className='covered-item-preview';contents.replaceChildren(preview,'盘下的'+shortName(tray));
-   action.textContent=recipe.cup+' · '+recipe.juice;button.style.setProperty('--recipe',recipe.dark);}
-  else action.textContent=tray.side==='left'?'端走左盘':'端走右盘';
+   const ingredient=document.createElement('img');
+   ingredient.alt='';ingredient.src=icon(recipe.type);ingredient.className='juice-ingredient';
+   action.prepend(ingredient);actionText.data=recipe.juice;button.style.setProperty('--recipe',recipe.dark);}
+  else actionText.data=tray.side==='left'?'端走左盘':'端走右盘';
   label.append(action,contents);
   button.className='juice-tray';scene.add(model);layer.append(button);
   button.onclick=()=>{
    if(round?.status!=='playing'||moving())return;
    if(recipe){
     if(readyJuiceTrays(round).some(t=>t.side===tray.side))openPress(tray,button);
-    else setHint('fruit','这只'+recipe.cup+'需要 3 个'+recipe.fruit);
+    else {
+     const missing=3-round.tray.filter(item=>item.type===recipe.type).length;
+     setHint('fruit','再收 '+missing+' 个'+recipe.fruit+'就能榨'+recipe.juice);
+    }
     return;
    }
    if(!juiceCharges(round)){
@@ -191,7 +197,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
    pour(tray.side);
   };
   const liquid=model.getObjectByName('liquid');liquid.scale.y=.045;
-  return {model,button,action,liquid,origin:new THREE.Vector3(),start:0};
+  return {model,button,action,actionText,liquid,origin:new THREE.Vector3(),start:0};
  }
  function updateStatus(state,stand){
   guide=juiceGuide(state,stand,shortName);
@@ -296,8 +302,8 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     view.liquid.scale.y=volume;
     view.button.dataset.flavor=tray.recipe;
     const held=state.tray.filter(i=>i.type===recipe.type).length;
-    const text=ready?pressAction:recipe.cup+' · '+recipe.fruit+' '+held+'/3';
-    if(view.action.textContent!==text)view.action.textContent=text;
+    const text=ready?pressAction:recipe.juice+' '+held+'/3';
+    if(view.actionText.data!==text)view.actionText.data=text;
    }
    view.button.dataset.ready=String(ready);
    view.button.setAttribute('aria-disabled',String(!ready));

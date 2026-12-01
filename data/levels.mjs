@@ -3060,8 +3060,10 @@ const detailedCampaignScales=new Map([
 ].map(([level,scales])=>[level,Object.fromEntries(scales.map(([id,scale])=>[typeId('detail-'+id),scale]))]));
 const variantsByLevel=new Map([legacySecondLevel,legacyThirdLevel,legacyFourthLevel,legacyFifthLevel,legacySixthLevel,legacySeventhLevel,legacyEighthLevel,legacyNinthLevel,legacyTenthLevel].map(legacy=>
  [legacy.id,[LEVELS.find(level=>level.id===legacy.id),{...legacy,variant:0,legacySequence:true}]]));
+const detailedSlots=new Map(LEVELS.map((level,index)=>[level.id,index]));
 for(const row of DETAILED_LEVELS){
- const legacy=LEVELS.find(l=>l.id===row.id);
+ const slot=detailedSlots.get(row.id);
+ const legacy=LEVELS[slot];
  const variants=row.variants.map(v=>({...v,id:row.id,title:(v.variant===1&&detailedCampaignTitles.get(row.id))||`资料配置 ${v.variant}`,capacity:7,seed:2026111600+row.id*10+v.variant,
   limeCampaign:v.variant===1&&detailedCampaignTitles.has(row.id),
   openingGoalSets:v.variant===1&&row.id>=64&&detailedCampaignTitles.has(row.id)?2:undefined,
@@ -3095,7 +3097,8 @@ for(const row of DETAILED_LEVELS){
   board.notes='每次收齐三个同款，完成四项目标。';
  }
  variantsByLevel.set(row.id,[...variants,...(legacy?[{...legacy,variant:0}]:[])]);
- const index=LEVELS.findIndex(l=>l.id===row.id);if(index>=0)LEVELS[index]=variants[0];else LEVELS.push(variants[0]);
+ if(slot===undefined){detailedSlots.set(row.id,LEVELS.length);LEVELS.push(variants[0]);}
+ else LEVELS[slot]=variants[0];
 }
 LEVELS.sort((a,b)=>a.id-b.id);
 const sequenceAssetGroups=[
@@ -3241,6 +3244,8 @@ for(const [step,[outgoing,incoming,bridgePace,bridgeOffset,finish]] of bridgeDea
 // Existing seeds and cadence indices are retained for saved rounds.
 // Boundary adjustments specified in docs/level-design/接续节奏.json.
 const boundaryPace={"1223":"缓冲","1247":"拆堆","1574":"拆堆","1851":"拆堆","1855":"拆堆","1884":"缓冲","1909":"缓冲","1911":"拆堆","1925":"拆堆","1954":"缓冲","1960":"拆堆","1972":"缓冲","1988":"拆堆","2031":"拆堆","2060":"拆堆","2084":"拆堆","2105":"缓冲","2118":"缓冲","2127":"缓冲","2164":"拆堆","2213":"拆堆","2249":"拆堆","2257":"缓冲","2292":"拆堆","2433":"拆堆","2445":"缓冲","2500":"缓冲","2504":"拆堆","2574":"拆堆","2587":"缓冲","2591":"拆堆","2696":"缓冲","2712":"缓冲","2742":"拆堆","2758":"缓冲","2766":"拆堆","2792":"拆堆","2856":"缓冲","5653":"拆堆","5655":"缓冲","13578":"缓冲","13585":"拆堆","13587":"缓冲","13598":"拆堆","13600":"缓冲","13610":"拆堆","13619":"拆堆","13635":"缓冲","13990":"缓冲","13999":"缓冲","14018":"缓冲","14598":"拆堆","14646":"缓冲","17837":"拆堆","17850":"缓冲"};
+const chapterTypes=chapterObjects.map(objects=>objects.map(typeId));
+const visitorOrders=chapterTypes.map(types=>[...new Set([...types,...chapterTypes.flat()])]);
 const originalMainline=LEVELS.slice();
 const expanded=[];
 for(const [index,left] of originalMainline.entries()){
@@ -3250,13 +3255,12 @@ for(const [index,left] of originalMainline.entries()){
  const home=left.inventory.map(item=>item.type);
  const common=right.goals.find(goal=>home.includes(goal.type))?.type;
  const slots=home.filter(type=>type!==left.introducedType && type!==common).slice(0,5);
+ const chapterVisitors=visitorOrders.map(order=>order.filter(type=>!home.includes(type)).slice(0,5));
  let previous=left;
  for(let id=left.id+1;id<right.id;id++){
   const step=id-left.id-1,beat=step%10,chapter=Math.floor(step/10);
   const types=previous.inventory.map(item=>item.type);
-  const pool=chapterObjects[(chapter+index)%chapterObjects.length].map(typeId)
-   .concat(chapterObjects.flat().map(typeId)).filter(type=>!home.includes(type));
-  const visitors=[...new Set(pool)].slice(0,5);
+  const visitors=chapterVisitors[(chapter+index)%chapterVisitors.length];
   const slot=(swapOrder[beat]+chapter)%5;
   let focus;
   // Leave a final familiar board to prepare the goals of the returning level.

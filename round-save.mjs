@@ -1,7 +1,7 @@
 import {recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {createState} from './rules.mjs?rev=juiceBell1';
+import {createState} from './rules.mjs?rev=rotating800a';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={

@@ -1,4 +1,4 @@
-import {stackOrder} from './assets/stack-order.mjs?rev=juice569a';
+import {stackOrder} from './assets/stack-order.mjs?rev=rotating800a';
 import {level94Layout} from './level-94-layout.mjs';
 import {level56Layout} from './level-56-layout.mjs';
 import {level499Layout} from './level-499-layout.mjs';
@@ -36,7 +36,7 @@ export function buildPile(items,config,shuffle=0,presentation={}){
    for(const column of [[0,3,5],[1,2,4]])for(let i=column.length-1;i>0;i--){
     const a=column[i],b=column[Math.floor(rand()*(i+1))];[slots[a],slots[b]]=[slots[b],slots[a]];
    }
-  }else if(shuffle)for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}
+  }else if(shuffle&&!layout.carousel)for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}
   const fans=stackOrder(layout,shuffle,presentation.tapeFlipped);
   if(layout.juiceStand?.counterDesign){
    const rows=[.15,.50,.82];

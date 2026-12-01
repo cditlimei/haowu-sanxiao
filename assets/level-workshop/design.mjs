@@ -1,3 +1,4 @@
+import {carouselDeal,coveredStation,eighthHundredDeal} from '../eighth-hundred.mjs?rev=rotating800a';
 import {isJuiceDeal,juicePlan,readyJuiceTrays,closedJuiceTrays,pourJuice} from '../juice-stand.mjs?rev=fresh569c';
 import {hasAnchorPair} from '../balloon-wind.mjs';
 import {shelfCapacity} from '../gift-shelf.mjs';
@@ -486,7 +487,7 @@ export function hasTwoGoalOpening(config){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
- const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config)??seventhHundredDeal(config));
+ const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config)??seventhHundredDeal(config)??eighthHundredDeal(config));
  if(edition){
   if(config.id===100)plan={...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]};
   else if(config.id===200)plan={...plan,stageRelay:true,pace:edition.pace,piles:marketStage.piles.map(p=>[...p]),route:[...marketStage.route]};
@@ -497,6 +498,7 @@ export function design(config,...options){
   else if(config.id===500)plan={...plan,breakfast:cafe.breakfast,pace:edition.pace,piles:cafe.piles.map(p=>[...p]),route:[...cafe.route],alternateRoute:[...cafe.alternateRoute]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
+ if(edition&&config.id===800)plan={...plan,carousel:true,piles:carouselDeal.piles.map(s=>[...s]),route:[...carouselDeal.route]};
  if(isJuiceDeal(config)&&(!options.length||options[12]))return juicePlan(plan,options[13]);
  if(marketEdition(config)&&(!options.length||options[9]))plan=marketPlan(plan,config,options[10],options[11]);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
@@ -576,6 +578,7 @@ function sealedCount(p,d,i){
 }
 export function playableHeads(p,d){
  const heads=p.piles.map((pile,i)=>pile.length>sealedCount(p,d,i)?pile.at(-1):undefined);
+ if(d.carousel){const closed=coveredStation(p.sets,heads);if(closed>=0)heads[closed]=undefined;}
  // A charged, closed tray is one available action. move() pours once before its item can be taken.
  for(const tray of readyJuiceTrays(p,d.juiceStand))heads[tray.lane]=tray.revealType;
  if(d.balloons&&!hasAnchorPair(d.balloons,p.tray))return heads.map(t=>d.balloons.includes(t)?undefined:t);
@@ -587,6 +590,7 @@ export function move(p,d,i,star=false){
   if(tray)return !star&&pourJuice(p,tray.side,d.juiceStand);
  }
  if(p.status!=='playing'||!p.piles[i]?.length||p.piles[i].length<=sealedCount(p,d,i))return false;
+ if(d.carousel&&playableHeads(p,d)[i]===undefined)return false;
  const t=p.piles[i].at(-1);
  if(d.balloons?.includes(t)&&!hasAnchorPair(d.balloons,p.tray))return false;
  const canFlip=t===d.tapeTrigger&&(p.collected[t]??0)<3;
@@ -620,7 +624,8 @@ export function move(p,d,i,star=false){
   }
  }else if(star){
   if(!d.starAfter||p.used||p.sets<d.starAfter)return false;
-  const protectedDepth=p.piles.map((_,lane)=>sealedCount(p,d,lane));
+  const covered=d.carousel?coveredStation(p.sets,p.piles.map(s=>s.at(-1))):-1;
+  const protectedDepth=p.piles.map((s,lane)=>lane===covered?s.length:sealedCount(p,d,lane));
   let count=p.tray.filter(v=>v===t).length;
   if(count+p.piles.reduce((n,s,i)=>n+s.slice(protectedDepth[i]).filter(v=>v===t).length,0)<3)return false;
   p.tray=p.tray.filter(v=>v!==t);

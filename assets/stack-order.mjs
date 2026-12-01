@@ -1,3 +1,4 @@
+import {coveredBoard} from './eighth-hundred.mjs';
 import {closedJuiceTrays} from './juice-stand.mjs';
 import {hasAnchorPair} from './balloon-wind.mjs';
 import {counterHeads,oppositeLane} from './breakfast-counter.mjs';
@@ -30,6 +31,7 @@ export function availableHeads(state){
  const stage=layout.stageRelay?stageForState(state):null;
  const heads=new Set(stackOrder(layout,state.config.boosters.shuffle-state.uses.shuffle,tapeFlipped(layout,state.collected))
   .map((fan,i)=>stage===null||stageByLane[i]===stage?fan.findLast(id=>ids.has(id)):undefined).filter(id=>id!==undefined&&!sealed?.has(id)));
+ if(layout.carousel){const cover=coveredBoard(state);if(cover)heads.delete(cover.head);}
  if(layout.juiceStand)for(const tray of closedJuiceTrays(state))for(const id of tray.ids)heads.delete(id);
  if(layout.balloons&&!hasAnchorPair(layout.balloons,state.tray.map(i=>i.type))){
   for(const item of state.items)if(layout.balloons.includes(item.type))heads.delete(item.id);

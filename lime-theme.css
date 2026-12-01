@@ -1174,3 +1174,18 @@ body.game-shell { gap: 0; }
  padding:8px 24px;background:linear-gradient(#708c43,#4b6a2a);color:#fffbe9;
  box-shadow:0 3px 0 #3d5023;font-family:inherit;font-size:18px;font-weight:700;cursor:pointer;
 }
+
+#game #serving-lid{
+ position:absolute;z-index:2;transform:translate(-50%,-47%);width:31%;height:auto;aspect-ratio:1.52;
+ min-height:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation;
+ border:2px solid #f4ffffcf;border-bottom:5px solid #b88b43;border-radius:52% 52% 45% 45% / 84% 84% 21% 21%;
+ background:radial-gradient(ellipse at 29% 25%,#ffffffcc 0 4%,transparent 6%), radial-gradient(ellipse at 73% 29%,#fff9 0 6%,transparent 8%),linear-gradient(115deg,#8db6aa88,#fff9 18%,#fffff021 36% 69%,#aed0c078 84%,#5575709e);
+ box-shadow:inset 0 -5px 4px #fff9,inset 2px 3px 5px #fffff0af,0 4px 4px #61491c49;
+ transition:left .26s ease-in-out,top .26s ease-in-out;
+}
+#game #serving-lid::before{content:'';position:absolute;top:-14%;left:42%;width:16%;height:20%;border-radius:50%;background:radial-gradient(ellipse at 35% 25%,#fff8c3,#f2c576 35%,#946429 82%);box-shadow:0 2px 2px #80603980}
+#game #serving-lid[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){#game #playfield #serving-lid{transition:none}}
+
+#game #serving-lid {pointer-events:none}
+#next-station{position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,100%);padding:2px 7px;border-radius:10px;background:#fff4d4;color:#634321;border:1px solid #966e41;font:700 12px/1.4 system-ui}

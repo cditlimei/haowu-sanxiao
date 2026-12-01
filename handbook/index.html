@@ -80,7 +80,7 @@ function render(id,record,group){
  if(r.juice){
   const stand=node('p','三颗橘子配左边的橙杯，三颗草莓配右边的红杯。沿把手旁的箭头向下压，果肉压扁，同色的汁流进杯里。杯边的短线标出半杯，汁面到“满杯”线就能出杯。中途松手会保存杯量，暂停或刷新后点继续，就能接着榨。轻点把手可以一次压到底。选杯前，托盘标签上能看到盘下压着的实物。左盘移开后点桌上的咖啡，右盘移开后点桌上的草莓。');
   section(info,'怎么开盘',stand);
-  const servingPhoto=node('img');servingPhoto.alt='橙汁和草莓汁的压杆方向、半杯续榨和满杯实跑';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-pour-c017868a2025.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';const zoom=node('a');zoom.href=servingPhoto.src;zoom.append(servingPhoto);info.append(zoom);
+  const servingPhoto=node('img');servingPhoto.alt='橙汁和草莓汁的压杆方向、半杯续榨和满杯实跑';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-pour-6c520423cd87.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';const zoom=node('a');zoom.href=servingPhoto.src;zoom.append(servingPhoto);info.append(zoom);
   section(info,'什么时候敲铃',node('p','铃每局可以敲一次。堆顶和槽里凑够三件同款便可送出，最多连续三组。送出的水果也计入对应配方，仍由玩家操作压杆。'));
   section(info,'先做哪种果汁',node('p','先做橙汁能先取左盘的咖啡，先做草莓汁能先取右盘的草莓。两个口味可以分开准备，错色的杯子不能消耗材料。'));
   info.append(node('p','下表保留不敲铃的两条参考解。解法中的数字表示点第几堆。'));

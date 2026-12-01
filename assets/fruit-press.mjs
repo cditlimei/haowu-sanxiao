@@ -43,9 +43,15 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
  // Three matching fruit pieces settle independently and compress under the piston.
  ellipse(145,151,57,13,'#688970');ellipse(145,150,51,10,'#e6d4a1');
  const crush=Math.max(0,(stroke-.14)/.86);
+ const settled=Math.min(1,load/.82);
+ if(settled>0){
+  c.save();c.globalAlpha=settled;
+  ellipse(122,151,15+crush*4,3,'#69562d42');ellipse(163,152,15+crush*4,3,'#69562d42');
+  c.restore();
+ }
  for(let i=0;i<3;i++){
   const p=Math.max(0,Math.min(1,(load-i*.18)/.64));if(p===0)continue;
-  const ease=1-(1-p)**3,x=[119,165,142][i]+(i-1)*(1-ease)*26,y=[143,145,132][i]-(1-ease)*88+crush*11;
+  const ease=1-(1-p)**3,x=[119,165,142][i]+(i-1)*(1-ease)*26,y=[155,156,135][i]-(1-ease)*88+crush*(i===2?18:2);
   const h=(i===2?48:43)*(1-.79*crush),w=(i===2?48:42)*(1+.22*crush);
   c.save();c.translate(x,y);c.rotate((1-p)*(i%2?.5:-.4));
   if(fruit.complete&&fruit.naturalWidth)c.drawImage(fruit,-w/2,-h,w,h);

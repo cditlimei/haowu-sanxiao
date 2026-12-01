@@ -1,3 +1,4 @@
+import {availableHeads} from './stack-order.mjs?rev=rotating800a';
 import {closedParcels} from './parcel-orders.mjs?rev=marketPilot1';
 
 export function parcelView(field, icon, name, notify, project) {
@@ -7,13 +8,35 @@ export function parcelView(field, icon, name, notify, project) {
  const cards = new Map();
  const reveals = new Map();
  let previousRound;
+ let previousClosed = [];
  let inspecting = null;
 
  function clear() {
   inspecting = null;
   cards.clear();
   reveals.clear();
+  previousClosed = [];
   layer.replaceChildren();
+ }
+ function markItem(id,card,reduce) {
+  const mark = document.createElement('span');
+  mark.className = 'parcel-reveal'; mark.setAttribute('aria-hidden','true');
+  if (card) { mark.style.left = card.style.left; mark.style.top = card.style.top; }
+  else mark.style.visibility = 'hidden';
+  reveals.set(id, mark); layer.append(mark);
+  const frames = reduce ? [{opacity:1},{opacity:1}] : [{opacity:1,scale:1.12},{opacity:1,scale:1,offset:.3},{opacity:0,scale:1}];
+  mark.animate(frames,{duration:1050}).finished.then(() => {
+   mark.remove(); if (reveals.get(id) === mark) reveals.delete(id);
+  });
+ }
+ function guideNextSeal(state, next, opened) {
+  const available = availableHeads(state);
+  const targets = state.items.filter(item => item.type === next.type && available?.has(item.id));
+  const target = targets.find(item => opened.ids.includes(item.id)) ?? targets[0];
+  const need = 3-state.tray.filter(item=>item.type===next.type).length;
+  const label = name(next.type);
+  if (target) markItem(target.id,null,matchMedia('(prefers-reduced-motion: reduce)').matches);
+  notify(target ? '再收'+need+'个'+label+'，打开第二包' : label+'还在下层，先取堆顶物件');
  }
  function makeCard(parcel) {
   const card = document.createElement('button');
@@ -48,6 +71,9 @@ export function parcelView(field, icon, name, notify, project) {
   if (state !== previousRound) { clear(); previousRound = state; }
   if (!state.config.layout?.parcels) return;
   const closed = closedParcels(state);
+  const sequence = state.config.layout.parcelMode === 'sequence';
+  const justOpened = sequence && previousClosed.find(parcel => !closed.includes(parcel));
+  previousClosed = closed;
   for (const [id, mark] of reveals) {
    if (state.items.some(item => item.id === id)) continue;
    mark.remove(); reveals.delete(id);
@@ -68,18 +94,12 @@ export function parcelView(field, icon, name, notify, project) {
      const head = state.items.find(item => item.id === Number(card.dataset.head));
      if (head && !card.hidden && state.config.layout.parcelMode === 'choice') {
       notify(name(parcel.type) + '收齐，露出了' + name(head.type));
-      const mark = document.createElement('span');
-      mark.className = 'parcel-reveal'; mark.setAttribute('aria-hidden','true');
-      mark.style.left = card.style.left; mark.style.top = card.style.top;
-      reveals.set(head.id, mark); layer.append(mark);
-      const frames = reduce ? [{opacity:1},{opacity:1}] : [{opacity:1,scale:1.12},{opacity:1,scale:1,offset:.3},{opacity:0,scale:1}];
-      mark.animate(frames,{duration:1050}).finished.then(() => {
-       mark.remove(); if (reveals.get(head.id) === mark) reveals.delete(head.id);
-      });
-     } else notify(name(parcel.type) + '收齐，包裹拆开了！');
+      markItem(head.id,card,reduce);
+     } else if (!sequence || !closed.length) notify(name(parcel.type) + '收齐，包裹拆开了！');
     }
    }
   }
+  if (justOpened && closed.length === 1 && state.status === 'playing') guideNextSeal(state,closed[0],justOpened);
   const live = new Set(state.items.map(item => item.id));
   for (const parcel of closed) {
    const head = state.config.layout.fans[parcel.lane].findLast(id => live.has(id));
@@ -120,6 +140,7 @@ export function parcelView(field, icon, name, notify, project) {
    const group = groups.get(id);
    if (!group) continue;
    const point = project(group.position);
+   mark.style.visibility = 'visible';
    mark.style.left = (point.x-rect.left)+'px'; mark.style.top = (point.y-rect.top)+'px';
   }
   for (const {card} of cards.values()) {

@@ -168,6 +168,7 @@ function render(id,record,group){
   info.append(guide);
  }
  if(r.parcelMode==='choice'||r.parcelMode==='sequence') info.append(node('p','点封签可看包内最上面的物件和还差几个才能开包。再点一次，翻回封签。'));
+ if(r.parcelMode==='sequence') info.append(node('p','第一包拆开后，看第二包的图签。目标已经露出时，光圈会标出一件可以拿的同款，并提示还差几个。目标仍压在下层时，先取堆顶物件。'));
  if(r.parcelMode==='choice') info.append(node('p',id===7184?'先收小鸭，左上包露出橘子。先收铅笔，右上包露出剪刀。两条路线都可以紧接着取走刚露出的物件。':'开包时，盘面会短暂圈出露出的物件。可以立即点取，也可以继续收另一组。'));
  if(r.orderExamples){
   info.append(node('p','点竹筐货签，桌面会圈出当前可拿的同款。再点货签可收起提示。'));

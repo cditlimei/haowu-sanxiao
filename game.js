@@ -11,7 +11,7 @@ import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {pressPreview} from './assets/fruit-press.mjs?rev=fruitFlow2';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fruitFlow2';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
-import {parcelView} from './assets/parcel-view.mjs?rev=reveal7184';
+import {parcelView} from './assets/parcel-view.mjs?rev=sequenceGuide1';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=rotating800a';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -1279,6 +1279,7 @@ function update(){
  juiceStand.refresh(state,groups);
  juiceBell.refresh(state);
  parcels.refresh(state);
+ parcels.position(state,groups);
  $('capacity').textContent=`收纳槽 ${state.tray.length} / ${shelfCapacity(state.config.layout?.shelfKeys,state.collected,state.config.capacity)}`;
  for(const [key,unlock] of Object.entries({hint:3,undo:5,shuffle:7,freeze:9})){
   const button=$(key), locked=state.level<unlock;

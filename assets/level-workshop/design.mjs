@@ -13,7 +13,7 @@ import {stageByLane,relayStage} from '../stage-relay.mjs';
 import {firstHundredDeal,picnic} from '../front-century.mjs';
 import {withParcelPlan} from '../parcel-orders.mjs?rev=marketPilot1';
 import {curveOffset} from './curve-offsets.mjs?rev=opening25';
-import {LEVELS} from '../../data/levels.mjs?rev=opening25';
+import {LEVELS} from '../../data/levels.mjs';
 import {challengeDeals} from './challenge-deals.mjs';
 export function hasChallengeDeal(config){return config.variant===6&&Object.hasOwn(challengeDeals,config.id);}
 export function rng(seed){

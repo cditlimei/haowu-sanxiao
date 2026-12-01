@@ -1,3 +1,4 @@
+import {watchGraphics} from './assets/graphics-recovery.mjs';
 import {juiceBellView} from './assets/juice-bell-view.mjs?rev=counter569a';
 import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
@@ -18,6 +19,7 @@ import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
+import {createTrayMatchFeedback} from './assets/tray-match-feedback.mjs';
 import {captureRound,restoreRound} from './round-save.mjs?rev=fresh569c';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
@@ -27,11 +29,11 @@ import {orchardRebuildKind,makeOrchardRebuild} from './assets/glazed-objects/orc
 import {hasToyGardenRebuild,makeToyGardenRebuild} from './assets/glazed-objects/toy-garden-rebuild.mjs';
 import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdAssetKey} from './household-assets.mjs';
 import {createCollisionPile} from './pile-collision.mjs';
-import {createPileInstances} from './instance-pile.mjs';
+import {createPileInstances} from './instance-pile.mjs?rev=retain-batches1';
 import {tripoAssetStatus} from './tripo-assets.mjs';
 import {buildPile,settlePile} from './pile-layout.mjs?rev=counter569a';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
-import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs?rev=opening25';
+import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';
 import * as THREE from './node_modules/three/build/three.module.js';
 import {createState,pick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=juiceBell1';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
@@ -140,14 +142,62 @@ const studyDeal=requestedDeal??(marketStudy?'v1':undefined);
 const marketPreview=!marketStudy&&requestedDeal&&requestedPair;
 const juiceStandEntry=requested.get('stand');
 const juicePreview=!marketStudy&&['juice','juice-bell','juice-counter'].includes(juiceStandEntry);
-const gameStorage=marketStudy||marketPreview||juicePreview?'sessionStorage':'localStorage';
+// Older online handbook pages link to ordinary level URLs. Mark that entry
+// immediately so a reload or the next level keeps the same trial session.
+const entryUrl=new URL(location.href);
+const handbookDir=new URL('handbook/',entryUrl).href;
+const handbookReferral=!requested.has('play')&&requested.has('level')&&document.referrer.startsWith(handbookDir);
+if(handbookReferral){
+ entryUrl.searchParams.set('play','handbook');
+ history.replaceState(history.state,'',entryUrl);
+}
+const handbookTrial=requested.get('play')==='handbook'||handbookReferral;
+const gameStorage=marketStudy||marketPreview||juicePreview||handbookTrial?'sessionStorage':'localStorage';
 const studyPrefix=marketStudy?(studyDeal==='v1'?'market-study-':'market-study-v2-')+marketTrial+'-':
- marketPreview?'market-preview-'+requestedDeal+'-'+requestedPair+'-':juicePreview?(juiceStandEntry==='juice-counter'?(requested.get('rev')==='fresh569c'?'juice-press-preview-':'juice-counter-preview-'):juiceStandEntry==='juice-bell'?'juice-bell-preview-':'juice-stand-preview-'):'';
+ marketPreview?'market-preview-'+requestedDeal+'-'+requestedPair+'-':juicePreview?(juiceStandEntry==='juice-counter'?(requested.get('rev')==='fresh569c'?'juice-press-preview-':'juice-counter-preview-'):juiceStandEntry==='juice-bell'?'juice-bell-preview-':'juice-stand-preview-'):handbookTrial?'handbook-trial-':'';
+const levelsByNumber=new Map(LEVELS.map((config,index)=>[config.id,{config,index}]));
 const progressKey=studyPrefix+'goodthings-progress-v2';
-let progress={current:1,completed:[]};try{const p=JSON.parse(window[gameStorage].getItem(progressKey));if(p&&LEVELS.some(l=>l.id===p.current)){progress={current:p.current,variant:getLevelVariants(p.current).some(v=>v.variant===p.variant)?p.variant:undefined,completed:Array.isArray(p.completed)?p.completed.filter(n=>LEVELS.some(l=>l.id===n)):[]};}}catch{}
+const clearedPrefix=progressKey+'/cleared/';
+let progress={current:1,completed:[]};
+function readProgress(storage){
+ try{return JSON.parse(storage.getItem(progressKey));}catch{return null;}
+}
+function mergeCompleted(storage,storedProgress){
+ const completed=new Set(progress.completed);
+ if(Array.isArray(storedProgress?.completed)){
+  for(const id of storedProgress.completed)if(levelsByNumber.has(id))completed.add(id);
+ }
+ // Different tabs can finish between a storage read and write. Each win has
+ // its own permanent key so both completions survive that interleaving.
+ for(const key of Object.keys(storage)){
+  if(!key.startsWith(clearedPrefix))continue;
+  const id=Number(key.slice(clearedPrefix.length));
+  if(levelsByNumber.has(id))completed.add(id);
+ }
+ progress.completed=[...completed];
+}
+function markCompleted(id){
+ if(!progress.completed.includes(id))progress.completed.push(id);
+ try{window[gameStorage].setItem(clearedPrefix+id,'1');}catch{}
+}
+try{
+ const storage=window[gameStorage];
+ const p=readProgress(storage);
+ if(p&&levelsByNumber.has(p.current)){
+  progress.current=p.current;
+  progress.variant=getLevelVariants(p.current).some(v=>v.variant===p.variant)?p.variant:undefined;
+ }
+ mergeCompleted(storage,p);
+}catch{}
 const requestedLevel=Number(requested.get('level'));if(requested.has('level')&&LEVELS.some(l=>l.id===requestedLevel)){progress.current=requestedLevel;const variant=Number(requested.get('variant'));progress.variant=requested.has('variant')&&getLevelVariants(requestedLevel).some(v=>v.variant===variant)?variant:undefined;}
 
-function saveProgress(){try{window[gameStorage].setItem(progressKey,JSON.stringify(progress));}catch{}}
+function saveProgress(){
+ try{
+  const storage=window[gameStorage];
+  mergeCompleted(storage,readProgress(storage));
+  storage.setItem(progressKey,JSON.stringify(progress));
+ }catch{}
+}
 function updateLevelAddress(id,variant){
  const url=new URL(location.href);
  url.searchParams.set('level',id);
@@ -974,6 +1024,7 @@ const traySlots=Array.from({length:7},()=>{
 });
 const trayIcons=new Map();
 const flights=new Map();
+const trayMatches=createTrayMatchFeedback($('game'));
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let pendingResult=null;
 let lastTimer={};
@@ -1000,6 +1051,7 @@ function updateTimer(){
  if(seconds!==lastTimer.seconds||duration!==lastTimer.duration)$('timer-meter').value=seconds/duration;
  lastTimer.seconds=seconds;
  lastTimer.frozen=frozen;
+ lastTimer.frozenSeconds=frozenSeconds;
  lastTimer.duration=duration;
 }
 
@@ -1224,6 +1276,7 @@ function settleFlight(id,flight){
 }
 
 function cancelFlights(){
+ trayMatches.clear();
  for(const [id,flight] of flights){
   flight.animation.cancel();
   settleFlight(id,flight);
@@ -1279,7 +1332,7 @@ function finishAction(feedback){
  const ownsSave=clearRound();
  if(state.status==='won'){
   stallReceipt=marketStallReceipt(state,boardItemIcon,gameStorage,studyPrefix);
-  if(!progress.completed.includes(level))progress.completed.push(level);
+  markCompleted(level);
   progress.current=nextLevelId(level)??level;
   progress.variant=undefined;
   if(ownsSave){
@@ -1334,7 +1387,8 @@ function select(id){
   layout();pileInstances.rebuild(groups.values());syncChainButtons();
   beep(true);toast(result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':'连消！收齐三个'+boardItemName(result.type));finishAction(feedback);return;
  }
- const slot=state.tray.length;
+ const priorTray=state.tray.slice();
+ const slot=priorTray.length;
  const result=pick(state,id);
  if(!result)return;
  const deliveredBasket=result.matched&&state.config.layout?.market?.baskets.some(b=>b.type===result.item.type&&state.collected[b.type]===3);
@@ -1346,6 +1400,14 @@ function select(id){
   $('combo').classList.remove('show');
  }else if(state.status==='lost')observeFirstOrder('lost');
  const arrival=result.served?Promise.all(result.fromBoard.map(i=>removeToTray(i,0,$('breakfast').firstElementChild))):removeToTray(result.item,slot);
+ const simpleMatch=result.matched&&!result.served&&!result.kitScored&&!deliveredBasket&&!pressedFruit
+   &&result.item.type!==state.config.layout?.tapeTrigger&&!reduceMotion.matches&&!document.hidden;
+ let trio=null;
+ if(simpleMatch){
+  const members=priorTray.flatMap((item,index)=>item.type===result.item.type?[{id:item.id,index}]:[]);
+  members.push({id:result.item.id,index:slot});
+  if(members.length===3)trio=trayMatches.play(members,traySlots,flights,boardItemIcon(result.item.type));
+ }
  layout();
  pileInstances.rebuild(groups.values());
  beep();
@@ -1360,6 +1422,7 @@ function select(id){
   $('combo').classList.remove('show');
   void $('combo').offsetWidth;
   $('combo').classList.add('show');
+  if(trio)return trio;
   if(!result.served&&!reduceMotion.matches&&!document.hidden){
    const animation=traySlots[slot].animate([
     {boxShadow:'inset 0 0 0 2px #fff4b3, 0 0 10px #f6e887'},
@@ -1502,6 +1565,7 @@ async function start(l=1,variant){
   modal('关卡未能加载','请检查网络后再试。','重新加载',()=>location.reload());
   return;
  }
+ if(graphicsRecovery.active)await graphicsRecovery.waiting;
  if(epoch!==loadingEpoch)return;
  localizedIcons.clear();
  lastTime=performance.now();
@@ -1641,13 +1705,7 @@ if(state.config.layout?.juiceStand?.counterDesign){
  document.querySelector('#modal-title .opening-title').textContent='鲜榨果汁摊';
  $('modal-text').textContent=state.config.layout.juiceStand.trays[0].recipe?'橘子配橙杯，草莓配红杯。凑齐三个，自己压汁。':'凑齐三个橘子榨汁，倒满一杯就端走一盘';
 }
-$('primary').textContent=`开始第 ${progress.current} 关`;
-$('primary').onclick=()=>start(progress.current,progress.variant);
-if(savedRound){
- $('modal-text').textContent='第 '+level+' 关 · 接着收集';
- $('primary').textContent='继续上次游戏';
- $('primary').onclick=resume;
-}
+if(savedRound)$('modal-text').textContent='第 '+level+' 关 · 接着收集';
 $('pause').onclick=()=>{
  if(state.status!=='playing')return;
  juiceStand.closePress();juiceBell.stop();
@@ -1659,7 +1717,7 @@ $('pause').onclick=()=>{
  applyCoverTitle(true);
 };
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden)return;
+ if(!document.hidden||graphicsRecovery.active)return;
  cancelFlights();
  updateTray();
  if(state.status==='playing')$('pause').click();
@@ -1718,10 +1776,17 @@ $('shuffle').onclick=()=>{if(state.status!=='playing'||state.uses.shuffle===0)re
  else toast('翻好啦，换个位置再找找');};
 $('sound').onclick=()=>{sound=!sound;$('sound').setAttribute('aria-pressed',String(sound));$('sound').querySelector('small').textContent=sound?'已开启':'已关闭';};
 $('freeze').onclick=()=>{if(state.status!=='playing'||state.uses.freeze<=0)return;state.uses.freeze--;state.frozen+=10;update();saveRound();toast('倒计时冻结 10 秒');};
-const levelsByNumber=new Map(LEVELS.map((config,index)=>[config.id,{config,index}]));
 const levelsPerPage=24;
 let levelPage=0;
 let levelMenuReturn=null;
+
+window.addEventListener('storage',event=>{
+ if(!event.key?.startsWith(clearedPrefix)||event.newValue!=='1')return;
+ const id=Number(event.key.slice(clearedPrefix.length));
+ if(!levelsByNumber.has(id)||progress.completed.includes(id))return;
+ progress.completed.push(id);
+ if(!$('level-menu').hidden)renderLevelList();
+});
 
 function openLevels(){
  if(pendingResult||state.status==='loading'||levelMenuReturn||!$('reference-panel').hidden)return;
@@ -1821,20 +1886,47 @@ $('level-search').onkeydown=event=>{
  if(event.key==='Enter')$('level-list').querySelector('button')?.click();
 };
 $('levels').onclick=openLevels;
-$('modal-levels').onclick=openLevels;
+if(handbookTrial){
+ $('modal-levels').textContent='回到我的主线';
+ $('modal-levels').onclick=()=>location.assign(new URL('./',location.href));
+}else $('modal-levels').onclick=openLevels;
 $('close-levels').onclick=()=>closeLevels();
 $('level-prev').onclick=()=>{levelPage--;renderLevelList();};
 $('level-next').onclick=()=>{levelPage++;renderLevelList();};
 $('level-menu').addEventListener('keydown',event=>{
  if(event.key==='Escape')closeLevels();
 });
-function frame(now){if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty||juiceStand.moving)juiceStand.frame(state,groups,now);if(renderDirty){if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
+const graphicsRecovery=watchGraphics([canvas,iconR.domElement],{
+ onHold(){
+  juiceStand.closePress();
+  juiceBell.stop();
+  cancelFlights();
+  if(state.status==='playing'||state.status==='paused')saveRound();
+ },
+ onRestore(surfaces){
+  // Re-bake the softbox reflections; render-target contents are lost with the context.
+  for(const [surface,target,world] of [[canvas,renderer,scene],[iconR.domElement,iconR,iconScene]]){
+   if(!surfaces.has(surface))continue;
+   tableEnvironments.get(target)?.renderTarget?.dispose();
+   tableEnvironments.delete(target);
+   world.environment=glossyEnvironment(target);
+  }
+  renderer.shadowMap.needsUpdate=true;
+  renderDirty=true;
+ },
+ onReturn(){lastTime=performance.now();}
+});
+function frame(now){if(graphicsRecovery.active){requestAnimationFrame(frame);return;}if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty||juiceStand.moving)juiceStand.frame(state,groups,now);if(renderDirty){if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
 $('secondary').disabled=true;
 await prepareRoundAssets();
+if(graphicsRecovery.active)await graphicsRecovery.waiting;
 localizedIcons.clear();
 updateConfiguration();
 lastTime=performance.now();
 rebuild(false,savedRound?.boardOrder);
+$('primary').textContent=savedRound?'继续上次游戏':`开始第 ${progress.current} 关`;
+$('primary').onclick=savedRound?resume:()=>start(progress.current,progress.variant);
+$('primary').removeAttribute('aria-busy');
 $('primary').disabled=false;
 $('secondary').disabled=false;
 $('modal-levels').disabled=false;

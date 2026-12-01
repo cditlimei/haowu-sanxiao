@@ -8,7 +8,7 @@ import {thirdHundredDeal} from './third-hundred.mjs';
 import {secondHundredDeal} from './second-hundred.mjs';
 import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
-import {getLevel} from '../data/levels.mjs?rev=opening25';
+import {getLevel} from '../data/levels.mjs';
 import {createState} from '../rules.mjs?rev=juiceBell1';
 import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=fresh569c';
 

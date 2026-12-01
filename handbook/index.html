@@ -40,7 +40,7 @@ function button(text,action){const b=node('button',text);b.type='button';b.oncli
 function section(target,title,content){target.append(node('h3',title),content)}
 function gotoLevel(id,v){const u=new URL(location.href);u.searchParams.set('level',id);if(v===undefined)u.searchParams.delete('variant');else u.searchParams.set('variant',v);if(u.href!==location.href)history.pushState(null,'',u);load()}
 function marketPlay(pair){
- return game+'?level=5&pair='+pair+'&deal=v2&rev=marketChoice3';
+ return game+'?level=5&pair='+pair+'&deal=v2&rev=marketChoice3&play=handbook';
 }
 function render(id,record,group){
  fillParcelRange(1+Math.floor((id-1)/span)*span);
@@ -48,7 +48,7 @@ function render(id,record,group){
  const r=record,name=i=>r.visual[i]??group.names[i],top=node('div','第 '+id+' 关');top.className='eyebrow';
  card.replaceChildren(top,node('h2',r.title));const nav=node('nav');
  const prev=button('上一关',()=>gotoLevel(id-1)),next=button('下一关',()=>gotoLevel(id+1));prev.disabled=id<=1;next.disabled=id>=max;
- const play=node('a','试玩第 '+id+' 关');play.className='play';play.href=r.juice?game+'?level=569&stand=juice-counter&rev=fresh569c':r.market==='choice'?marketPlay('cup'):game+'?level='+id+(r.main?'':'&variant='+r.v);nav.append(play,prev,next);card.append(nav);
+ const play=node('a','试玩第 '+id+' 关');play.className='play';play.href=r.juice?game+'?level=569&stand=juice-counter&rev=fresh569c&play=handbook':r.market==='choice'?marketPlay('cup'):game+'?level='+id+'&play=handbook'+(r.main?'':'&variant='+r.v);nav.append(play,prev,next);card.append(nav);
  if(group.records.length>1){const label=node('label','盘面配置 '),sel=node('select');sel.id='variant';for(const x of group.records)sel.add(new Option((x.main?'默认主线':'备选配置')+' · '+x.v,x.v));sel.value=r.v;sel.onchange=()=>gotoLevel(id,Number(sel.value));label.append(sel);const row=node('p');row.append(label);card.append(row)}
  const layout=node('div');layout.className='layout';const info=node('div');layout.append(info);card.append(layout);
  const metrics=node('div');metrics.className='stats';for(const x of [r.pace,r.seconds+' 秒',r.total+' 件','最高占槽 '+r.peak+'/'+r.cap])metrics.append(node('span',x));section(info,'难度',metrics);

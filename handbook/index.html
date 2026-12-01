@@ -111,6 +111,31 @@ function showCollectionSteps(info,r,name){
  position.oninput=()=>draw(Number(position.value));
  draw(1);
 }
+const alternateBuckets={"0":"0-fc3142e3e6ad5f48.json","3":"3-3ff5929af638cba5.json","7":"7-ed1886de204c6caa.json","14":"14-aa8f922cef211108.json"};
+const alternateIndices=new Map();
+async function showAlternateOpening(figure,id,record){
+ const index=alternateBuckets[Math.floor((id-1)/200)];
+ const caption=node('figcaption',index?'正在读取开局截图…':'此备选配置尚无实跑截图。');
+ figure.append(caption);
+ if(!index)return;
+ const base='shots/alternates/';
+ try{
+  if(!alternateIndices.has(index))alternateIndices.set(index,fetch(base+index).then(response=>{
+   if(!response.ok)throw Error('index');
+   return response.json();
+  }).catch(error=>{alternateIndices.delete(index);throw error}));
+  const photos=await alternateIndices.get(index);
+  if(!figure.isConnected)return;
+  const file=photos[[id,record.v,record.seed].join('-')];
+  if(!file){caption.textContent='此备选配置尚无实跑截图。';return}
+  const link=node('a'),img=node('img');
+  img.width=390;img.height=844;img.alt='第 '+id+' 关备选 '+record.v+' 开局实跑';
+  link.href=base+file;link.append(img);figure.prepend(link);
+  img.onload=()=>{caption.textContent='备选 '+record.v+' 开局实跑 · '+img.naturalWidth+' × '+img.naturalHeight};
+  img.onerror=()=>{caption.textContent='截图加载失败，点图重试。'};
+  img.src=link.href;
+ }catch{caption.textContent='开局截图目录加载失败，请刷新重试。'}
+}
 function render(id,record,group){
  fillParcelRange(1+Math.floor((id-1)/span)*span);
  parcelSelect.value=record.main&&record.parcelMode?String(id):'';
@@ -221,7 +246,7 @@ function render(id,record,group){
  }else if(id===2924&&r.v===1){
   const link=node('a'),img=node('img');img.loading='lazy';img.src='shots/play/2924-snow-3b7c08976c88.webp';img.alt='第2924关雪板扇形叠放开局';link.href=img.src;link.append(img);
   fig.append(link,node('figcaption','三块雪板交叠。点露出的板头可取下层，点交叠处取最上层。'));
- }else{fig.append(node('figcaption','此备选配置尚无实跑截图。'))}
+ }else{showAlternateOpening(fig,id,r)}
  function more(title,content){const d=node('details');d.append(node('summary',title),content);card.append(d)}
  const detail=node('div');detail.append(node('p',r.piles.length?'开局可直接凑三：'+(r.ready.map(name).join('、')||'无'):'自由取物盘面。'));
  if(r.wins!==null)detail.append(node('p','固定策略模拟通关 '+r.wins+' / 32 次。'));

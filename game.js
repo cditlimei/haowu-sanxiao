@@ -1073,7 +1073,11 @@ function updateGoals(){
  const container=$('targets');
  const kit=state.config.layout?.ballKit;
  container.parentElement.classList.toggle('sports-score',Boolean(kit));
- const heading=kit?'三种目标球各收一个得一分':state.config.layout?.juiceStand?.counterDesign?'点单':'收集目标';
+ let heading=state.config.layout?.juiceStand?.counterDesign?'点单':'收集目标';
+ if(kit){
+  const missing=kit.filter(type=>!state.tray.some(item=>item.type===type));
+  heading=state.status==='won'?'三组配齐':missing.length===1?'再收一个'+boardItemName(missing[0])+'得一分':'三种目标球各收一个得一分';
+ }
  if($('target-heading').textContent!==heading)$('target-heading').textContent=heading;
  container.classList.toggle('compact',state.goals.length>3);
  container.classList.toggle('many-targets',state.goals.length>=5);
@@ -1103,15 +1107,15 @@ function updateGoals(){
   if(view.name.textContent!==view.image.alt)view.name.textContent=view.image.alt;
   const remaining=settledGoalRemaining(state,goal.type);
   view.card.classList.toggle('done',remaining===0);
-  const held=kit&&state.tray.some(item=>item.type===goal.type);
+  const inTray=state.tray.filter(item=>item.type===goal.type).length;
+  const held=kit&&inTray>0;
   view.card.classList.toggle('kit-held',Boolean(held));view.card.classList.toggle('kit-ball',Boolean(kit));
   const title=kit?view.image.alt+(held?' · 本组已有':' · 本组待收'):view.image.alt+(remaining===0?' · 已收齐':' · 剩余 '+remaining+' 件');
-  const inTray=state.tray.filter(item=>item.type===goal.type).length;
-  const detail=remaining===0?view.image.alt+'已收齐':kit?title:
+  const detail=remaining===0?view.image.alt+'已收齐':kit&&inTray>1?view.image.alt+'已收'+inTray+'个，得分时用一个':kit?title:
    view.image.alt+' · 目标还差'+remaining+'件'+(inTray?'，槽中已有'+inTray+'件':'');
   if(view.card.getAttribute('aria-label')!==detail)view.card.setAttribute('aria-label',detail);
   if(view.card.title!==title)view.card.title=title;
-  const label=kit?(held||remaining===0?'已收':'待收'):remaining===0?'✓':String(remaining);
+  const label=kit?(inTray>1?'已收×'+inTray:held||remaining===0?'已收':'待收'):remaining===0?'✓':String(remaining);
   if(view.count.textContent!==label)view.count.textContent=label;
  });
 }
@@ -1795,7 +1799,7 @@ function showLevelTip(){
  if(state.config.layout?.tapeTrigger!==undefined){
   toast(tapeFlipped(state.config.layout,state.collected)?'B 面从原堆底取物，接着凑槽里的对子':'第三个沙锤会翻转六堆，槽里已有的物件会留下');return;
  }
- if(state.config.layout?.ballKit){toast('网球、橄榄球、足球各收一个得一分。其余同款三消');return;}
+ if(state.config.layout?.ballKit){toast('网球、橄榄球、足球各收一个得一分。其余同款三消','三种球\n配齐得分');return;}
  if(state.config.layout?.stageRelay){toast('取亮台堆顶，凑三换台。槽里的对子会留下');return;}
  const market=state.config.layout?.market;
  if(market){

@@ -10,7 +10,7 @@ export function createTrayMatchFeedback(root) {
     active = null;
   }
 
-  async function play(members, slots, flights, icon) {
+  async function play(members, slots, flights, icon, withinTray=false) {
     clear();
     const layer = document.createElement('div');
     layer.className = 'tray-match-effect';
@@ -23,7 +23,7 @@ export function createTrayMatchFeedback(root) {
     const size = Math.min(46, ...cells.map(cell => Math.min(cell.width, cell.height)));
     const step = size * .86;
     const middleX = cells.reduce((sum,r) => sum + r.left + r.width/2, 0) / 3;
-    const middleY = cells[0].top - size * .53;
+    const middleY = withinTray ? cells[0].top + cells[0].height/2 : cells[0].top - size * .53;
     const pieces = members.map(({id}, n) => {
       const cell = cells[n];
       const x = middleX + (n-1)*step;

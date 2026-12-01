@@ -23,7 +23,7 @@ import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs?rev=snowEdge';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
-import {createTrayMatchFeedback} from './assets/tray-match-feedback.mjs';
+import {createTrayMatchFeedback} from './assets/tray-match-feedback.mjs?rev=starterTray';
 import {captureRound,restoreRound} from './round-save.mjs?rev=smallSave';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
@@ -1618,7 +1618,7 @@ function select(id){
  if(simpleMatch){
   const members=priorTray.flatMap((item,index)=>item.type===result.item.type?[{id:item.id,index}]:[]);
   members.push({id:result.item.id,index:slot});
-  if(members.length===3)trio=trayMatches.play(members,traySlots,flights,boardItemIcon(result.item.type));
+  if(members.length===3)trio=trayMatches.play(members,traySlots,flights,boardItemIcon(result.item.type),state.level===1);
  }
  layout();
  pileInstances.rebuild(groups.values());

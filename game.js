@@ -2230,6 +2230,14 @@ function renderLevelList(){
   activityIndex??=[...activityKeywords].map(([id,keywords])=>({id,terms:activityTitle(id,campaignConfig(id))+' '+keywords}));
   visible=activityIndex.filter(row=>row.terms.includes(search));
  }
+ const trial=$('level-trial');
+ const trialLevel=search&&visible.length===1&&visible[0].id!==level&&gameStorage==='localStorage'&&(savedRound||state.status==='paused')?visible[0].id:null;
+ trial.hidden=!trialLevel;
+ if(trialLevel){
+  const url=new URL('./',location.href);
+  url.searchParams.set('level',trialLevel);url.searchParams.set('play','handbook');
+  trial.href=url.href;trial.textContent='试玩第 '+trialLevel+' 关 · 保留主线';
+ }else trial.removeAttribute('href');
  const completed=new Set(progress.completed);
  const buttons=visible.map(({id})=>{
   const config=id===level&&(state.status==='paused'||savedRound)?state.config:campaignConfig(id);
@@ -2259,7 +2267,7 @@ function renderLevelList(){
   const total=goals.reduce((sum,goal)=>sum+goal.count,0);
   targets.textContent=detailed||referenceOnly?`${time} · ${total} 件目标`:goalSummary;
   if(config.layout?.juiceStand?.trays.some(tray=>tray.recipe))targets.textContent='收同种水果，压橙汁或草莓汁';
-  marker.textContent=completed.has(id)?'已过关':current?'当前':'›';
+  marker.textContent=trialLevel===id?'切换主线':completed.has(id)?'已过关':current?'当前':'›';
   if(marker.textContent==='›')marker.setAttribute('aria-hidden','true');
   content.append(heading,targets);
   button.append(number,content,marker);
@@ -2287,7 +2295,10 @@ function renderLevelList(){
 
 $('level-search').oninput=renderLevelList;
 $('level-search').onkeydown=event=>{
- if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229&&$('level-search').value.trim()&&$('level-list').childElementCount===1)$('level-list').firstElementChild.click();
+ if(event.key!=='Enter'||event.isComposing||event.keyCode===229||!$('level-search').value.trim()||$('level-list').childElementCount!==1)return;
+ event.preventDefault();
+ const trial=$('level-trial');
+ (trial.hidden?$('level-list').firstElementChild:trial).click();
 };
 $('levels').onclick=openLevels;
 if(handbookTrial){

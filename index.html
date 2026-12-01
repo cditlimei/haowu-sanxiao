@@ -1,5 +1,5 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>好物三消</title><link rel="icon" href="assets/real-surfaces/tool-hint.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lime-theme.css?rev=marketActions"><link rel="stylesheet" href="assets/juice-counter.css?rev=juiceFinish"><script type="importmap">{"imports":{"./data/levels.mjs":"./data/levels.mjs?rev=opening25","three":"./node_modules/three/build/three.module.js"}}</script>
-<link rel="modulepreload" href="./game.js?rev=levelFinder">
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>好物三消</title><link rel="icon" href="assets/real-surfaces/tool-hint.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lime-theme.css?rev=mainTrial"><link rel="stylesheet" href="assets/juice-counter.css?rev=juiceFinish"><script type="importmap">{"imports":{"./data/levels.mjs":"./data/levels.mjs?rev=opening25","three":"./node_modules/three/build/three.module.js"}}</script>
+<link rel="modulepreload" href="./game.js?rev=mainTrial">
 <link rel="modulepreload" href="./node_modules/three/build/three.core.js">
 <link rel="modulepreload" href="./solid-items.mjs">
 <link rel="modulepreload" href="./data/detailed-levels.mjs">
@@ -65,6 +65,7 @@
     <div class="level-search"><input id="level-search" type="search" enterkeyhint="search" placeholder="输入关号或特色玩法，如榨汁" aria-label="搜索关号或特色玩法"></div>
     <p id="level-search-status" role="status" hidden></p>
     <div id="level-list"></div>
+    <a id="level-trial" hidden></a>
     <nav id="level-pages" aria-label="关卡分页">
       <button id="level-prev" type="button">上一页</button>
       <span id="level-range" aria-live="polite"></span>
@@ -115,7 +116,7 @@ function clearModuleRetry(){
  if(!history.state?.[retryKey])return;
  const entry={...history.state};delete entry[retryKey];history.replaceState(entry,'');
 }
-import('./game.js?rev=levelFinder').then(clearModuleRetry,error=>{
+import('./game.js?rev=mainTrial').then(clearModuleRetry,error=>{
  const fetchFailed=error instanceof TypeError&&/failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|load failed/i.test(error.message);
  if(fetchFailed&&navigator.onLine&&!history.state?.[retryKey]){
   try{

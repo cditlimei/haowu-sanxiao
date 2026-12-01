@@ -1215,6 +1215,14 @@ body.game-shell { gap: 0; }
  }
 }
 
+@media (max-width:600px) {
+ #game.game-table .targets:not(.sports-score) #targets:not(.compact) .long-name .target-name {
+  grid-area:1/1/2/3;justify-self:center;
+ }
+ #game.game-table .targets:not(.sports-score) #targets:not(.compact) .long-name img {
+  grid-area:2/1;width:24px;height:22px;justify-self:end;
+ }
+}
 #game .dialog:has(.opening-title) #modal-text.retry-details {box-sizing:border-box;padding:0 9px}
 .retry-details strong {display:block}
 .retry-items {display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;margin:7px auto 0;max-width:490px}

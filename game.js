@@ -1104,7 +1104,10 @@ function updateGoals(){
   }
   if(container.children[index]!==view.card)container.insertBefore(view.card,container.children[index]??null);
   updateItemImage(view.image,goal.type);
-  if(view.name.textContent!==view.image.alt)view.name.textContent=view.image.alt;
+  if(view.name.textContent!==view.image.alt){
+   view.name.textContent=view.image.alt;
+   view.card.classList.toggle('long-name',Array.from(view.image.alt).length>=5);
+  }
   const remaining=settledGoalRemaining(state,goal.type);
   view.card.classList.toggle('done',remaining===0);
   const inTray=state.tray.filter(item=>item.type===goal.type).length;

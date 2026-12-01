@@ -61,8 +61,8 @@ export function parcelView(field, icon, name, notify, project) {
    }
    inspecting = inspecting === parcel ? null : parcel;
    refresh(state);
-   if (inspecting) notify(view.description);
-   else notify('封签上显示已收数量');
+   if (inspecting) notify(view.description,view.compact);
+   else notify('封签上显示已收数量','已收数量\n见封签');
   };
   layer.append(card);
   return view;
@@ -92,7 +92,7 @@ export function parcelView(field, icon, name, notify, project) {
      const next = remainingSide?'再收'+name(remainingSide.type)+'，打开另一包':closed.length?'收齐吐司，打开野餐盒':'收好青椒就出发';
      const head = state.items.find(item=>item.id===Number(card.dataset.head));
      if(head&&!card.hidden)markItem(head.id,card,reduce);
-     notify(name(parcel.type)+'收齐！'+next);
+     notify(name(parcel.type)+'收齐！'+next,remainingSide?'下一包\n收'+name(remainingSide.type):closed.length?'野餐主盒\n收吐司':'最后收青椒');
     } else {
      const head = state.items.find(item => item.id === Number(card.dataset.head));
      if (head && !card.hidden && state.config.layout.parcelMode === 'choice') {
@@ -119,6 +119,7 @@ export function parcelView(field, icon, name, notify, project) {
     const picnicMain = mode === 'picnic' && parcel === state.config.layout.parcels[2];
     const order = mode === 'picnic' ? (picnicMain ? '野餐主盒' : '野餐配菜包') : closed.length === 1 ? '最后一包' : mode === 'choice' ? '任选一包先开' : '顺序拆包';
     view.description = order + ' · 还差' + (3-amount) + '个' + name(parcel.type) + '，拆开可取' + name(contents.type);
+    view.compact = '包内可取\n'+name(contents.type);
     view.card.setAttribute('aria-pressed', String(preview));
     view.card.setAttribute('aria-label',view.description);
    } else view.card.setAttribute('aria-label','封签包裹，收齐三个' + name(parcel.type) + '拆开，已取' + amount + '个');

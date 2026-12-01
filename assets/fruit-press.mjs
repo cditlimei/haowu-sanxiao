@@ -84,6 +84,24 @@ export function finishedDrink(recipe,icon){
  fruit.onload=draw;fruit.src=icon(recipe.type);draw();
  return canvas;
 }
+// Board icons have transparent margins. Fit the actual fruit to the press.
+const fruitBounds=new WeakMap();
+function visibleFruit(image){
+ if(!image.complete||!image.naturalWidth)return null;
+ if(fruitBounds.has(image))return fruitBounds.get(image);
+ const canvas=document.createElement('canvas');
+ canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+ const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+ const {width,height}=canvas,data=ctx.getImageData(0,0,width,height).data;
+ let left=width,top=height,right=-1,bottom=-1;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  if(data[(y*width+x)*4+3]<48)continue;
+  left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+ }
+ const bounds=right<left?null:[left,top,right-left+1,bottom-top+1];
+ fruitBounds.set(image,bounds);return bounds;
+}
+
 // Draw the mechanism and the juice from the same stroke value as the handle.
 function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide){
  const c=ctx,{color,dark,light}=recipe;
@@ -104,7 +122,10 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
  const level=paintGlass(c,tools,recipe,fruit,volume,flow,time,reduced,true);
  // Three matching fruit pieces settle independently and compress under the piston.
  ellipse(145,151,57,13,'#688970');ellipse(145,150,51,10,'#e6d4a1');
- const crush=Math.max(0,(stroke-.14)/.86);
+ const crush=extractedVolume(stroke),pressY=67+stroke*64;
+ const fruitTop=Math.max(67+.14*64,pressY)+15;
+ const stackHeight=154-fruitTop,lowerHeight=stackHeight*.65;
+ const bounds=visibleFruit(fruit);
  const settled=Math.min(1,load/.82);
  if(settled>0){
   c.save();c.globalAlpha=settled;
@@ -113,11 +134,23 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
  }
  for(let i=0;i<3;i++){
   const p=Math.max(0,Math.min(1,(load-i*.18)/.64));if(p===0)continue;
-  const ease=1-(1-p)**3,x=[119,165,142][i]+(i-1)*(1-ease)*26,y=[155,156,135][i]-(1-ease)*88+crush*(i===2?18:2);
-  const h=(i===2?48:43)*(1-.79*crush),w=(i===2?48:42)*(1+.22*crush);
+  const ease=1-(1-p)**3,upper=i===2;
+  const w=(upper?39:41)*(1+.25*crush);
+  const h=upper?stackHeight-lowerHeight*.77:lowerHeight;
+  const x=[121-3*crush,161+3*crush,141][i]+(i-1)*(1-ease)*26;
+  const y=(upper?fruitTop+h:154)-(1-ease)*88;
   c.save();c.translate(x,y);c.rotate((1-p)*(i%2?.5:-.4));
-  if(fruit.complete&&fruit.naturalWidth)c.drawImage(fruit,-w/2,-h,w,h);
+  if(bounds)c.drawImage(fruit,...bounds,-w/2,-h,w,h);
   else{ellipse(0,-h/2,w*.45,h*.49,color);ellipse(-5,-h*.7,4,2,light);}
+  // A widening split exposes pulp where the lower fruit bulges outward.
+  if(!upper&&crush>.12){
+   c.save();c.scale(w,h);if(i===1)c.scale(-1,1);
+   const opening=Math.min(.24,(crush-.12)*.42);
+   fill(()=>{c.moveTo(-.39,-.47);c.quadraticCurveTo(-.18,-.38,.06,-.54);
+    c.quadraticCurveTo(-.09,-.43+opening,-.30,-.40+opening);c.closePath();},
+    recipe.type===6?'#f47782':'#ffd273');
+   c.restore();
+  }
   c.restore();
  }
  // The first juice wells up around the crushed fruit before it reaches the glass.
@@ -152,7 +185,6 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
  }
  fill(()=>{c.moveTo(87,149);c.quadraticCurveTo(135,166,199,149);c.lineTo(217,145);c.lineTo(218,152);c.lineTo(197,159);c.quadraticCurveTo(188,194,146,194);c.quadraticCurveTo(106,191,87,149);},bowl);
  line([[90,149],[116,155],[150,158],[182,155],[216,148]],3,'#fff5cf');
- const pressY=67+stroke*64;
  rect(135,pressY-19,11,31,4,grad(135,0,148,0,[[0,'#6c8c7c'],[.38,'#fff7d9'],[1,'#6e8e80']]));
  ellipse(141,pressY+9,37,8,'#446451');fill(()=>{c.moveTo(104,pressY+8);c.bezierCurveTo(105,pressY-15,177,pressY-15,178,pressY+8);c.quadraticCurveTo(142,pressY+20,104,pressY+8);},grad(0,pressY-12,0,pressY+11,[[0,'#e5f0ce'],[.32,'#b9d2ad'],[1,'#739783']]));
  // Lever pivots at the fixed axle and drives the piston as the player's finger descends.

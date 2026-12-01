@@ -3117,6 +3117,14 @@ const sequenceAssetGroups=[
 const sequenceAssetLevels=new Map(sequenceAssetGroups.flatMap(([level,keys])=>
  keys.map(key=>[typeId(key),level])));
 export function sequenceAssetLevel(type){return sequenceAssetLevels.get(type);}
+// These three assets use household models when the introductory collection rotates.
+const householdSequenceNames=new Map([
+ [typeId('detail-1048'),'橘子'],
+ [typeId('detail-1126'),'热水瓶'],
+ [typeId('detail-1380'),'竹骨折扇'],
+]);
+const sequenceItemName=type=>householdSequenceNames.get(type)??ITEMS[type].name;
+
 
 // Keep eleven active types in rotation after the ten introductory boards.
 const activeSequenceTypes=LEVELS.find(level=>level.id===10).inventory.map(item=>item.type);
@@ -3136,12 +3144,12 @@ for(const [index,previous] of LEVELS.entries()){
  const practiceSlot=1+index%4;
  const goalTypes=[type,activeSequenceTypes[5+index%4],activeSequenceTypes[practiceSlot]];
  const goals=goalTypes.map((goalType,slot)=>({type:goalType,count:counts[slot]}));
- const introduced=ITEMS[type];
+ const introducedName=sequenceItemName(type);
  const primary={
-  id:previous.id,title:'找找'+introduced.name,variant:5,introSequence:true,capacity:7,
+  id:previous.id,title:'找找'+introducedName,variant:5,introSequence:true,capacity:7,
   seconds:[210,200,190,180][tier],seed:2026111600+previous.id*10+5,goals,
   inventory:sequenceInventory(goals),
-  source:previous.source,notes:'延续上一关的十种物件，轮换加入'+introduced.name+'。',accuracy:'好物三消 · 连续挑战',
+  source:previous.source,notes:'延续上一关的十种物件，轮换加入'+introducedName+'。',accuracy:'好物三消 · 连续挑战',
   layoutVerified:false,clutterEstimated:[],boosters:{undo:3,hint:3,shuffle:3,freeze:3},
  };
  const alternatives=variantsByLevel.get(previous.id)??[{...previous,variant:0,legacySequence:true}];
@@ -3223,7 +3231,7 @@ for(const [step,[outgoing,incoming,bridgePace,bridgeOffset,finish]] of bridgeDea
   return goals.find(g=>g.type===next)??{type:next,count:3};
  });
  const board={...previous,id,bridgePace,bridgeOffset,goals,inventory,introducedType:type,
-  title:'收集'+ITEMS[type].name,seed:2026111606+id*10,source:'原创关卡',
+  title:'收集'+sequenceItemName(type),seed:2026111606+id*10,source:'原创关卡',
   notes:'点选堆顶，收齐三个同款。'};
  if(finish)board.challengeFinish=finish;
  else delete board.challengeFinish;
@@ -3264,7 +3272,7 @@ for(const [index,left] of originalMainline.entries()){
   const board={...left,id,variant:6,seed:2026111606+id*10,bridgePace,
    bridgeOffset:chapterOffsets[(id+index)%chapterOffsets.length],introducedType:focus,
    goals,inventory:types.map(type=>goals.find(g=>g.type===type)??{type,count:3}),
-   title:'收集'+ITEMS[focus].name,source:'原创关卡'};
+   title:'收集'+sequenceItemName(focus),source:'原创关卡'};
   delete board.challengeFinish;
   if(bridgePace==='挑战')board.challengeFinish=(Math.floor((id+index)/10)+((id+index)%10===4))%2?'two-stacks':'three-stacks';
   expanded.push(board);

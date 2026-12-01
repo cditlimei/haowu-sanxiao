@@ -1838,7 +1838,7 @@ function showLevelTip(){
  else if(state.level===8&&state.config.introSequence)toast('这一关多了书本');
  else if(state.level===10&&state.config.introSequence)toast('这一关多了甜甜圈');
  else if(state.config.introducedType!==undefined)toast('这一关多了'+boardItemName(state.config.introducedType));
- else toast('点三个一样的物件，收齐上方目标');
+ else toast('点三个一样的物件，收齐上方目标','同款三消\n收齐目标');
 }
 
 async function prepareRoundAssets(){

@@ -2025,12 +2025,13 @@ function showResult(firstClear=false){
  const win=state.status==='won',next=nextLevelId(level);
  const completeCollection=win&&progress.completed.length===LEVELS.length;
  const finishJourney=win&&(next===null||(firstClear&&completeCollection));
+ const offerMissing=finishJourney&&!completeCollection;
  $('modal-icon').textContent=win?'✓':'↻';
  modal(
   win?'收齐啦，漂亮！':state.status==='timeout'?'时间到了':state.config.layout?.balloons&&state.tray.length<state.config.capacity?'气球都系住了':'收纳槽满了',
   win?`第 ${level} 关目标全部收齐。`:state.status==='timeout'?'第 '+level+' 关 · 先找目标物件':state.config.layout?.balloons&&state.tray.length<state.config.capacity?'下次留一对普通物件，再取堆顶气球':'第 '+level+' 关 · 先凑齐槽里的对子',
-  win?nextRoundLabel(finishJourney?null:next):'再试一次',
-  ()=>finishJourney?openLevels():start(win?next:level,win?undefined:state.config.variant),
+  win?(offerMissing?'查看未通关关卡':nextRoundLabel(finishJourney?null:next)):'再试一次',
+  ()=>finishJourney?openLevels(offerMissing):start(win?next:level,win?undefined:state.config.variant),
  );
  if(win){
   $('modal').classList.add('victory');
@@ -2197,7 +2198,7 @@ window.addEventListener('storage',event=>{
  if(!$('level-menu').hidden)renderLevelList();
 });
 
-function openLevels(){
+function openLevels(onlyMissing=false){
  if(pendingResult||levelMenuReturn||!$('reference-panel').hidden)return;
  setBoardTools(false);
  const fromRound=state.status==='playing';
@@ -2210,8 +2211,8 @@ function openLevels(){
  $('modal').hidden=true;
  $('level-menu').hidden=false;
  for(const child of controls)child.inert=true;
- $('level-search').value='';
- levelPage=Math.floor(levelsByNumber.get(progress.current).index/levelsPerPage);
+ $('level-search').value=onlyMissing===true?'未通关':'';
+ levelPage=onlyMissing===true?0:Math.floor(levelsByNumber.get(progress.current).index/levelsPerPage);
  renderLevelList();
  $('level-list').querySelector('[aria-current]')?.scrollIntoView({block:'center'});
  $('close-levels').focus({preventScroll:true});
@@ -2252,15 +2253,19 @@ function searchableActivities(){
 function renderLevelList(){
  const search=$('level-search').value.trim().normalize('NFKC');
  const number=/^(?:第\s*)?(\d+)(?:\s*关)?$/.exec(search);
+ const completed=new Set(progress.completed);
+ const missing=search==='未通关';
  let results=LEVELS;
- if(number){
+ if(missing)results=LEVELS.filter(config=>!completed.has(config.id));
+ else if(number){
   const config=levelsByNumber.get(Number(number[1]))?.config;
   results=config?[config]:[];
  }else if(search)results=searchableActivities().filter(row=>row.terms.includes(search));
+ const lastPage=Math.max(0,Math.ceil(results.length/levelsPerPage)-1);
+ levelPage=Math.min(levelPage,lastPage);
  const first=levelPage*levelsPerPage;
  const visible=results.slice(first,first+levelsPerPage);
  const offerTrials=Boolean(gameStorage==='localStorage'&&(savedRound||state.status==='paused'));
- const completed=new Set(progress.completed);
  const buttons=visible.map(({id})=>{
   const config=id===level&&(state.status==='paused'||savedRound)?state.config:campaignConfig(id);
   const {title,seconds,goals,detailed,referenceOnly,introSequence}=config;
@@ -2318,13 +2323,12 @@ function renderLevelList(){
  const list=$('level-list');
  list.replaceChildren(...buttons);
  list.scrollTop=0;
- const lastPage=Math.max(0,Math.ceil(results.length/levelsPerPage)-1);
  $('level-prev').disabled=levelPage===0;
  $('level-next').disabled=levelPage===lastPage;
  $('level-range').textContent=`第 ${levelPage+1} / ${lastPage+1} 页`;
  $('level-pages').hidden=Boolean(search)&&lastPage===0;
  $('level-search-status').hidden=!search;
- $('level-search-status').textContent=results.length?'找到 '+results.length+' 关':number?'没有找到这个关号':'没有找到这个玩法，可输入关号查找';
+ $('level-search-status').textContent=missing?(results.length?'还有 '+results.length+' 关未通关':'全部关卡已通关'):results.length?'找到 '+results.length+' 关':number?'没有找到这个关号':'没有找到这个玩法，可输入关号查找';
 }
 
 $('level-search').oninput=()=>{

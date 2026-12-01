@@ -1,4 +1,4 @@
-import {cadenceVariation} from '../cadence-variation.mjs?rev=toast4308';
+import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';
 import {tenthHundredDeal} from '../tenth-hundred.mjs';

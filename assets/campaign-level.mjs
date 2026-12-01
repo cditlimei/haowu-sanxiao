@@ -1,4 +1,4 @@
-import {cadenceVariation} from './cadence-variation.mjs?rev=toast4308';
+import {cadenceVariation} from './cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from './twelfth-hundred.mjs';
 import {eleventhHundredDeal} from './eleventh-hundred.mjs';
 import {tenthHundredDeal} from './tenth-hundred.mjs';
@@ -16,7 +16,7 @@ import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
 import {getLevel} from '../data/levels.mjs';
 import {createState} from '../rules.mjs?rev=music900a';
-import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=toast4308';
+import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=lateRhythm';
 
 import {parcelLayout} from './parcel-orders.mjs?rev=seal15946';
 

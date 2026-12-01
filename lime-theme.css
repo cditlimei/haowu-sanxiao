@@ -1189,3 +1189,11 @@ body.game-shell { gap: 0; }
 
 #game #serving-lid {pointer-events:none}
 #next-station{position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,100%);padding:2px 7px;border-radius:10px;background:#fff4d4;color:#634321;border:1px solid #966e41;font:700 12px/1.4 system-ui}
+
+#duet-score:not([hidden]){box-sizing:border-box;width:min(94%,440px);display:flex;align-self:center;align-items:center;justify-content:center;gap:8px;padding:3px 6px;margin:2px 0;border-radius:12px;background:linear-gradient(#fff7da,#f1dfb8);border:1px solid #c09963}
+#duet-score div{display:flex;flex:1;align-items:center;justify-content:center;gap:2px}
+#duet-score b{font-size:clamp(11px,2.9vw,14px);color:#714627}
+#duet-score img{width:clamp(21px,6.5vw,30px);aspect-ratio:1;object-fit:contain;border-radius:5px}
+#duet-score img.held{background:#facc73;outline:1px solid #bc833a}
+#duet-score strong{color:#285b36;font-size:16px}
+#duet-score .played{background:#d9e8c7;border-radius:8px}

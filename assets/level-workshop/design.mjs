@@ -1,3 +1,4 @@
+import {ninthHundredDeal,duet,phraseRecipe,musicDeal} from '../ninth-hundred.mjs';
 import {carouselDeal,coveredStation,eighthHundredDeal} from '../eighth-hundred.mjs?rev=rotating800a';
 import {isJuiceDeal,juicePlan,readyJuiceTrays,closedJuiceTrays,pourJuice} from '../juice-stand.mjs?rev=fresh569c';
 import {hasAnchorPair} from '../balloon-wind.mjs';
@@ -487,7 +488,7 @@ export function hasTwoGoalOpening(config){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
- const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config)??seventhHundredDeal(config)??eighthHundredDeal(config));
+ const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config)??seventhHundredDeal(config)??eighthHundredDeal(config)??ninthHundredDeal(config));
  if(edition){
   if(config.id===100)plan={...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]};
   else if(config.id===200)plan={...plan,stageRelay:true,pace:edition.pace,piles:marketStage.piles.map(p=>[...p]),route:[...marketStage.route]};
@@ -498,6 +499,7 @@ export function design(config,...options){
   else if(config.id===500)plan={...plan,breakfast:cafe.breakfast,pace:edition.pace,piles:cafe.piles.map(p=>[...p]),route:[...cafe.route],alternateRoute:[...cafe.alternateRoute]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
+ if(edition&&config.id===900)plan={...plan,duet,piles:musicDeal.piles.map(s=>[...s]),route:[...musicDeal.route],alternateRoute:[...musicDeal.alternateRoute]};
  if(edition&&config.id===800)plan={...plan,carousel:true,piles:carouselDeal.piles.map(s=>[...s]),route:[...carouselDeal.route]};
  if(isJuiceDeal(config)&&(!options.length||options[12]))return juicePlan(plan,options[13]);
  if(marketEdition(config)&&(!options.length||options[9]))plan=marketPlan(plan,config,options[10],options[11]);
@@ -603,6 +605,26 @@ export function move(p,d,i,star=false){
   }
   if(star)p.used=true;
   p.sets++;
+ }else if(d.duet?.includes(t)){
+  let recipe;
+  if(star){
+   if(!d.starAfter||p.used||p.sets<d.starAfter)return false;
+   const otherItems=p.piles.flatMap((stack,index)=>index===i?stack.slice(0,-1):stack);
+   recipe=phraseRecipe([t,...p.tray,...otherItems]);
+   if(!recipe)return false;
+   p.piles[i].pop();
+   const remaining=[...recipe];remaining.splice(remaining.indexOf(t),1);
+   for(const type of remaining){
+    const held=p.tray.indexOf(type);
+    if(held>=0)p.tray.splice(held,1);
+    else {const stack=p.piles.find(s=>s.includes(type));stack.splice(stack.indexOf(type),1);}
+   }
+   p.used=true;
+  }else{
+   p.tray.push(p.piles[i].pop());recipe=phraseRecipe(p.tray);
+   if(recipe)for(const type of recipe)p.tray.splice(p.tray.indexOf(type),1);
+  }
+  if(recipe){p.sets++;for(const type of recipe)p.collected[type]=(p.collected[type]??0)+1;}
  }else if(kit?.includes(t)){
   if(star){
    if(!d.starAfter||p.used||p.sets<d.starAfter)return false;

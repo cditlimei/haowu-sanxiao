@@ -1,7 +1,8 @@
+import {phraseMembers} from './assets/ninth-hundred.mjs';
 import {recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {createState} from './rules.mjs?rev=rotating800a';
+import {createState} from './rules.mjs?rev=music900a';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={
@@ -132,11 +133,11 @@ export function restoreRound(saved,level,variant,makeState=createState){
   const type=items[id].type;
   countByType.set(type,countByType.get(type)-1);
  }
- const kit=config.layout?.ballKit,food=config.layout?.breakfast;
+ const duet=config.layout?.duet,kit=config.layout?.ballKit,food=config.layout?.breakfast;
  for(const entry of saved.collected){
   if(!Array.isArray(entry)||entry.length!==2)return null;
   const [type,count]=entry;
-  if(!Number.isInteger(count)||count<=0||(!kit?.includes(type)&&!food?.includes(type)&&count%3!==0)||countByType.get(type)!==count)return null;
+  if(!Number.isInteger(count)||count<=0||(!duet?.includes(type)&&!kit?.includes(type)&&!food?.includes(type)&&count%3!==0)||countByType.get(type)!==count)return null;
   state.collected[type]=count;
   countByType.delete(type);
  }
@@ -154,7 +155,11 @@ export function restoreRound(saved,level,variant,makeState=createState){
   }
  }
  if(kit&&(kit.some(t=>state.collected[t]!==state.collected[kit[0]])||kit.every(t=>tray.some(i=>i.type===t))))return null;
- if(tray.some(item=>!kit?.includes(item.type)&&tray.filter(other=>other.type===item.type).length>=3))return null;
+ if(duet){
+  const a=state.collected[duet[0]],b=state.collected[duet[1]];
+  if(!((a===b&&(a===0||a===3))||(a+b===3&&a>0&&b>0))||phraseMembers(tray))return null;
+ }
+ if(tray.some(item=>!duet?.includes(item.type)&&!kit?.includes(item.type)&&tray.filter(other=>other.type===item.type).length>=3))return null;
  if(saved.last!==null&&(!Number.isInteger(saved.last)||tray.at(-1)?.id!==saved.last))return null;
  for(const [key,max] of Object.entries(config.boosters)){
   const uses=saved.uses?.[key];

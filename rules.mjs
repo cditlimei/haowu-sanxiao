@@ -1,3 +1,4 @@
+import {phraseMembers} from './assets/ninth-hundred.mjs';
 import {coveredBoard} from './assets/eighth-hundred.mjs?rev=rotating800a';
 import {bellPlan} from './assets/juice-bell.mjs';
 import {closedJuiceTrays} from './assets/juice-stand.mjs';
@@ -50,13 +51,17 @@ export function pick(s,id){
  const matches=s.tray.filter(x=>x.type===item.type);let matched=false;
  let kitScored=false;
  const kit=s.config.layout?.ballKit;
- if(kit?.includes(item.type)){
+ let phrase=null;
+ if(s.config.layout?.duet?.includes(item.type)){
+  const group=phraseMembers(s.tray);
+  if(group){phrase=group.map(i=>i.type);s.tray=s.tray.filter(i=>!group.includes(i));for(const type of phrase)s.collected[type]++;s.last=null;matched=true;}
+ }else if(kit?.includes(item.type)){
   const group=kitMembers(kit,s.tray,i=>i.type);
   if(group){s.tray=s.tray.filter(i=>!group.includes(i));for(const t of kit)s.collected[t]++;s.last=null;matched=true;kitScored=true;}
  }else if(matches.length===3){s.tray=s.tray.filter(x=>x.type!==item.type);s.collected[item.type]+=3;s.last=null;matched=true;}
  if(complete(s))s.status='won';
  else if(s.tray.length>=shelfCapacity(s.config.layout?.shelfKeys,s.collected,s.config.capacity)||windStalled(s))s.status='lost';
- return {item,matched,...(kitScored?{kitScored}: {})};
+ return {item,matched,...(phrase?{phrase}:{}),...(kitScored?{kitScored}: {})};
 }
 export function ringJuiceBell(s){
  const groups=bellPlan(s);
@@ -107,16 +112,17 @@ function collectTriple(s,type,preferredId){
   return item?serve(s,item,pairs.get(item.id)):null;
  }
  const kit=s.config.layout?.ballKit;
- if(kit?.includes(type)){
+ if(kit?.includes(type)||s.config.layout?.duet?.includes(type)){
   const preferred=s.items.find(i=>i.id===preferredId);
-  const group=kitMembers(kit,[...(preferred?[preferred]:[]),...s.tray,...s.items],i=>i.type);
+  const pool=[...(preferred?[preferred]:[]),...s.tray,...s.items.filter(i=>i!==preferred)];
+  const group=kit?kitMembers(kit,pool,i=>i.type):phraseMembers(pool);
   if(!group)return null;
   const fromBoard=s.items.filter(i=>group.includes(i));
   s.items=s.items.filter(i=>!group.includes(i));s.tray=s.tray.filter(i=>!group.includes(i));
   if(group.includes(s.last))s.last=null;
-  for(const t of kit)s.collected[t]++;
+  for(const it of group)s.collected[it.type]++;
   if(complete(s))s.status='won';
-  return {type,fromBoard,kitScored:true};
+  return {type,fromBoard,...(kit?{kitScored:true}:{phrase:group.map(i=>i.type)})};
  }
  const fromTray=s.tray.filter(item=>item.type===type);
  const gates=s.config.layout;

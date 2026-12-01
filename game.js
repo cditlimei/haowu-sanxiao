@@ -1,3 +1,4 @@
+import {duetView,drumBeat} from './assets/duet-view.mjs';
 import {coveredBoard} from './assets/eighth-hundred.mjs?rev=rotating800a';
 import {watchGraphics} from './assets/graphics-recovery.mjs';
 import {juiceBellView} from './assets/juice-bell-view.mjs?rev=counter569a';
@@ -5,7 +6,7 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=rotating800a';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=music900a';
 import {marketBasketView} from './assets/market-basket-view.mjs';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fresh569c';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
@@ -21,7 +22,7 @@ import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
 import {createTrayMatchFeedback} from './assets/tray-match-feedback.mjs';
-import {captureRound,restoreRound} from './round-save.mjs?rev=fresh569c';
+import {captureRound,restoreRound} from './round-save.mjs?rev=music900a';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
@@ -36,7 +37,7 @@ import {buildPile,settlePile} from './pile-layout.mjs?rev=rotating800a';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=rotating800a';
+import {createState,pick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=music900a';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -1196,7 +1197,17 @@ function positionLid(){
  servingLid.style.top=(y-box.top)+'px';
  servingLid.hidden=false;
 }
+const musicDesk=duetView($('duet-score'),boardItemIcon);
+function voiceFeedback(type,phrase){
+ if(phrase)musicDesk.play(phrase);
+ if(!sound)return;
+ try{
+  audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+  (phrase??[type]).forEach((note,i)=>drumBeat(audio,note===state.config.layout.duet[0],audio.currentTime+i*.15));
+ }catch{}
+}
 function update(){
+ musicDesk.refresh(state);
  const cover=state.config.layout?.carousel?coveredBoard(state):null;
  coveredHead=cover?.head??null;nextHead=cover?.nextHead??null;
  if(nextHead===null)nextStation.hidden=true;
@@ -1233,7 +1244,7 @@ function update(){
  }
  const seals=state.config.layout?.parcels;
  $('level').textContent=state.config.layout?.parcelMode==='picnic'
-  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':state.config.layout?.breakfast?'第500关 · 街角早餐铺':state.config.layout?.carousel?'第800关 · 旋转餐罩':state.config.layout?.balloons?'第700关 · 气球游园会':state.config.layout?.shelfKeys?'第600关 · 礼物包装台':tape!==undefined?'第400关 · 双面录音带':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
+  ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':state.config.layout?.breakfast?'第500关 · 街角早餐铺':state.config.layout?.duet?'第900关 · 鼓沙合奏':state.config.layout?.carousel?'第800关 · 旋转餐罩':state.config.layout?.balloons?'第700关 · 气球游园会':state.config.layout?.shelfKeys?'第600关 · 礼物包装台':tape!==undefined?'第400关 · 双面录音带':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
  if(state.config.layout?.juiceStand?.counterDesign){
   const levelNumber=document.createElement('small');
   levelNumber.textContent='第 '+state.level+' 关';
@@ -1414,12 +1425,16 @@ function select(id){
   starArmed=false;
   const feedback=Promise.all(result.fromBoard.map((item,i)=>removeToTray(item,i,result.served?$('breakfast').firstElementChild:traySlots[i])));
   layout();pileInstances.rebuild(groups.values());syncChainButtons();
-  beep(true);toast(result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':'连消！收齐三个'+boardItemName(result.type));finishAction(feedback);return;
+  if(result.phrase)voiceFeedback(result.type,result.phrase);else beep(true);toast(result.phrase?'三拍合奏！':result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':'连消！收齐三个'+boardItemName(result.type));finishAction(feedback);return;
  }
  const priorTray=state.tray.slice();
  const slot=priorTray.length;
  const result=pick(state,id);
  if(!result)return;
+ const voices=state.config.layout?.duet;
+ if(!result.matched&&voices?.includes(result.item.type)&&state.tray.filter(i=>i.type===result.item.type).length===3){
+  toast(result.item.type===voices[0]?'鼓手齐了，取一只沙锤加入合奏':'沙锤齐了，取一只拨浪鼓加入合奏');
+ }
  const deliveredBasket=result.matched&&state.config.layout?.market?.baskets.some(b=>b.type===result.item.type&&state.collected[b.type]===3);
  const stand=state.config.layout?.juiceStand;
  const pressedFruit=result.matched&&stand&&stand.trays.some(t=>result.item.type===(recipes[t.recipe]?.type??stand.orangeType));
@@ -1429,7 +1444,7 @@ function select(id){
   $('combo').classList.remove('show');
  }else if(state.status==='lost')observeFirstOrder('lost');
  const arrival=result.served?Promise.all(result.fromBoard.map(i=>removeToTray(i,0,$('breakfast').firstElementChild))):removeToTray(result.item,slot);
- const simpleMatch=result.matched&&!result.served&&!result.kitScored&&!deliveredBasket&&!pressedFruit
+ const simpleMatch=!result.phrase&&result.matched&&!result.served&&!result.kitScored&&!deliveredBasket&&!pressedFruit
    &&result.item.type!==state.config.layout?.tapeTrigger&&!reduceMotion.matches&&!document.hidden;
  let trio=null;
  if(simpleMatch){
@@ -1439,15 +1454,15 @@ function select(id){
  }
  layout();
  pileInstances.rebuild(groups.values());
- beep();
+ if(state.config.layout?.duet?.includes(result.item.type))voiceFeedback(result.item.type,result.phrase);else beep();
  const round=state;
  const feedback=result.matched?arrival.then(()=>{
   if(state!==round)return;
-  beep(true);
+  if(!result.phrase)beep(true);
   combo=performance.now()-lastMatch<5000?combo+1:1;
   lastMatch=performance.now();
   if(deliveredBasket||pressedFruit)return;
-  $('combo').textContent=result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
+  $('combo').textContent=result.phrase?(result.phrase[0]===state.config.layout.duet[0]?'咚 · 咚 · 沙':'沙 · 沙 · 咚'):result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
   $('combo').classList.remove('show');
   void $('combo').offsetWidth;
   $('combo').classList.add('show');
@@ -1616,6 +1631,7 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
+ if(state.config.layout?.duet){toast('先选主奏：两只拨浪鼓配一只沙锤，或反过来');return;}
  if(state.config.layout?.carousel){toast("每消一组，玻璃餐罩顺时针挪一盘");return;}
  if(state.config.layout?.juiceStand){
   if(state.config.layout.juiceStand.counterDesign)juiceBell.refresh(state);
@@ -1715,6 +1731,7 @@ function showResult(){
   $('modal-title').textContent=state.config.layout?.breakfast?'早餐出齐啦！':state.config.layout?.balloons?'游园好物收齐啦！':state.config.layout?.shelfKeys?'礼物包好啦！':state.config.layout?.tapeTrigger!==undefined?'双面录制完成！':state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
   $('modal-text').textContent=state.config.layout?.breakfast?'五百关达成 · 三份早餐已上桌':state.config.layout?.balloons?'七百关达成 · 气球游园会圆满收场':state.config.layout?.shelfKeys?'六百关达成 · 礼物打包完毕':state.config.layout?.tapeTrigger!==undefined?'四百关达成 · A、B 两面收录完成':state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
   $('primary').textContent=next===null?'查看我的关卡':'挑战第 '+next+' 关';
+  if(state.config.layout?.duet){$('modal-title').textContent='两句合奏完成！';$('modal-text').textContent='九百关达成 · 鼓沙合奏';}
   if(state.config.layout?.carousel){$('modal-title').textContent='旋转餐台收齐啦！';$('modal-text').textContent='八百关达成 · 旋转餐罩';}
   if(state.config.layout?.juiceStand&&state.juiceBellGroups){
    const groups=state.juiceBellGroups;
@@ -1735,6 +1752,10 @@ function showResult(){
 if(state.config.layout?.juiceStand?.counterDesign){
  document.querySelector('#modal-title .opening-title').textContent='鲜榨果汁摊';
  $('modal-text').textContent=state.config.layout.juiceStand.trays[0].recipe?'橘子配橙杯，草莓配红杯。凑齐三个，自己压汁。':'凑齐三个橘子榨汁，倒满一杯就端走一盘';
+}
+if(state.config.layout?.duet){
+ document.querySelector('#modal-title .opening-title').textContent='鼓沙合奏';
+ $('modal-text').textContent='两鼓一沙，两沙一鼓。先奏哪一句由你选。';
 }
 if(savedRound)$('modal-text').textContent='第 '+level+' 关 · 接着收集';
 $('pause').onclick=()=>{
@@ -1798,8 +1819,8 @@ $('hint').onclick=()=>{
  const feedback=Promise.all(result.fromBoard.map((item,index)=>removeToTray(item,index,result.served?$('breakfast').firstElementChild:traySlots[index])));
  layout();
  pileInstances.rebuild(groups.values());
- beep(true);
- toast(result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':`已收走一组${boardItemName(result.type)}`);
+ if(result.phrase)voiceFeedback(result.type,result.phrase);else beep(true);
+ toast(result.phrase?'三拍合奏！':result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':`已收走一组${boardItemName(result.type)}`);
  finishAction(feedback);
 };
 $('shuffle').onclick=()=>{if(state.status!=='playing'||state.uses.shuffle===0)return;cancelFlights();state.uses.shuffle--;shuffleCount++;groups=new Map(shuffled([...groups]));layout();update();saveRound();

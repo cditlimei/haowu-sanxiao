@@ -90,9 +90,10 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  // with the extracted volume as the stream falls, including after a drag stops.
  let volume=0,flow=0,lastPaint=0;
  let heldControls=[];
- let order=null,fruit=null,raf=0,opened=0,stroke=0,startY=null,startStroke=0,auto=null,finished=0,sounded=false,caller=null;
+ let order=null,fruit=null,raf=0,opened=0,stroke=0,startY=null,startStroke=0,auto=null,finished=0,caller=null;
  function close(){
   if(!order)return;
+  sound(0);
   for(const [control,wasInert] of heldControls)control.inert=wasInert;heldControls=[];
   cancelAnimationFrame(raf);raf=0;order=null;auto=null;startY=null;finished=0;dialog.hidden=true;
   if(caller?.isConnected&&document.activeElement===handle)caller.focus({preventScroll:true});
@@ -109,7 +110,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   flow=Math.min(1,remaining*11);
   if(remaining<.001)volume=extracted;
   else volume+=remaining*(1-Math.exp(-dt/95));
-  if(stroke>.14&&!sounded){sounded=true;sound();}
+  sound(flow);
   const load=reduced.matches?1:Math.min(1,(now-opened)/560);
   if(stroke>=1&&volume>.998&&!finished){
    finished=now;dialog.dataset.phase='full';status.textContent=order.recipe.juice+'已满';handle.textContent='满杯';handle.setAttribute('aria-disabled','true');
@@ -166,11 +167,11 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   const game=field.closest('#game');
   heldControls=[...game.querySelectorAll('footer,.bell-rail,#bell-guide-toggle,#board-controls')].map(el=>[el,el.inert]);
   for(const [el] of heldControls)el.inert=true;
-  order={recipe,side,strokes};caller=returnTo;fruit=new Image();fruit.src=icon(recipe.type);stroke=strokes[side]??0;startY=null;auto=null;finished=0;sounded=false;
+  order={recipe,side,strokes};caller=returnTo;fruit=new Image();fruit.src=icon(recipe.type);stroke=strokes[side]??0;startY=null;auto=null;finished=0;
   dialog.hidden=false;dialog.dataset.recipe=side;dialog.dataset.phase=stroke?'paused':'loaded';dialog.style.setProperty('--juice-color',recipe.dark);
   title.textContent='鲜榨'+recipe.juice;status.textContent=stroke?'再向下拖，接着榨'+recipe.juice:'向下拖动压杆，或轻点把手';handle.textContent='压下把手';handle.title='可向下拖动压杆，或轻点完成一压';handle.removeAttribute('aria-disabled');
   handle.setAttribute('aria-label','压下把手榨'+recipe.juice);handle.focus({preventScroll:true});
-  volume=Math.max(0,(stroke-.14)/.86);flow=0;sounded=stroke>.14;lastPaint=performance.now();opened=stroke?lastPaint-560:lastPaint;fruit.onload=requestDraw;requestDraw();
+  volume=Math.max(0,(stroke-.14)/.86);flow=0;lastPaint=performance.now();opened=stroke?lastPaint-560:lastPaint;fruit.onload=requestDraw;requestDraw();
  }
  return {open,close,get active(){return Boolean(order);}};
 }

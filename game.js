@@ -1300,16 +1300,41 @@ function toast(text,compact){
  toastTimer=setTimeout(()=>$('toast').style.opacity=0,2600);
 }
 function beep(match=false){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();[0,...(match?[.09,.18]:[])].forEach((delay,i)=>{const o=audio.createOscillator(),gain=audio.createGain();o.type='sine';o.frequency.value=(match?660:440)*[1,1.25,1.5][i];gain.gain.setValueAtTime(.07,audio.currentTime+delay);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+delay+.18);o.connect(gain);gain.connect(audio.destination);o.start(audio.currentTime+delay);o.stop(audio.currentTime+delay+.19);});}catch{}}
-function pressSound(){
- if(!sound)return;
+let juiceVoice=null,juiceNoise=null;
+function pressSound(flow){
+ // The tiny tail below this threshold is also invisible at the spout.
+ if(!sound||flow<=.025){
+  if(juiceVoice){
+   const {source,gain}=juiceVoice,now=audio.currentTime;
+   gain.gain.setTargetAtTime(0,now,.012);
+   source.stop(now+.07);
+   juiceVoice=null;
+  }
+  return;
+ }
  try{
-  audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();
-  const now=audio.currentTime,buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*.95),audio.sampleRate);
-  const noise=buffer.getChannelData(0);for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1;
-  const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),volume=audio.createGain();
-  source.buffer=buffer;filter.type='bandpass';filter.frequency.setValueAtTime(740,now);filter.frequency.exponentialRampToValueAtTime(1900,now+.72);
-  volume.gain.setValueAtTime(.001,now);volume.gain.linearRampToValueAtTime(.17,now+.12);volume.gain.exponentialRampToValueAtTime(.004,now+.93);
-  source.connect(filter).connect(volume).connect(audio.destination);source.start(now);
+  audio??=new (window.AudioContext||window.webkitAudioContext)();
+  const now=audio.currentTime;
+  if(!juiceVoice){
+   audio.resume().catch(()=>{});
+   if(!juiceNoise){
+    juiceNoise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
+    const samples=juiceNoise.getChannelData(0);
+    for(let i=0;i<samples.length;i++){
+     const t=i/samples.length;
+     const ripple=.72+.18*Math.sin(t*2*Math.PI*13)+.10*Math.sin(t*2*Math.PI*21);
+     samples[i]=(Math.random()*2-1)*ripple;
+    }
+   }
+   const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+   source.buffer=juiceNoise;source.loop=true;
+   filter.type='bandpass';filter.Q.value=.68;gain.gain.value=0;
+   source.connect(filter);filter.connect(gain);gain.connect(audio.destination);
+   source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
+   source.start(now);juiceVoice={source,filter,gain};
+  }
+  juiceVoice.filter.frequency.setTargetAtTime(680+flow*870,now,.035);
+  juiceVoice.gain.gain.setTargetAtTime(.19*Math.sqrt(flow),now,.025);
  }catch{}
 }
 function bellTone(step){

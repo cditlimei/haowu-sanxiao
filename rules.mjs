@@ -1,3 +1,4 @@
+import {bellPlan} from './assets/juice-bell.mjs';
 import {closedJuiceTrays} from './assets/juice-stand.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
@@ -14,7 +15,7 @@ export function createState(level=1,variant,config=getLevel(level,variant)){
  const items=config.inventory.flatMap(({type,count})=>
   Array.from({length:count-carried.filter(t=>t===type).length},()=>({id:id++,type})));
  const tray=carried.map(type=>({id:id++,type}));
- return {level,config,items,tray,...(config.layout?.juiceStand?{juicePours:[]}:{}),collected:Array(ITEMS.length).fill(0),goals:config.goals.map(g=>({...g})),status:'ready',remaining:config.seconds,frozen:0,uses:{...config.boosters},last:null};
+ return {level,config,items,tray,...(config.layout?.juiceStand?{juicePours:[],juiceBellUsed:false,juiceBellGroups:0}:{}),collected:Array(ITEMS.length).fill(0),goals:config.goals.map(g=>({...g})),status:'ready',remaining:config.seconds,frozen:0,uses:{...config.boosters},last:null};
 }
 export function settledGoalRemaining(s,type){
  const goal=s.goals.find(goal=>goal.type===type);
@@ -55,6 +56,19 @@ export function pick(s,id){
  if(complete(s))s.status='won';
  else if(s.tray.length>=shelfCapacity(s.config.layout?.shelfKeys,s.collected,s.config.capacity)||windStalled(s))s.status='lost';
  return {item,matched,...(kitScored?{kitScored}: {})};
+}
+export function ringJuiceBell(s){
+ const groups=bellPlan(s);
+ if(!groups.length)return groups;
+ const removed=new Set(groups.flatMap(group=>[...group.fromBoard,...group.fromTray]));
+ s.items=s.items.filter(item=>!removed.has(item));
+ s.tray=s.tray.filter(item=>!removed.has(item));
+ for(const group of groups)s.collected[group.type]+=3;
+ s.last=null;
+ s.juiceBellUsed=true;
+ s.juiceBellGroups=groups.length;
+ if(complete(s))s.status='won';
+ return groups;
 }
 export function undo(s){if(s.status!=='playing'||!s.last||s.uses.undo<=0)return null;const i=s.tray.findIndex(x=>x.id===s.last.id);if(i<0)return null;const [item]=s.tray.splice(i,1);s.items.push(item);s.last=null;s.uses.undo--;return item;}
 export function tick(s,dt){if(s.status!=='playing'||!Number.isFinite(dt)||dt<0)return;const freeze=Math.min(s.frozen,dt);s.frozen-=freeze;s.remaining=Math.max(0,s.remaining-(dt-freeze));if(s.remaining===0)s.status='timeout';}

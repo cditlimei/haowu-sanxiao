@@ -1,6 +1,6 @@
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {createState} from './rules.mjs?rev=juice569a';
+import {createState} from './rules.mjs?rev=juiceBell1';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={
@@ -94,7 +94,7 @@ function remapKitchenRound(saved,config){
 export function captureRound(state,boardOrder){
  return {
   ...(state.config.layout?.parcels?{parcelEdition:1}:{}),
-  ...(state.config.layout?.juiceStand?{juicePours:[...state.juicePours]}:{}),
+  ...(state.config.layout?.juiceStand?{juicePours:[...state.juicePours],juiceBellUsed:state.juiceBellUsed,juiceBellGroups:state.juiceBellGroups}:{}),
   version:1,level:state.level,variant:state.config.variant,seed:state.config.seed,
   goals:state.goals,boardOrder,itemOrder:state.items.map(item=>item.id),tray:state.tray.map(item=>item.id),
   collected:state.collected.flatMap((count,type)=>count?[[type,count]]:[]),
@@ -167,6 +167,14 @@ export function restoreRound(saved,level,variant,makeState=createState){
   const {orangeType,trays}=config.layout.juiceStand,pours=saved.juicePours;
   if(!Array.isArray(pours)||pours.length>Math.floor(state.collected[orangeType]/3)||new Set(pours).size!==pours.length||
     pours.some(side=>!trays.some(t=>t.side===side))||trays.some(t=>!pours.includes(t.side)&&t.ids.some(id=>!onBoard.has(id))))return null;
+  if(saved.juiceBellUsed!==undefined&&typeof saved.juiceBellUsed!=='boolean')return null;
+  // Old juice boards have neither field. The earliest bell checkpoint only
+  // recorded that at least one triple shipped.
+  const bellGroups=saved.juiceBellGroups??(saved.juiceBellUsed?1:0);
+  if(!Number.isInteger(bellGroups)||bellGroups<0||bellGroups>3||Boolean(saved.juiceBellUsed)!==(bellGroups>0)
+     ||saved.collected.reduce((total,entry)=>total+entry[1],0)<bellGroups*3)return null;
+  state.juiceBellUsed=bellGroups>0;
+  state.juiceBellGroups=bellGroups;
   state.juicePours=[...pours];
  }
  if(config.layout?.market?.baskets.some(b=>state.collected[b.type]<3&&b.ids.some(id=>!onBoard.has(id))))return null;

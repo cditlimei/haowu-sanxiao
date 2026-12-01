@@ -1077,3 +1077,38 @@ body.game-shell { gap: 0; }
 #juice-status .juice-progress[hidden]{display:none}
 #juice-status .juice-progress img{width:17px;height:17px;object-fit:contain;border:1px dashed #ae7846;border-radius:50%;background:#fff9e9;filter:grayscale(1);opacity:.58}
 #juice-status .juice-progress .filled{opacity:1;filter:none;border:1px solid #bd7227;background:#ffedb6}
+
+.bell-rail[hidden],.bell-effect[hidden],.bell-claim[hidden]{display:none}
+#game .bell-rail{flex:none;align-self:stretch;display:flex;align-items:center;gap:9px;position:relative;margin:3px 9px 0;padding:3px 7px 3px 3px;min-height:45px;color:#51351e;border:1px solid #b68549;border-radius:14px;background:linear-gradient(103deg,#ddbb82 2%,#fbebcb 25%,#f9e2ba 92%,#e1b980);box-shadow:inset 0 1px 1px #fff6d8,0 2px 3px #79533133}
+#game .service-bell{position:relative;flex:none;display:flex;align-items:center;justify-content:flex-start;gap:6px;height:43px;padding:2px 7px;color:#fff2ca;background:linear-gradient(150deg,#446854,#31533f 65%,#274735);border:1px solid #e7c68c;border-radius:12px;box-shadow:inset 0 1px 1px #99a882,0 2px 2px #805d35;isolation:isolate;touch-action:manipulation}
+#game .service-bell:disabled{opacity:1;filter:none;cursor:default}
+#game .service-bell:not(:disabled){background:linear-gradient(155deg,#397755,#1c583e);border-color:#fff5b5;box-shadow:inset 0 1px 1px #b8c890,0 1px 0 1px #927039,0 2px 4px #80623566;cursor:pointer}
+#game .service-bell:not(:disabled):active{transform:translateY(1px);box-shadow:inset 0 2px 2px #244435}
+#game .service-bell:focus-visible,#game #bell-guide-toggle:focus-visible{outline:2px solid #215b46;outline-offset:2px}
+#game .bell-label{display:grid;text-align:left;gap:1px}.bell-label b,.bell-words b{font:800 clamp(13px,3.3vw,16px)/1.14 system-ui,sans-serif}.bell-label small,.bell-words small{font:600 10px/1.2 system-ui,sans-serif}.bell-label small{color:#ead69d}
+.bell-model{display:block;position:relative;width:38px;height:36px;flex:none;filter:drop-shadow(0 2px 1px #16241988)}
+.bell-model i{display:block;position:absolute}
+.bell-foot{inset:auto 0 2px;height:8px;border:1px solid #5d3824;border-radius:48%;background:linear-gradient(#754729,#311e16 55%,#906138 75%,#41251a)}
+.bell-dome{left:3px;right:3px;bottom:7px;height:20px;border:1px solid #97631a;border-bottom:2px solid #8a5418;border-radius:60% 60% 19% 19% / 100% 100% 19% 19%;background:radial-gradient(ellipse at 32% 31%,#fff8ca 0 9%,#f7de84 16%,transparent 30%),linear-gradient(108deg,#b8892a,#f9d875 29%,#eab64d 51%,#f2cf74 64%,#b27b27 86%,#f1c15c);box-shadow:inset 0 -2px #f8dc81,0 1px #593a1d}
+.bell-pin{left:15px;bottom:26px;width:9px;height:6px;border-radius:49%;background:linear-gradient(#fff2b4,#be822c 72%,#845221);box-shadow:0 2px 0 -1px #785220}
+.bell-order{display:flex;flex:1;min-width:0;align-items:center;justify-content:space-between;gap:3px}
+.bell-words{display:grid;gap:3px;min-width:0;color:#664627}.bell-words small{color:#715539}
+.bell-tickets{display:flex;gap:2px;flex:none;align-items:center}.bell-ticket{display:grid;place-items:center;position:relative;width:clamp(18px,5.6vw,26px);height:25px;border-radius:5px;border:1px dashed #a48055;background:#fae8c4a3}
+.bell-ticket::before{content:'';width:4px;height:4px;border-radius:50%;background:#be9d6f}
+.bell-ticket.filled{border:1px solid #ac793e;background:#fff5d9;box-shadow:inset 0 2px 0 #fffcef,0 1px 2px #91673355}
+.bell-ticket.filled::before,.bell-ticket img:not([src]){display:none}
+.bell-ticket img{display:block;width:100%;height:100%;object-fit:contain}
+#game .bell-rail[data-groups="3"] .bell-words b{color:#a14428}
+#game .bell-rail[data-used="true"] .bell-tickets{display:none}
+#game .bell-rail[data-used="true"] .bell-model{filter:saturate(.55)}
+.bell-effect{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+.bell-effect .bell-flying-item{position:absolute;left:0;top:0;width:clamp(39px,11vw,58px);height:clamp(39px,11vw,58px);object-fit:contain;filter:drop-shadow(0 4px 3px #4b33235a);will-change:transform,opacity}
+.bell-claim{display:grid;gap:1px;position:absolute;z-index:1;transform:translateX(-50%);padding:5px 18px 6px;white-space:nowrap;text-align:center;background:linear-gradient(120deg,#276348,#1d4835);color:#fff4cc;border:2px solid #eed68e;border-radius:8px 12px;box-shadow:0 3px 7px #49351c52}
+.bell-claim b{font:800 clamp(21px,5.8vw,31px)/1.1 system-ui,sans-serif}.bell-claim small{font:650 12px/1.2 system-ui,sans-serif}
+.bell-claim[data-round="2"]{background:linear-gradient(120deg,#9f5429,#914123)}.bell-claim[data-round="3"]{background:linear-gradient(120deg,#c2632c,#a14027)}
+#game #bell-guide-toggle{padding:4px 8px;min-height:26px;border:1px solid #a7a279;border-radius:10px;font:700 11px/1.12 system-ui;color:#435d41;background:#fff8dd;box-shadow:none;white-space:nowrap;touch-action:manipulation}
+#game #juice-status{gap:5px;padding:1px 4px 1px 8px;max-width:calc(100% - 14px)}
+#game #juice-status[data-guided="true"]{padding-inline-start:7px}
+#game #juice-status[data-guided="true"] .juice-progress{display:none}
+#game #board-tools .chain-star{position:static;transform:none;width:100%;margin-top:3px}
+@media(max-width:345px){#game .bell-rail{gap:5px;margin-inline:6px;padding-right:4px}.bell-model{width:34px}.bell-words small{font-size:10px}.bell-label b{font-size:13px}.bell-tickets{gap:1px}}

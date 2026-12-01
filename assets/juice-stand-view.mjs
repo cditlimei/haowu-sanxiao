@@ -3,7 +3,7 @@ import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
 import {juiceGuide} from './juice-stand-guide.mjs?rev=fresh569c';
 import * as THREE from 'three';
 import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=fresh569c';
-import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=pressImpact';
+import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=juicePalette';
 
 function makeModels(counterDesign,trays){
  const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});
@@ -66,7 +66,20 @@ function makeModels(counterDesign,trays){
   const cup=glassware(false,recipe?coating:coral);cup.name='cup';cup.position.set(-.11,.04,.13);cup.scale.setScalar(counterDesign?1.30:1.18);cup.rotation.x=.30;g.add(cup);
   if(recipe){
    const liquid=cup.getObjectByName('liquid');
-   liquid.children[0].material=paint(recipe.color,.2,{emissive:recipe.color,emissiveIntensity:.16});
+   // Tint the drink through its depth. The full serving keeps the same
+   // fruit colour as the stream, including under the board's bright lights.
+   const body=liquid.children[0],geometry=body.geometry.clone();
+   const positions=geometry.getAttribute('position'),colors=[];
+   const bottom=new THREE.Color(recipe.dark),middle=new THREE.Color(recipe.color),surface=new THREE.Color(recipe.light);
+   const tint=new THREE.Color();
+   for(let i=0;i<positions.count;i++){
+    const depth=THREE.MathUtils.clamp(positions.getY(i)/.74+.5,0,1);
+    tint.copy(bottom).lerp(middle,depth);
+    if(depth>.86)tint.lerp(surface,(depth-.86)*2);
+    colors.push(tint.r,tint.g,tint.b);
+   }
+   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+   body.geometry=geometry;body.material=paint(0xffffff,.31,{vertexColors:true});
    liquid.children[1].material=paint(recipe.light);
    lip(cup,.427,.043,coating,.93);
   }

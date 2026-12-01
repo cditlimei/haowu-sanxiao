@@ -205,6 +205,13 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide,
  }
  fill(()=>{c.moveTo(87,149);c.quadraticCurveTo(135,166,199,149);c.lineTo(217,145);c.lineTo(218,152);c.lineTo(197,159);c.quadraticCurveTo(188,194,146,194);c.quadraticCurveTo(106,191,87,149);},bowl);
  line([[90,149],[116,155],[150,158],[182,155],[216,148]],3,'#fff5cf');
+ // Wet the channel in the fruit's own colour up to the spout.
+ if(crush>0){
+  c.save();c.globalAlpha=Math.min(1,crush*6);
+  line([[142,156],[168,156],[193,152],[213,149]],2.8,color);
+  line([[160,155.5],[178,154.6],[193,151.8]],.85,light);
+  c.restore();
+ }
  rect(135,pressY-19,11,31,4,grad(135,0,148,0,[[0,'#6c8c7c'],[.38,'#fff7d9'],[1,'#6e8e80']]));
  ellipse(141,pressY+9,37,8,'#446451');fill(()=>{c.moveTo(104,pressY+8);c.bezierCurveTo(105,pressY-15,177,pressY-15,178,pressY+8);c.quadraticCurveTo(142,pressY+20,104,pressY+8);},grad(0,pressY-12,0,pressY+11,[[0,'#e5f0ce'],[.32,'#b9d2ad'],[1,'#739783']]));
  // Lever pivots at the fixed axle and drives the piston as the player's finger descends.
@@ -257,6 +264,8 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   if(!order)return;
   sound(0);
   for(const [control,wasInert] of heldControls)control.inert=wasInert;heldControls=[];
+  const captured=pointer;pointer=null;
+  if(captured!==null)for(const target of [canvas,handle])if(target.hasPointerCapture(captured))target.releasePointerCapture(captured);
   cancelAnimationFrame(raf);raf=0;order=null;auto=null;startY=null;finished=0;dialog.hidden=true;
   if(caller?.isConnected&&document.activeElement===handle)caller.focus({preventScroll:true});
   caller=null;

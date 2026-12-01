@@ -159,6 +159,7 @@ const handbookTrial=requested.get('play')==='handbook'||handbookReferral;
 const gameStorage=marketStudy||marketPreview||juicePreview||handbookTrial?'sessionStorage':'localStorage';
 const studyPrefix=marketStudy?(studyDeal==='v1'?'market-study-':'market-study-v2-')+marketTrial+'-':
  marketPreview?'market-preview-'+requestedDeal+'-'+requestedPair+'-':juicePreview?(juiceStandEntry==='juice-counter'?(requested.get('rev')==='fresh569c'?'juice-press-preview-':'juice-counter-preview-'):juiceStandEntry==='juice-bell'?'juice-bell-preview-':'juice-stand-preview-'):handbookTrial?'handbook-trial-':'';
+const canReturnToCampaign=handbookTrial||Boolean(marketPreview)||juicePreview;
 const levelsByNumber=new Map(LEVELS.map((config,index)=>[config.id,{config,index}]));
 const progressKey=studyPrefix+'goodthings-progress-v2';
 const clearedPrefix=progressKey+'/cleared/';
@@ -2025,7 +2026,7 @@ function showResult(firstClear=false){
   if(finishJourney){
    $('modal-title').textContent=completeCollection?'全关收齐！':'收官啦！';
    $('modal-text').textContent='已过 '+progress.completed.length+' / '+LEVELS.length+' 关';
-   $('modal-levels').hidden=!handbookTrial;
+   $('modal-levels').hidden=!canReturnToCampaign;
   }
   const figures=state.goals.slice(0,4).map(({type},i)=>{
    const img=new Image();img.alt='';img.src=boardItemIcon(type);
@@ -2230,7 +2231,7 @@ function renderLevelList(){
   activityIndex??=[...activityKeywords].map(([id,keywords])=>({id,terms:activityTitle(id,campaignConfig(id))+' '+keywords}));
   visible=activityIndex.filter(row=>row.terms.includes(search));
  }
- const offerTrials=Boolean(search&&gameStorage==='localStorage'&&(savedRound||state.status==='paused'));
+ const offerTrials=Boolean(gameStorage==='localStorage'&&(savedRound||state.status==='paused'));
  const completed=new Set(progress.completed);
  const buttons=visible.map(({id})=>{
   const config=id===level&&(state.status==='paused'||savedRound)?state.config:campaignConfig(id);
@@ -2275,10 +2276,12 @@ function renderLevelList(){
   };
   if(!offerTrial)return button;
   const row=document.createElement('div'),trial=document.createElement('a');
-  row.className='trial-choice';
+  row.className=search?'trial-choice':'trial-choice browse-choice';
   const url=new URL('./',location.href);
   url.searchParams.set('level',id);url.searchParams.set('play','handbook');
-  trial.href=url.href;trial.textContent='试玩第 '+id+' 关 · 保留主线';
+  trial.href=url.href;
+  const trialName='试玩第 '+id+' 关 · 保留主线';
+  trial.textContent=search?trialName:'试玩';trial.setAttribute('aria-label',trialName);
   row.append(button,trial);
   return row;
  });
@@ -2302,7 +2305,7 @@ $('level-search').onkeydown=event=>{
  (list.querySelector('a')??list.querySelector('button')).click();
 };
 $('levels').onclick=openLevels;
-if(handbookTrial){
+if(canReturnToCampaign){
  $('modal-levels').textContent='回到我的主线';
  $('modal-levels').onclick=()=>location.assign(new URL('./',location.href));
 }else $('modal-levels').onclick=openLevels;

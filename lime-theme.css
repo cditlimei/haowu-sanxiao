@@ -1233,3 +1233,7 @@ body.game-shell { gap: 0; }
 
 #level-list .trial-choice{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0}
 #level-list .trial-choice a{display:grid;place-items:center;min-height:44px;border:1px solid #c9c4a1;border-radius:10px;background:#fff8e7;color:#42583d;text-decoration:none;font-weight:700}
+
+#level-list .browse-choice{grid-template-columns:minmax(0,1fr) 48px}
+#game #level-list .browse-choice button{min-width:0}
+#game #level-list .browse-choice b{min-width:43px}

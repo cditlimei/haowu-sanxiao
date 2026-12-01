@@ -1551,8 +1551,28 @@ function nearbyTouchTarget(event,rect,groups){
  }
  return nearest;
 }
-canvas.addEventListener('pointerup',e=>{if(!press||press.id!==e.pointerId)return;const click=!press.dragged;press=null;if(!click||state.status!=='playing')return;const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const candidates=pickableGroups();const group=hitBoardGroup(ray,candidates)??nearbyTouchTarget(e,r,candidates);if(group)select(group.userData.id);else if(coveredHead!==null&&hitBoardGroup(ray,[groups.get(coveredHead)]))servingLid.click();});
-canvas.addEventListener('pointercancel',()=>{press=null;});
+canvas.addEventListener('pointerup',e=>{
+ if(!press||press.id!==e.pointerId)return;
+ const start=press;
+ press=null;
+ if(start.dragged||Math.hypot(e.clientX-start.x,e.clientY-start.y)>7||state.status!=='playing')return;
+ const rect=canvas.getBoundingClientRect(),candidates=pickableGroups();
+ function aim(x,y){
+  pointer.set((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2);
+  ray.setFromCamera(pointer,camera);
+ }
+ // A small lift-off drift must not discard a touch that landed on a visible edge.
+ if(e.pointerType==='touch'&&(start.x!==e.clientX||start.y!==e.clientY)){
+  aim(start.x,start.y);
+  const first=hitBoardGroup(ray,candidates);
+  if(first){select(first.userData.id);return;}
+ }
+ aim(e.clientX,e.clientY);
+ const group=hitBoardGroup(ray,candidates)??nearbyTouchTarget(e,rect,candidates);
+ if(group)select(group.userData.id);
+ else if(coveredHead!==null&&hitBoardGroup(ray,[groups.get(coveredHead)]))servingLid.click();
+});
+canvas.addEventListener('pointercancel',e=>{if(press?.id===e.pointerId)press=null;});
 function setBoardTools(open){
  const panel=$('board-tools');
  if(panel.hidden===!open)return;

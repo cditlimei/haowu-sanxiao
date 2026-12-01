@@ -1,3 +1,4 @@
+import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';
 import {tenthHundredDeal} from '../tenth-hundred.mjs';
 import {ninthHundredDeal,duet,phraseRecipe,musicDeal} from '../ninth-hundred.mjs';
@@ -490,7 +491,7 @@ export function hasTwoGoalOpening(config){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
- const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config)??seventhHundredDeal(config)??eighthHundredDeal(config)??ninthHundredDeal(config)??tenthHundredDeal(config)??eleventhHundredDeal(config));
+ const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config)??seventhHundredDeal(config)??eighthHundredDeal(config)??ninthHundredDeal(config)??tenthHundredDeal(config)??eleventhHundredDeal(config)??twelfthHundredDeal(config));
  if(edition){
   if(config.id===100)plan={...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]};
   else if(config.id===200)plan={...plan,stageRelay:true,pace:edition.pace,piles:marketStage.piles.map(p=>[...p]),route:[...marketStage.route]};

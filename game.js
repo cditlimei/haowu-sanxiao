@@ -1426,6 +1426,7 @@ function finishAction(feedback){
   return;
  }
  const ownsSave=clearRound();
+ const firstClear=state.status==='won'&&!progress.completed.includes(level);
  if(state.status==='won'){
   stallReceipt=marketStallReceipt(state,boardItemIcon,gameStorage,studyPrefix);
   markCompleted(level);
@@ -1441,7 +1442,7 @@ function finishAction(feedback){
  feedback.then(()=>{
   if(state!==round||pendingResult!==round)return;
   pendingResult=null;
-  showResult();
+  showResult(firstClear);
  });
 }
 
@@ -1641,7 +1642,7 @@ function updateConfiguration(){
  setBoardTools(false);
 }
 
-function modal(title,text,primary,fn,secondary=false){$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
+function modal(title,text,primary,fn,secondary=false){$('modal-levels').hidden=false;$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
 function finishOpening(){
  // Asset preparation and falling objects may finish behind the level menu.
  if(levelMenuReturn){
@@ -1669,8 +1670,16 @@ function enterBowling(){
     if(status==='won'){
      terminal=true;
      const owns=clearRound();
+     const firstClear=!progress.completed.includes(1000);
      markCompleted(1000);
      if(owns){progress.current=1001;progress.variant=undefined;saveProgress();updateLevelAddress(1001);}
+     if(firstClear&&progress.completed.length===LEVELS.length){
+      queueMicrotask(()=>{
+       if(frame!==bowlingFrame)return;
+       frame.remove();bowlingFrame=null;delete window.connectBowling;$('game').inert=false;
+       state.status='won';stallReceipt=null;showResult(true);
+      });
+     }
     }else if(status==='playing'){
      try{
       const storage=window[gameStorage];
@@ -1888,14 +1897,16 @@ function showRetryDetails(){
  text.replaceChildren(heading,list);
  text.classList.add('retry-details');
 }
-function showResult(){
+function showResult(firstClear=false){
  const win=state.status==='won',next=nextLevelId(level);
+ const completeCollection=win&&progress.completed.length===LEVELS.length;
+ const finishJourney=win&&(next===null||(firstClear&&completeCollection));
  $('modal-icon').textContent=win?'✓':'↻';
  modal(
   win?'收齐啦，漂亮！':state.status==='timeout'?'时间到了':state.config.layout?.balloons&&state.tray.length<state.config.capacity?'气球都系住了':'收纳槽满了',
   win?`第 ${level} 关目标全部收齐。`:state.status==='timeout'?'第 '+level+' 关 · 先找目标物件':state.config.layout?.balloons&&state.tray.length<state.config.capacity?'下次留一对普通物件，再取堆顶气球':'第 '+level+' 关 · 先凑齐槽里的对子',
-  win?nextRoundLabel(next):'再试一次',
-  ()=>next===null&&win?openLevels():start(win?next:level,win?undefined:state.config.variant),
+  win?nextRoundLabel(finishJourney?null:next):'再试一次',
+  ()=>finishJourney?openLevels():start(win?next:level,win?undefined:state.config.variant),
  );
  if(win){
   $('modal').classList.add('victory');
@@ -1909,6 +1920,11 @@ function showResult(){
    const groups=state.juiceBellGroups;
    $('modal-title').textContent=groups===3?'出餐铃三连！':groups===2?'双单齐出！':'出餐完成！';
    $('modal-text').textContent='鲜榨果汁摊 · 一次打包 '+(groups*3)+' 件';
+  }
+  if(finishJourney){
+   $('modal-title').textContent=completeCollection?'全关收齐！':'收官啦！';
+   $('modal-text').textContent='已过 '+progress.completed.length+' / '+LEVELS.length+' 关';
+   $('modal-levels').hidden=!handbookTrial;
   }
   const figures=state.goals.slice(0,4).map(({type},i)=>{
    const img=new Image();img.alt='';img.src=boardItemIcon(type);
@@ -2109,7 +2125,7 @@ function renderLevelList(){
   heading.textContent=id===1000&&config.variant===6?'千关保龄球':detailed||referenceOnly?goalSummary:title;
   const total=goals.reduce((sum,goal)=>sum+goal.count,0);
   targets.textContent=detailed||referenceOnly?`${time} · ${total} 件目标`:goalSummary;
-  marker.textContent=current?'当前':completed.has(id)?'已过关':'›';
+  marker.textContent=completed.has(id)?'已过关':current?'当前':'›';
   if(marker.textContent==='›')marker.setAttribute('aria-hidden','true');
   content.append(heading,targets);
   button.append(number,content,marker);

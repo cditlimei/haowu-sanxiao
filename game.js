@@ -9,7 +9,7 @@ import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=cadence207';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {pressPreview} from './assets/fruit-press.mjs?rev=lever569';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=lever569';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=serve569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {parcelView} from './assets/parcel-view.mjs?rev=sealPeek1';
 import {counterRows} from './assets/breakfast-counter.mjs';

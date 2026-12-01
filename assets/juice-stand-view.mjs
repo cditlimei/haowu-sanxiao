@@ -243,7 +243,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  }
  function setHint(kind,text){
   if(hint.textContent!==text)hint.textContent=text;
-  status.dataset.guide=kind;status.dataset.ready=String(kind==='pour');
+  if(status.dataset.guide!==kind){status.dataset.guide=kind;status.dataset.ready=String(kind==='pour');}
  }
  function shortName(tray){return tray.revealType===45?'咖啡':name(tray.revealType);}
  function refresh(state,groups){
@@ -264,8 +264,12 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
    if(pours.includes(tray.side)){
     if(view&&!view.start){
      view.liquid.visible=true;view.start=performance.now();view.origin.copy(view.model.position);view.button.remove();
-     view.pouring=models.jug.clone();view.stream=models.stream.clone();view.stream.visible=false;scene.add(view.pouring,view.stream);
-     setHint('pouring','正在往'+(tray.side==='left'?'左':'右')+'杯倒果汁');progress.hidden=true;
+     if(tray.recipe){
+      view.liquid.scale.y=.985;
+     }else{
+      view.pouring=models.jug.clone();view.stream=models.stream.clone();view.stream.visible=false;scene.add(view.pouring,view.stream);
+     }
+     progress.hidden=true;
     }
     continue;
    }
@@ -299,8 +303,13 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  }
  // Keep cup and saucer full-size on the way to the edge. The collectible
  // stays where it was before the pour, so the player can follow the reveal.
- function carryTray(v,side,t){
-  const slide=THREE.MathUtils.smoothstep(t,.56,1);
+ function slideTray(v,side,slide){
+  v.model.position.copy(v.origin);
+  const edge=side==='左'?camera.left-2*v.model.scale.x:camera.right+2*v.model.scale.x;
+  v.model.position.x=THREE.MathUtils.lerp(v.origin.x,edge,slide);
+  v.model.position.y+=slide*.64;v.model.position.z+=slide*.28;
+ }
+ function pourFromJug(v,side,t){
   const reach=THREE.MathUtils.smoothstep(t,0,.23)*(1-THREE.MathUtils.smoothstep(t,.49,.74));
   const fill=THREE.MathUtils.smoothstep(t,.25,.49);
   v.pouring.position.copy(v.origin);v.pouring.position.x+=.98;v.pouring.position.y+=1.56;v.pouring.position.z+=1.35;
@@ -315,10 +324,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
    v.stream.scale.y=delta.length();v.stream.quaternion.setFromUnitVectors(up,delta.normalize());
   }
   v.liquid.scale.y=.045+fill*.94;
-  v.model.position.copy(v.origin);
-  const edge=side==='左'?camera.left-2*v.model.scale.x:camera.right+2*v.model.scale.x;
-  v.model.position.x=THREE.MathUtils.lerp(v.origin.x,edge,slide);
-  v.model.position.y+=slide*.64;v.model.position.z+=slide*.28;
+  slideTray(v,side,THREE.MathUtils.smoothstep(t,.56,1));
   if(t<.50)setHint('pouring','正在倒满'+side+'杯');
   else setHint('carrying',side+'杯已满，端走整盘');
   progress.hidden=true;
@@ -344,8 +350,11 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
    if(v.start){
     const recipe=recipes[tray.recipe];
     const t=THREE.MathUtils.clamp((now-v.start)/(reduced.matches?1:recipe?920:1540),0,1);
-    carryTray(v,tray.side==='left'?'左':'右',recipe ? .56+.44*t:t);
-    if(recipe){v.pouring.visible=false;setHint('carrying',recipe.juice+'已出杯，移开'+(tray.side==='left'?'左盘':'右盘'));}
+    const side=tray.side==='left'?'左':'右';
+    if(recipe){
+     slideTray(v,side,THREE.MathUtils.smoothstep(t,.28,1));
+     setHint('carrying',recipe.juice+'已出杯，'+side+'盘下是'+shortName(tray));
+    }else pourFromJug(v,side,t);
     if(t>=1){discard(v);views.delete(tray.side);updateStatus(state,stand);}
     invalidate();continue;
    }

@@ -114,12 +114,22 @@ function showCollectionSteps(info,r,name){
  position.oninput=()=>draw(Number(position.value));
  draw(1);
 }
-const alternateBuckets={"0":"0-8f3ccee47707f7da.json","1":"1-7660b6a71a9cc0d2.json","2":"2-75559206fd619fb3.json","3":"3-eaf18a79a0003396.json","4":"4-fb9d115e648f50e9.json","7":"7-ed1886de204c6caa.json","14":"14-aa8f922cef211108.json"};
+const alternateBuckets={"0":"0-8f3ccee47707f7da.json","1":"1-7660b6a71a9cc0d2.json","2":"2-75559206fd619fb3.json","3":"3-eaf18a79a0003396.json","4":"4-fb9d115e648f50e9.json","5":"5-4723752f935fbbb1.json","6":"6-3710269e57b60cac.json","7":"7-6a86575fac2e2661.json","14":"14-aa8f922cef211108.json"};
 const alternateIndices=new Map();
+function retryOpeningImage(img,caption,url){
+ img.onerror=()=>{
+  const retry=button('重新加载截图',()=>{
+   caption.textContent='正在读取开局截图…';
+   const fresh=new URL(url,location.href);fresh.searchParams.set('retry',Date.now());
+   img.src=fresh.href;
+  });
+  caption.replaceChildren(node('span','截图没加载出来。 '),retry);
+ };
+}
 async function showAlternateOpening(figure,id,record,shortcut){
  const index=alternateBuckets[Math.floor((id-1)/200)];
  const caption=node('figcaption',index?'正在读取开局截图…':'此备选配置尚无实跑截图。');
- figure.append(caption);
+ figure.replaceChildren(caption);
  if(!index)return;
  const base='shots/alternates/';
  try{
@@ -135,9 +145,13 @@ async function showAlternateOpening(figure,id,record,shortcut){
   img.width=390;img.height=844;img.alt='第 '+id+' 关备选 '+record.v+' 开局实跑';
   link.href=base+file;link.append(img);figure.prepend(link);shortcut.hidden=false;
   img.onload=()=>{caption.textContent='备选 '+record.v+' 开局实跑 · '+img.naturalWidth+' × '+img.naturalHeight};
-  img.onerror=()=>{caption.textContent='截图加载失败，点图重试。'};
+  retryOpeningImage(img,caption,link.href);
   img.src=link.href;
- }catch{caption.textContent='开局截图目录加载失败，请刷新重试。'}
+ }catch{
+  if(!figure.isConnected)return;
+  shortcut.hidden=false;
+  caption.replaceChildren(node('span','截图目录没加载出来。 '),button('重新加载截图',()=>showAlternateOpening(figure,id,record,shortcut)));
+ }
 }
 function render(id,record,group){
  fillParcelRange(1+Math.floor((id-1)/span)*span);
@@ -237,12 +251,12 @@ function render(id,record,group){
   inventory('默认开局收纳槽（'+r.initialTray.length+' 件）',[...held],'');
  }else inventory('盘面物件',r.inv,'');
  const fig=node('figure');layout.append(fig);
- const opening=button('看开局图',()=>{const link=fig.querySelector('a');if(link){link.focus({preventScroll:true});fig.scrollIntoView({block:'start'});}});
+ const opening=button('看开局图',()=>{const link=fig.querySelector('button')??fig.querySelector('a');if(link){link.focus({preventScroll:true});fig.scrollIntoView({block:'start'});}});
  opening.hidden=!r.main&&!(id===2924&&r.v===1);
  nav.insertBefore(opening,prev);
  if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url=r.juice?'shots/play/569-press-75b8478e58d7.png':bowling?'shots/play/1000-bowling-cb1a72e529df.png':'shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+(r.juice?'fresh569c':version);
  const a=node('a');a.href=url;a.setAttribute('aria-label','查看第 '+id+' 关开局原图');const img=node('img');img.width=390;img.height=844;img.alt='第 '+id+' 关手机开局实跑图';a.append(img);const cap=node('figcaption','开局实跑');
- img.onload=()=>{img.width=img.naturalWidth;img.height=img.naturalHeight;cap.textContent='开局实跑 · '+img.naturalWidth+' × '+img.naturalHeight;};img.onerror=()=>{cap.textContent='截图加载失败，点此打开原图。'};fig.append(a,cap);img.src=url;
+ img.onload=()=>{img.width=img.naturalWidth;img.height=img.naturalHeight;cap.textContent='开局实跑 · '+img.naturalWidth+' × '+img.naturalHeight;};retryOpeningImage(img,cap,url);fig.append(a,cap);img.src=url;
  if(r.market==='choice'){
   const options=node('p','新版第 5 关 · 选择收纳槽里的起手对子');
   for(const [pair,label] of [['cup','茶杯'],['orange','橘子']]){

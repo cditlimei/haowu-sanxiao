@@ -29,8 +29,27 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
   c.fillStyle=grad(0,level,0,base+6,[[0,light],[.26,color],[1,dark]]);c.fillRect(232,level,78,base+12-level);
   const wave=reduced?0:Math.sin(time*.016)*1.6*flow;
   ellipse(271,level+wave,34,4.2,light);
-  for(let j=0;j<9;j++){const xx=247+(j*37)%49,yy=level+6+((j*13+(reduced?0:time*.013))%57);
-   if(yy<base-3)ellipse(xx,yy,1.3,1.8,'#fff4b38c');}
+  // Pulp settles at rest. Motion follows the incoming stream.
+  const drift=reduced?0:Math.sin(time*.006)*flow;
+  c.save();c.beginPath();c.rect(236,level+1,70,base-level+5);c.clip();
+  if(recipe.type===6){
+   // Blended strawberries leave a pale pink foam collar.
+   for(let j=0;j<15;j++){
+    const x=237+j*4.8,y=level+2+Math.sin(j*2.1)*1.6+wave;
+    ellipse(x,y,2.5+(j%3),1.7+(j%2),j%3?'#ffb3c0':'#ffe1e6');
+   }
+   for(let j=0;j<13;j++){
+    const x=244+(j*31)%55,y=base-((j*17)%62);
+    if(y>level+6)ellipse(x+drift,y,1.4,.9,'#a923448c');
+   }
+  }else{
+   // Translucent citrus vesicles catch the light below the meniscus.
+   for(let j=0;j<22;j++){
+    const x=241+(j*29)%60,y=base-((j*17)%62);
+    if(y>level+4)line([[x+drift,y],[x+drift+1.6,y-2.6]],1.5,j%3?'#ffe497c4':'#f578157a');
+   }
+  }
+  c.restore();
  }
  line([[244,top+7],[250,base-9]],2.2,'#ffffff9c');line([[298,top+8],[294,base-8]],1.4,'#fffefaab');c.restore();
  line([[235,top],[242,base],[251,base+3],[292,base+3],[300,base],[307,top]],1.5,'#749d8b');

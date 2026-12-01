@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>好物三消</title><link rel="icon" href="assets/real-surfaces/tool-hint.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lime-theme.css?rev=cover569"><link rel="stylesheet" href="assets/juice-counter.css?rev=cover569"><script type="importmap">{"imports":{"./data/levels.mjs":"./data/levels.mjs?rev=opening25","three":"./node_modules/three/build/three.module.js"}}</script>
-<link rel="modulepreload" href="./game.js?rev=edgeTap1">
+<link rel="modulepreload" href="./game.js?rev=pulp569">
 <link rel="modulepreload" href="./node_modules/three/build/three.core.js">
 <link rel="modulepreload" href="./solid-items.mjs">
 <link rel="modulepreload" href="./data/detailed-levels.mjs">
@@ -108,7 +108,7 @@ async function prepareStyles(){
  panel.hidden=true;game.style.visibility='';game.inert=false;
 }
 await prepareStyles();
-import('./game.js?rev=edgeTap1').catch(error=>{
+import('./game.js?rev=pulp569').catch(error=>{
  console.error('Game startup failed',error);
  document.getElementById('modal').hidden=false;
  document.getElementById('modal-title').textContent='游戏未能启动';

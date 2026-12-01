@@ -1,4 +1,4 @@
-import {recoveryDeals} from './recovery-deals.mjs?rev=rest16437';
+import {recoveryDeals} from './recovery-deals.mjs?rev=freeChoice4';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';
@@ -572,6 +572,16 @@ const restShuffleOffsets={
  17210:13, 17250:10, 17330:1, 17343:2, 17370:3, 17420:5, 17490:1, 17497:6, 17500:3, 17503:4, 17527:4, 17540:6,
  17580:1, 17698:2, 17765:1, 17775:8, 17865:1,
 };
+const previousRecoveryDeals={
+ 1445:[4,2],
+ 4445:[4,28],
+ 5948:[3,0],
+ 8562:[3,0],
+ 16437:[5,64],
+};
+export function previousRecoveryDeal(config){
+ return config.variant===6?previousRecoveryDeals[config.id]:undefined;
+}
 function shortRestPlan(plan,config,deal=recoveryDeals[config.id]){
  const remaining=new Map(plan.goals.map(g=>[g.type,g.count]));
  // The short breakfast tutorial keeps one extra triple after the preceding 14-pick challenge.

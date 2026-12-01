@@ -506,8 +506,7 @@ function advanceContacts(dt){
  lastDrop=drop;
  drop=null;
  if(state.status==='loading'){
-  state.status='playing';
-  saveRound();
+  finishOpening();
   if(state.level===1){
    if(pileKey!=='starter:'+halfH)layout();
    clearTimeout(toastTimer);
@@ -1570,6 +1569,14 @@ function updateConfiguration(){
 }
 
 function modal(title,text,primary,fn,secondary=false){$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('pause-configuration').hidden=!(secondary&&state.config.introSequence);$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
+function finishOpening(){
+ // Asset preparation and falling objects may finish behind the level menu.
+ if(levelMenuReturn){
+  state.status='paused';
+  levelMenuReturn.fromRound=true;
+ }else state.status='playing';
+ saveRound();
+}
 let loadingEpoch=0;
 async function start(l=1,variant){
  const epoch=++loadingEpoch;
@@ -1605,6 +1612,7 @@ async function start(l=1,variant){
  try{await prepareRoundAssets();}catch(error){
   if(epoch!==loadingEpoch)return;
   console.error('Round assets unavailable',error);
+  closeLevels(false);
   state.status='ready';
   modal('关卡未能加载','请检查网络后再试。','重新加载',()=>location.reload());
   return;
@@ -1615,8 +1623,7 @@ async function start(l=1,variant){
  lastTime=performance.now();
  rebuild(hasContactPile()&&!reduceMotion.matches);
  if(!drop){
-  state.status='playing';
-  saveRound();
+  finishOpening();
   updateStarterGuide();
   if(state.level===1){
    clearTimeout(toastTimer);
@@ -1841,17 +1848,18 @@ window.addEventListener('storage',event=>{
 });
 
 function openLevels(){
- if(pendingResult||state.status==='loading'||levelMenuReturn||!$('reference-panel').hidden)return;
+ if(pendingResult||levelMenuReturn||!$('reference-panel').hidden)return;
  setBoardTools(false);
  const fromRound=state.status==='playing';
- levelMenuReturn={fromRound,modalVisible:!$('modal').hidden,focus:document.activeElement};
+ const controls=[...$('game').children].filter(child=>child!==$('level-menu'));
+ levelMenuReturn={fromRound,controls:controls.map(child=>[child,child.inert]),modalVisible:!$('modal').hidden,focus:document.activeElement};
  if(fromRound){
   state.status='paused';
   saveRound();
  }
  $('modal').hidden=true;
  $('level-menu').hidden=false;
- for(const child of $('game').children)if(child!==$('level-menu'))child.inert=true;
+ for(const child of controls)child.inert=true;
  $('level-search').value='';
  levelPage=Math.floor(levelsByNumber.get(progress.current).index/levelsPerPage);
  renderLevelList();
@@ -1861,16 +1869,13 @@ function openLevels(){
 
 function closeLevels(restore=true){
  if(!levelMenuReturn)return;
- const {fromRound,modalVisible,focus}=levelMenuReturn;
+ const {fromRound,modalVisible,focus,controls}=levelMenuReturn;
  levelMenuReturn=null;
  $('level-menu').hidden=true;
- for(const child of $('game').children)child.inert=false;
+ for(const [child,wasInert] of controls)child.inert=wasInert;
  if(!restore)return;
  $('modal').hidden=!modalVisible;
- if(fromRound){
-  state.status='playing';
-  lastTime=performance.now();
- }
+ if(fromRound)resume();
  focus?.focus({preventScroll:true});
 }
 
@@ -1912,7 +1917,7 @@ function renderLevelList(){
   content.append(heading,targets);
   button.append(number,content,marker);
   button.onclick=()=>{
-   if(id===level&&(state.status==='paused'||savedRound)){
+   if(id===level&&(state.status==='paused'||state.status==='loading'||savedRound)){
     closeLevels();
     return;
    }

@@ -1278,9 +1278,13 @@ function update(){
  for(const [key,unlock] of Object.entries({hint:3,undo:5,shuffle:7,freeze:9})){
   const button=$(key), locked=state.level<unlock;
   const remaining=state.uses[key];
-  const detail=locked?`第 ${unlock} 关开启`:`剩余 ${remaining} 次`;
+  const undoUnavailable=key==='undo'&&!state.last;
+  let detail=locked?`第 ${unlock} 关开启`:`剩余 ${remaining} 次`;
+  if(key==='undo'&&!locked&&remaining>0){
+   detail+=undoUnavailable?'，暂无可撤回的物件':'，放回'+boardItemName(state.last.type);
+  }
   button.querySelector('small').textContent=locked?'':remaining;
-  button.disabled=locked||remaining===0;
+  button.disabled=locked||remaining===0||undoUnavailable;
   button.classList.toggle('locked',locked);
   button.title=detail;
   button.setAttribute('aria-label',`${button.querySelector('.booster-name').textContent}，${detail}`);
@@ -1477,6 +1481,7 @@ function syncChainButtons(){
  const caption=!state.uses.star?'★ 已用':progress<charge?'★ 连消 '+progress+'/'+charge:starArmed?'选择要连消的堆顶':'★ 连消一次';
  if(starButton.textContent!==caption)starButton.textContent=caption;
 }
+let shownUndoLesson=false;
 function select(id){
  if(juiceStand.covers(id))return;
  if(state.config.layout?.chainStacks&&starArmed){
@@ -1491,6 +1496,11 @@ function select(id){
  const slot=priorTray.length;
  const result=pick(state,id);
  if(!result)return;
+ if(state.level===5&&!marketStudy&&!shownUndoLesson&&state.status==='playing'&&state.last&&state.uses.undo>0){
+  shownUndoLesson=true;
+  const name=boardItemName(state.last.type);
+  toast('点撤回，可以放回刚拿起的'+name,(name.length<=3?name:'物件')+'已入槽\n可点撤回');
+ }
  const voices=state.config.layout?.duet;
  if(!result.matched&&voices?.includes(result.item.type)&&state.tray.filter(i=>i.type===result.item.type).length===3){
   toast(result.item.type===voices[0]?'鼓手齐了，取一只沙锤加入合奏':'沙锤齐了，取一只拨浪鼓加入合奏');
@@ -1702,6 +1712,7 @@ function enterBowling(){
 let loadingEpoch=0;
 async function start(l=1,variant){
  const epoch=++loadingEpoch;
+ shownUndoLesson=false;
  if(bowlingFrame){bowlingFrame.remove();bowlingFrame=null;delete window.connectBowling;$('game').inert=false;}
  pendingResult=null;
  savedRound=null;

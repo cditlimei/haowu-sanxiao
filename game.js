@@ -1146,9 +1146,12 @@ function updateStarterGuide(){
  const guide=$('starter-guide');
  guide.hidden=state.level!==1||state.status!=='playing'||state.collected.some(count=>count>0);
  if(guide.hidden)return;
- const latest=state.tray.at(-1);
- const selected=latest?state.tray.filter(item=>item.type===latest.type).length:0;
- const text=latest?`再找 ${3-selected} 个${boardItemName(latest.type)}`:'找出桌上 3 件一样的物品';
+ const counts=new Map();
+ for(const item of state.tray)counts.set(item.type,(counts.get(item.type)??0)+1);
+ const pair=state.tray.findLast(item=>counts.get(item.type)===2);
+ const target=pair??state.tray.at(-1);
+ const unit=target&&({4:'只',6:'颗',7:'把'}[target.type]??'个');
+ const text=target?`再找 ${3-counts.get(target.type)} ${unit}${boardItemName(target.type)}`:'找出桌上 3 件一样的物品';
  if(guide.textContent!==text)guide.textContent=text;
 }
 
@@ -1790,12 +1793,18 @@ function showLevelTip(){
  }
  const tip=openingTips.get(state.level);
  if(tip?.seed===state.config.seed&&state.config.variant===6){toast(tip.text);return;}
+ if(state.level===3&&state.config.layout?.chainStacks&&state.config.boosters.hint){
+  toast('从堆顶取物，吸尘器可收一组目标','先取堆顶\n吸尘器可用');return;
+ }
  if(state.config.layout?.chainStacks){
   const count=state.config.layout.starAfter??2;
   if(state.config.boosters.star)toast('先取堆顶，消 '+count+' 组可用连消','先取堆顶\n消'+count+'组开连消');
   else toast('先取堆顶，三个同款消一组','先取堆顶\n同款三消');
  }
- else if(state.level===2)toast(state.config.variant===0?'收齐橘子就能过关':'收齐小鸭和草莓，每三件消一组');
+ else if(state.level===2){
+  if(state.goals.length===1)toast('收齐'+boardItemName(state.goals[0].type)+'就能过关');
+  else toast('这桌多了橘子，收齐上方 '+state.goals.length+' 样目标','这桌多了橘子\n收齐 '+state.goals.length+' 样目标');
+ }
  else if(state.level===3)toast('吸尘器已解锁，可收走一组目标');
  else if(state.level===4)toast(state.config.introSequence?'这一关多了热水瓶':'红苹果和黄苹果各收齐 9 个');
  else if(state.level===5)toast('撤回已解锁，可以放回最近拿起的物件');

@@ -97,6 +97,8 @@ export function captureRound(state,boardOrder){
  return {
   ...(state.config.layout?.parcels?{parcelEdition:1}:{}),
   ...(state.config.layout?.juiceStand?{juicePours:[...state.juicePours],juiceBellUsed:state.juiceBellUsed,juiceBellGroups:state.juiceBellGroups}:{}),
+  ...(state.juiceStrokes?{juiceStrokes:{...state.juiceStrokes}}:{}),
+  ...(state.juicePressSide?{juicePressSide:state.juicePressSide}:{}),
   version:1,level:state.level,variant:state.config.variant,seed:state.config.seed,
   goals:state.goals,boardOrder,itemOrder:state.items.map(item=>item.id),tray:state.tray.map(item=>item.id),
   collected:state.collected.flatMap((count,type)=>count?[[type,count]]:[]),
@@ -186,6 +188,19 @@ export function restoreRound(saved,level,variant,makeState=createState){
   state.juiceBellUsed=bellGroups>0;
   state.juiceBellGroups=bellGroups;
   state.juicePours=[...pours];
+  const canPress=side=>trays.some(t=>t.side===side&&t.recipe&&!pours.includes(side)&&state.collected[recipes[t.recipe].type]>=3);
+  if(saved.juiceStrokes!==undefined){
+   const strokes=saved.juiceStrokes;
+   if(!strokes||typeof strokes!=='object'||Array.isArray(strokes))return null;
+   for(const [side,value] of Object.entries(strokes)){
+    if(!canPress(side)||!Number.isFinite(value)||value<0||value>1)return null;
+   }
+   state.juiceStrokes={...strokes};
+  }
+  if(saved.juicePressSide!==undefined){
+   if(!canPress(saved.juicePressSide))return null;
+   state.juicePressSide=saved.juicePressSide;
+  }
  }
  if(config.layout?.market?.baskets.some(b=>state.collected[b.type]<3&&b.ids.some(id=>!onBoard.has(id))))return null;
  if(saved.itemOrder.length!==onBoard.size||new Set(saved.itemOrder).size!==onBoard.size

@@ -417,7 +417,7 @@ const marketBaskets=marketBasketView(scene,$('playfield'),boardItemIcon,boardIte
 const juiceStand=juiceStandView(scene,$('playfield'),camera,boardPoint,boardItemName,boardItemIcon,side=>{
  if(!pourJuice(state,side))return;
  layout();pileInstances.rebuild(groups.values());beep(true);finishAction(Promise.resolve());
-},()=>{renderDirty=true;},pressSound);
+},()=>{renderDirty=true;},pressSound,saveRound);
 const juiceBell=juiceBellView($('playfield'),boardItemIcon,boardItemName,()=>{
  if(juiceStand.operating)return;
  const orders=ringJuiceBell(state);

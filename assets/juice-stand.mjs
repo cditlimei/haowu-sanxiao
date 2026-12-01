@@ -50,6 +50,8 @@ export function juiceCharges(s,stand=s.config?.layout?.juiceStand){
 }
 export function pourJuice(s,side,stand=s.config?.layout?.juiceStand){
  if(s.status!=='playing'||!readyJuiceTrays(s,stand).some(t=>t.side===side))return false;
+ if(s.juiceStrokes)delete s.juiceStrokes[side];
+ if(s.juicePressSide===side)delete s.juicePressSide;
  s.juicePours.push(side);
  return true;
 }

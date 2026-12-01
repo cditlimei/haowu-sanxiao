@@ -76,7 +76,7 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced){
  line([[gripX,gripY],[tipX+8,tipY+2]],17,'#805131');line([[gripX,gripY-2],[tipX+7,tipY]],11,'#bc8150');line([[gripX+2,gripY-5],[tipX+3,tipY-3]],2,'#e9b581');
  line([[106,54+30*Math.sin(angle)],[140,pressY-14]],7,'#829c89');ellipse(76,54,13,13,'#5a7862');ellipse(76,54,8,8,'#d8e1c6');ellipse(76,54,3,3,'#7e9982');
 }
-export function fruitPress(field,icon,done,sound){
+export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  const dialog=document.createElement('section');dialog.className='fruit-press';dialog.hidden=true;dialog.setAttribute('role','dialog');dialog.setAttribute('aria-label','手压榨汁机');
  const card=document.createElement('div');card.className='press-card';
  const title=document.createElement('h3'),status=document.createElement('p');status.setAttribute('role','status');
@@ -102,6 +102,7 @@ export function fruitPress(field,icon,done,sound){
  function draw(now){
   raf=0;if(!order)return;
   if(auto)stroke=auto.from+(1-auto.from)*Math.min(1,(now-auto.time)/auto.ms);
+  order.strokes[order.side]=stroke;
   const dt=Math.min(80,Math.max(0,now-lastPaint));lastPaint=now;
   const extracted=Math.max(0,(stroke-.14)/.86);
   const remaining=Math.max(0,extracted-volume);
@@ -136,6 +137,7 @@ export function fruitPress(field,icon,done,sound){
   if(!moved||pixels<=0)return;
   const distance=pixels/Math.max(58,canvas.clientHeight*.40);
   stroke=Math.max(stroke,Math.min(1,startStroke+distance));
+  order.strokes[order.side]=stroke;
   dialog.dataset.phase='press';
   status.textContent=order.recipe.juice+'正在流入'+order.recipe.cup;
  };
@@ -146,6 +148,7 @@ export function fruitPress(field,icon,done,sound){
   if(!finished&&stroke<1){
    dialog.dataset.phase=stroke?'paused':'loaded';
    status.textContent=stroke?'再向下拖，接着榨'+order.recipe.juice:'向下拖动压杆，或轻点把手';
+   if(stroke>0)checkpoint();
   }
   requestDraw();
  }
@@ -156,17 +159,18 @@ export function fruitPress(field,icon,done,sound){
  }
  // Physical taps are handled on release. Keyboard and assistive activation send a zero-detail click.
  handle.onclick=e=>{if(e.detail===0)squeeze();};
- back.onclick=close;dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
- function open(recipe,side,returnTo){
+ function backToTable(){close();dismiss();}
+ back.onclick=backToTable;dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();backToTable();}};
+ function open(recipe,side,returnTo,strokes){
   if(order)return;
   const game=field.closest('#game');
   heldControls=[...game.querySelectorAll('footer,.bell-rail,#bell-guide-toggle,#board-controls')].map(el=>[el,el.inert]);
   for(const [el] of heldControls)el.inert=true;
-  order={recipe,side};caller=returnTo;fruit=new Image();fruit.src=icon(recipe.type);stroke=0;startY=null;auto=null;finished=0;sounded=false;
-  dialog.hidden=false;dialog.dataset.recipe=side;dialog.dataset.phase='loaded';dialog.style.setProperty('--juice-color',recipe.dark);
-  title.textContent='鲜榨'+recipe.juice;status.textContent='向下拖动压杆，或轻点把手';handle.textContent='压下把手';handle.title='可向下拖动压杆，或轻点完成一压';handle.removeAttribute('aria-disabled');
+  order={recipe,side,strokes};caller=returnTo;fruit=new Image();fruit.src=icon(recipe.type);stroke=strokes[side]??0;startY=null;auto=null;finished=0;sounded=false;
+  dialog.hidden=false;dialog.dataset.recipe=side;dialog.dataset.phase=stroke?'paused':'loaded';dialog.style.setProperty('--juice-color',recipe.dark);
+  title.textContent='鲜榨'+recipe.juice;status.textContent=stroke?'再向下拖，接着榨'+recipe.juice:'向下拖动压杆，或轻点把手';handle.textContent='压下把手';handle.title='可向下拖动压杆，或轻点完成一压';handle.removeAttribute('aria-disabled');
   handle.setAttribute('aria-label','压下把手榨'+recipe.juice);handle.focus({preventScroll:true});
-  volume=0;flow=0;opened=lastPaint=performance.now();fruit.onload=requestDraw;requestDraw();
+  volume=Math.max(0,(stroke-.14)/.86);flow=0;sounded=stroke>.14;lastPaint=performance.now();opened=stroke?lastPaint-560:lastPaint;fruit.onload=requestDraw;requestDraw();
  }
  return {open,close,get active(){return Boolean(order);}};
 }

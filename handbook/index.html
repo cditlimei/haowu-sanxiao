@@ -205,13 +205,15 @@ function render(id,record,group){
  if(id===300&&r.main)section(info,'怎么配球',node('p','网球、橄榄球、足球各收一个得一分。集齐两种后，看目标栏还差哪种球。每次得分只扣每种一个，重复的球留在槽里，下一分可以接着用。'));
  if(r.parcelMode==='picnic')section(info,'怎么选第一包',node('p','点封签查看包内第一件物品，再点一次看还差几件。番茄包和鸡蛋包任选先手，先取露出的吐司。凑齐三片吐司打开主盒，再收青椒。'));
  if(r.juice){
-  section(info,'怎么开盘',node('p','先挑一种水果收齐三颗。橘子配左边的橙汁杯，草莓配右边的草莓汁杯。空杯上有水果图和饮品名。'));
-  section(info,'怎么榨汁',node('p','杯签上排是原料图、果汁名和收集份数，下排是盘下能拿到的物件。原料未齐时点杯签，可以查看还差几个。沿箭头向下拖动把手，果肉受压后才会出汁。轻点可自动压到底，按住不动再松手会保留当前杯量。键盘每按一次向下键可榨四分之一杯，空格可直接压到底。橙汁是金橙色细流，杯里能看见果粒。草莓汁流得更宽，液面会起粉色泡沫。中途松手可以看杯量，再压到满杯线就能出杯。开局可先做任一口味。桌边会显示就差几个水果，点杯子可单独查看这杯的配方。橙汁的水声明亮，草莓汁的流声更低、更慢。果汁停流时声音也会停。装满的杯子会移到桌沿的榨汁机旁。杯子落稳时会轻响一声。左边放橙汁，右边放草莓汁。通关后，两杯会一起端上托盘。'));
-  const servingPhoto=node('img');servingPhoto.alt='左列橙汁、右列草莓汁，上排出汁、下排满杯';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-pour-d76065d73cbc.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';const zoom=node('a');zoom.href=servingPhoto.src;zoom.append(servingPhoto);info.append(zoom);
+  section(info,'先挑一种水果',node('p','收齐 3 个橘子做左杯橙汁，或收齐 3 个草莓做右杯草莓汁。点杯签能看还差几个。杯签下排显示端走托盘后能取的物件。'));
+  section(info,'压一杯果汁',node('p','向下拖把手，压到果肉就开始出汁。松手能留住当前杯量，继续压到满杯线就会出杯。也可以轻点把手，一次压到底。'));
+  const servingPhoto=node('img');servingPhoto.alt='左列橙汁、右列草莓汁，上排出汁、下排满杯';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-pour-11d2b1f7ab5e.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';const zoom=node('a');zoom.href=servingPhoto.src;zoom.append(servingPhoto);info.append(zoom);
   const film=node('details');film.append(node('summary','看两种水果榨汁实录 · 10 秒'));
   const video=node('video');video.controls=true;video.playsInline=true;video.preload='none';
-  video.poster='shots/play/569-press-28cc9e380f3f.png';video.src='shots/play/569-press-6857e5af2744.mp4';video.setAttribute('aria-label','橘子压出金橙色果汁，草莓压出莓红色果汁');
+  video.poster='shots/play/569-press-6494f747b1d6.png';video.src='shots/play/569-press-797afcd3650d.mp4';video.setAttribute('aria-label','橘子压出金橙色果汁，草莓压出莓红色果汁');
   video.style.cssText='display:block;width:100%;max-height:68vh;margin:8px auto;object-fit:contain';film.append(video);info.append(film);
+  const controls=node('details');controls.append(node('summary','键盘操作和出杯提示'),
+   node('p','方向键 ↓ 每按一次榨四分之一杯，空格压到底。橙汁流声较亮，草莓汁的流声较低。满杯移到桌沿，落稳时会轻响，通关后两杯一起上桌。'));info.append(controls);
   section(info,'什么时候敲铃',node('p','铃每局可以敲一次。堆顶和槽里凑够三件同款便可送出，最多连续三组。送出的水果也计入对应配方，仍由玩家操作压杆。'));
   section(info,'先做哪种果汁',node('p','先做橙汁能先取左盘的咖啡，先做草莓汁能先取右盘的草莓。两个口味可以分开准备，错色的杯子不能消耗材料。'));
   info.append(node('p','下表保留不敲铃的两条参考解。解法中的数字表示点第几堆。'));

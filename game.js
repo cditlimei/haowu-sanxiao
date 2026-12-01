@@ -1624,7 +1624,7 @@ function updateConfiguration(){
  setBoardTools(false);
 }
 
-function modal(title,text,primary,fn,secondary=false){$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('pause-configuration').hidden=!(secondary&&state.config.introSequence);$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
+function modal(title,text,primary,fn,secondary=false){$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('pause-configuration').hidden=!(secondary&&state.config.introSequence);$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
 function finishOpening(){
  // Asset preparation and falling objects may finish behind the level menu.
  if(levelMenuReturn){
@@ -1833,6 +1833,32 @@ function nextRoundLabel(next){
  const action=challenge?'挑战开局':pace==='缓冲'?'轻松收集':'继续收集';
  return '第 '+next+' 关 · '+action;
 }
+function showRetryDetails(){
+ const timedOut=state.status==='timeout';
+ const held=new Map();
+ for(const item of state.tray)held.set(item.type,(held.get(item.type)??0)+1);
+ const rows=timedOut?state.goals.map(({type})=>[type,settledGoalRemaining(state,type)])
+  .filter(([,count])=>count>0).sort((a,b)=>a[1]-b[1]):[...held].sort((a,b)=>b[1]-a[1]);
+ const text=$('modal-text');
+ const heading=document.createElement('strong');
+ heading.textContent='第 '+level+' 关 · '+(timedOut?'尚未收齐的目标':'槽中留下 '+state.tray.length+' 件');
+ const lockedPair=!timedOut && rows.find(([type,count])=>count===2
+  && state.config.layout?.shelfKeys?.includes(type) && state.collected[type]<3);
+ if(lockedPair)heading.textContent='第 '+level+' 关 · 先凑齐'+boardItemName(lockedPair[0])+'可多开一格';
+ const list=document.createElement('span');
+ list.className='retry-items';
+ for(const [type,count] of rows.slice(0,3)){
+  const chip=document.createElement('span');
+  const icon=new Image();icon.src=boardItemIcon(type);icon.alt='';
+  const label=document.createElement('span');label.textContent=boardItemName(type)+' ×'+count;
+  chip.append(icon,label);list.append(chip);
+ }
+ if(rows.length>3){
+  const extra=document.createElement('small');extra.textContent='另有 '+(rows.length-3)+' 种';list.append(extra);
+ }
+ text.replaceChildren(heading,list);
+ text.classList.add('retry-details');
+}
 function showResult(){
  const win=state.status==='won',next=nextLevelId(level);
  $('modal-icon').textContent=win?'✓':'↻';
@@ -1863,6 +1889,7 @@ function showResult(){
   showMarketStall(stallReceipt,$('modal'),$('tray').getBoundingClientRect());
  }else{
   applyCoverTitle();
+  if(!(state.status==='lost'&&state.config.layout?.balloons&&state.tray.length<state.config.capacity))showRetryDetails();
  }
 
 }

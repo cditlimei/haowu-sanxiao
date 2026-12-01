@@ -203,6 +203,7 @@ const deals = new Map([
   [4124, { pace: '挑战', offset: 18, finish: 'three-stacks' }],
   [4125, { pace: '缓冲', offset: 5 }],
   [4126, { pace: '拆堆', offset: 10 }],
+  [4308, { pace: '挑战', offset: 9, finish: 'two-deep' }],
   [13568, { pace: '挑战', offset: 1, finish: 'two-deep' }],
   [13569, { pace: '缓冲', offset: 0 }],
   [13570, { pace: '拆堆', offset: 3 }],

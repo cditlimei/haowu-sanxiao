@@ -6,7 +6,7 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=seal15946';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=toast4308';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {pressPreview} from './assets/fruit-press.mjs?rev=fruitFlow2';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fruitFlow2';
@@ -1777,6 +1777,7 @@ async function start(l=1,variant){
 }
 
 const openingTips=new Map([
+ [4308,{seed:2061179686,text:'留意叠在一起的吐司，取走一片再看下面'}],
  [15011,{seed:2061269716,text:'先收堆顶的三只可颂'}],
  [15012,{seed:2061269726,text:'留一个槽位，看看蓝椅子下面'}],
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],

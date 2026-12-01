@@ -550,3 +550,23 @@ body:has(#game.juice-counter) {
     height:24px;
   }
 }
+
+#game #modal.victory .dialog:has(#victory-items canvas) {
+  background:radial-gradient(ellipse at 48% 42%,#fff9ebaa,transparent 65%),url('./native-details/counter-ivory.webp') center/cover,#f7ecd4;
+}
+#game #modal.victory .dialog:has(#victory-items canvas) #victory-items {
+  top:33%;bottom:auto;left:6%;right:6%;height:31%;padding:0 4% 4%;gap:1%;
+  align-items:flex-end;isolation:isolate;background:none;border:0;
+}
+#game #modal.victory .dialog:has(#victory-items canvas) #victory-items::before {
+  content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;height:32%;border-radius:50%;
+  background:radial-gradient(ellipse,#e7dfbd 53%,#fff4d7 65%,#d6c497 69%,#fff5da 73%,#ddcfac 80%);
+  box-shadow:0 5px 0 #c7b695,0 12px 16px -6px #745b3447;
+}
+#game #modal.victory .dialog:has(#victory-items canvas) #victory-items canvas {width:44%;height:100%;object-fit:contain;object-position:center bottom}
+
+#game #modal.victory .dialog:has(#victory-items canvas) #modal-title {top:13%;left:4%;width:92%;white-space:nowrap}
+#game #modal.victory .dialog:has(#victory-items canvas) #modal-text {top:23%}
+#game #modal.victory .dialog:has(#victory-items canvas) #modal-levels {bottom:max(1%,env(safe-area-inset-bottom))}
+
+@media(prefers-reduced-motion:no-preference){#victory-items canvas{animation:reward-land .42s ease-out backwards;animation-delay:var(--entry-delay)}}

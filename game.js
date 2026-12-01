@@ -8,8 +8,8 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=snowFan';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
-import {pressPreview} from './assets/fruit-press.mjs?rev=juicePair569';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=servedCups';
+import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceFinish';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceFinish';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {parcelView} from './assets/parcel-view.mjs?rev=coveredGrip';
 import {counterRows} from './assets/breakfast-counter.mjs';
@@ -2031,7 +2031,20 @@ function showResult(firstClear=false){
    const img=new Image();img.alt='';img.src=boardItemIcon(type);
    img.style.setProperty('--entry-delay',i*75+'ms');return img;
   });
-  $('victory-items').replaceChildren(...figures);
+  const stand=state.config.layout?.juiceStand;
+  const drinks=(state.juicePours??[]).map(side=>recipes[stand?.trays.find(tray=>tray.side===side)?.recipe]).filter(Boolean);
+  if(drinks.length){
+   if(!finishJourney&&!state.juiceBellGroups){
+    $('modal-title').textContent='鲜榨出杯！';
+    $('modal-text').textContent=drinks.length===2?'先榨'+drinks[0].juice+'，再榨'+drinks[1].juice:drinks[0].juice+'已上桌';
+   }
+   const cups=stand.trays.filter(tray=>drinks.includes(recipes[tray.recipe])).map(tray=>{
+    const recipe=recipes[tray.recipe],cup=finishedDrink(recipe,boardItemIcon);
+    cup.style.setProperty('--entry-delay',drinks.indexOf(recipe)*100+'ms');
+    return cup;
+   });
+   $('victory-items').replaceChildren(...cups);
+  }else $('victory-items').replaceChildren(...figures);
   showMarketStall(stallReceipt,$('modal'),$('tray').getBoundingClientRect());
  }else{
   applyCoverTitle();

@@ -12,28 +12,17 @@ function touchesLever(canvas,event,stroke){
  const along=Math.max(0,Math.min(1,(px*dx+py*dy)/(dx*dx+dy*dy)));
  return Math.hypot(px-along*dx,py-along*dy)<=24;
 }
-// Draw the mechanism and the juice from the same stroke value as the handle.
-function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide){
- const c=ctx,{color,dark,light}=recipe;
+function drawingTools(c){
  const grad=(x,y,u,v,stops)=>{const g=c.createLinearGradient(x,y,u,v);stops.forEach(([n,col])=>g.addColorStop(n,col));return g;};
  const fill=(shape,style)=>{c.beginPath();shape();c.fillStyle=style;c.fill();};
  const ellipse=(x,y,rx,ry,style)=>fill(()=>c.ellipse(x,y,rx,ry,0,0,Math.PI*2),style);
  const rect=(x,y,w,h,r,style)=>fill(()=>c.roundRect(x,y,w,h,r),style);
  const poly=(ps,style)=>fill(()=>{c.moveTo(...ps[0]);for(const p of ps.slice(1))c.lineTo(...p);c.closePath();},style);
  const line=(ps,width,style)=>{c.beginPath();c.moveTo(...ps[0]);for(const p of ps.slice(1))c.lineTo(...p);c.strokeStyle=style;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();};
- const metal=grad(77,0,100,0,[[0,'#4c6a5d'],[.24,'#e5ecda'],[.45,'#f8f5de'],[.72,'#80a99b'],[1,'#4c6a5d']]);
- const bowl=grad(0,149,0,198,[[0,'#fff9da'],[.16,'#e0e6ba'],[.24,'#a9c692'],[.6,'#739773'],[1,'#365e4d']]);
- c.clearRect(0,0,400,275);
- c.save();c.filter='blur(5px)';ellipse(190,245,146,8,'#5c54372d');c.restore();
- // Cast foot and sliding piston.
- rect(37,224,169,18,9,'#395c48');rect(39,218,168,19,10,grad(0,218,0,240,[[0,'#dbebbf'],[.36,'#a6c5a2'],[.8,'#76a38a'],[1,'#648674']]));
- rect(64,185,100,37,10,grad(64,185,160,224,[[0,'#cadfc1'],[.45,'#88ad8a'],[1,'#3c6c57']]));
- rect(57,55,26,161,11,grad(55,0,86,0,[[0,'#456d58'],[.29,'#a6c6a6'],[.5,'#c4d8b9'],[.78,'#749d83'],[1,'#49755f']]));
- rect(78,62,18,135,7,metal);
- // Guide rails, rivets and an exposed return spring make the travel legible.
- line([[61,67],[61,197]],1.5,'#d3e1ba');line([[79,70],[79,180]],1,'#456b5d');
- for(const y of [80,171,207]){ellipse(68,y,3.8,3.8,'#587161');ellipse(67,y-1,2.5,2.5,'#d1d6af');line([[66,y],[69,y-1]],.8,'#697d69');}
- for(let k=0;k<9;k++){const y=85+k*(5.2-2.4*stroke);line([[83,y],[94,y+2]],2.2,'#8d9b87');line([[84,y-.5],[91,y+1]],.8,'#f8f5dd');}
+ return {grad,fill,ellipse,rect,poly,line};
+}
+function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,reduced,measurements){
+ const {color,dark,light}=recipe;
  // Serving glass, including the liquid surface and a small matching fruit on the rim.
  const glassX=271,base=234,top=157,level=base-4-volume*62;
  ellipse(glassX,base+4,32,5,'#56523230');
@@ -70,13 +59,49 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
  c.beginPath();c.ellipse(glassX,top,36,5,0,0,Math.PI*2);c.strokeStyle='#769886';c.lineWidth=2;c.stroke();
  // Etched volume marks stay fixed as the liquid surface rises.
  for(const [y,w] of [[199,7],[168,12]])line([[293,y],[293+w,y]],2,'#526f5a');
+ if(measurements){
  line([[310,168],[317,168]],1.6,'#526f5a');
  c.font='bold 14px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle='#425943';c.fillText('满杯',321,168);c.fillText('半杯',321,199);
+ }
  // The order band stays visible on the empty glass and as juice rises behind it.
  rect(244,207,53,19,7,dark);
  c.font='bold 11px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle='#fffcf2';
  c.fillText(recipe.juice,recipe.juice.length===2?264:261,217);
  if(fruit.complete&&fruit.naturalWidth)c.drawImage(fruit,244,207,18,18);
+ return level;
+}
+export function finishedDrink(recipe,icon){
+ const canvas=document.createElement('canvas');
+ canvas.width=288;canvas.height=336;
+ const c=canvas.getContext('2d');
+ c.setTransform(3,0,0,3,-224*3,-140*3);
+ const tools=drawingTools(c),fruit=new Image();
+ function draw(){
+  c.clearRect(224,140,96,112);
+  paintGlass(c,tools,recipe,fruit,1,0,0,true,false);
+  if(fruit.complete&&fruit.naturalWidth)c.drawImage(fruit,234,144,25,25);
+ }
+ fruit.onload=draw;fruit.src=icon(recipe.type);draw();
+ return canvas;
+}
+// Draw the mechanism and the juice from the same stroke value as the handle.
+function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide){
+ const c=ctx,{color,dark,light}=recipe;
+ const tools=drawingTools(c),{grad,fill,ellipse,rect,poly,line}=tools;
+ const metal=grad(77,0,100,0,[[0,'#4c6a5d'],[.24,'#e5ecda'],[.45,'#f8f5de'],[.72,'#80a99b'],[1,'#4c6a5d']]);
+ const bowl=grad(0,149,0,198,[[0,'#fff9da'],[.16,'#e0e6ba'],[.24,'#a9c692'],[.6,'#739773'],[1,'#365e4d']]);
+ c.clearRect(0,0,400,275);
+ c.save();c.filter='blur(5px)';ellipse(190,245,146,8,'#5c54372d');c.restore();
+ // Cast foot and sliding piston.
+ rect(37,224,169,18,9,'#395c48');rect(39,218,168,19,10,grad(0,218,0,240,[[0,'#dbebbf'],[.36,'#a6c5a2'],[.8,'#76a38a'],[1,'#648674']]));
+ rect(64,185,100,37,10,grad(64,185,160,224,[[0,'#cadfc1'],[.45,'#88ad8a'],[1,'#3c6c57']]));
+ rect(57,55,26,161,11,grad(55,0,86,0,[[0,'#456d58'],[.29,'#a6c6a6'],[.5,'#c4d8b9'],[.78,'#749d83'],[1,'#49755f']]));
+ rect(78,62,18,135,7,metal);
+ // Guide rails, rivets and an exposed return spring make the travel legible.
+ line([[61,67],[61,197]],1.5,'#d3e1ba');line([[79,70],[79,180]],1,'#456b5d');
+ for(const y of [80,171,207]){ellipse(68,y,3.8,3.8,'#587161');ellipse(67,y-1,2.5,2.5,'#d1d6af');line([[66,y],[69,y-1]],.8,'#697d69');}
+ for(let k=0;k<9;k++){const y=85+k*(5.2-2.4*stroke);line([[83,y],[94,y+2]],2.2,'#8d9b87');line([[84,y-.5],[91,y+1]],.8,'#f8f5dd');}
+ const level=paintGlass(c,tools,recipe,fruit,volume,flow,time,reduced,true);
  // Three matching fruit pieces settle independently and compress under the piston.
  ellipse(145,151,57,13,'#688970');ellipse(145,150,51,10,'#e6d4a1');
  const crush=Math.max(0,(stroke-.14)/.86);

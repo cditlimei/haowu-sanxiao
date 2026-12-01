@@ -2206,11 +2206,30 @@ function closeLevels(restore=true){
  focus?.focus({preventScroll:true});
 }
 
+// Keep featured activities searchable even when their original catalogue title differs.
+const activityKeywords=new Map([
+ [4,'赶集 竹筐 草莓'],[5,'赶集 拆筐 双货单'],[6,'赶集 早餐'],
+ [100,'拆包 野餐'],[200,'换台'],[300,'配球'],[400,'翻面'],
+ [500,'早餐 出餐'],[569,'榨汁 橙汁 草莓汁 压杆 出餐铃'],
+ [600,'拆包 扩槽'],[700,'解绳 气球'],[800,'餐罩 转盘'],[900,'合奏 音乐'],[1000,'保龄球']
+]);
+function activityTitle(id,config){
+ return id===1000&&config.variant===6?'千关保龄球':config.title;
+}
+let activityIndex;
 function renderLevelList(){
- const search=$('level-search').value.trim().replace(/[０-９]/g,char=>String(char.charCodeAt(0)-0xff10));
+ const search=$('level-search').value.trim().normalize('NFKC');
+ const number=/^(?:第\s*)?(\d+)(?:\s*关)?$/.exec(search);
  const first=levelPage*levelsPerPage;
- const found=/^\d+$/.test(search)?levelsByNumber.get(Number(search))?.config:null;
- const visible=search?(found?[found]:[]):LEVELS.slice(first,first+levelsPerPage);
+ let visible;
+ if(!search)visible=LEVELS.slice(first,first+levelsPerPage);
+ else if(number){
+  const config=levelsByNumber.get(Number(number[1]))?.config;
+  visible=config?[config]:[];
+ }else{
+  activityIndex??=[...activityKeywords].map(([id,keywords])=>({id,terms:activityTitle(id,campaignConfig(id))+' '+keywords}));
+  visible=activityIndex.filter(row=>row.terms.includes(search));
+ }
  const completed=new Set(progress.completed);
  const buttons=visible.map(({id})=>{
   const config=id===level&&(state.status==='paused'||savedRound)?state.config:campaignConfig(id);
@@ -2236,9 +2255,10 @@ function renderLevelList(){
   const named=targetNames.filter(name=>/[\u3400-\u9fff]/u.test(name));
   const goalSummary=named.length===targetNames.length?named.join('、'):`收集 ${goals.length} 类物件`;
   const heading=document.createElement('strong');
-  heading.textContent=id===1000&&config.variant===6?'千关保龄球':detailed||referenceOnly?goalSummary:title;
+  heading.textContent=activityKeywords.has(id)?activityTitle(id,config):detailed||referenceOnly?goalSummary:title;
   const total=goals.reduce((sum,goal)=>sum+goal.count,0);
   targets.textContent=detailed||referenceOnly?`${time} · ${total} 件目标`:goalSummary;
+  if(config.layout?.juiceStand?.trays.some(tray=>tray.recipe))targets.textContent='收同种水果，压橙汁或草莓汁';
   marker.textContent=completed.has(id)?'已过关':current?'当前':'›';
   if(marker.textContent==='›')marker.setAttribute('aria-hidden','true');
   content.append(heading,targets);
@@ -2262,12 +2282,12 @@ function renderLevelList(){
  $('level-range').textContent=`第 ${levelPage+1} / ${lastPage+1} 页`;
  $('level-pages').hidden=Boolean(search);
  $('level-search-status').hidden=!search;
- $('level-search-status').textContent=found?'找到 1 关':'没有找到这个关号';
+ $('level-search-status').textContent=visible.length?'找到 '+visible.length+' 关':number?'没有找到这个关号':'没有找到这个玩法，可输入关号查找';
 }
 
 $('level-search').oninput=renderLevelList;
 $('level-search').onkeydown=event=>{
- if(event.key==='Enter')$('level-list').querySelector('button')?.click();
+ if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229&&$('level-search').value.trim()&&$('level-list').childElementCount===1)$('level-list').firstElementChild.click();
 };
 $('levels').onclick=openLevels;
 if(handbookTrial){

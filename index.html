@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>好物三消</title><link rel="icon" href="assets/real-surfaces/tool-hint.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lime-theme.css?rev=marketActions"><link rel="stylesheet" href="assets/juice-counter.css?rev=juiceFinish"><script type="importmap">{"imports":{"./data/levels.mjs":"./data/levels.mjs?rev=opening25","three":"./node_modules/three/build/three.module.js"}}</script>
-<link rel="modulepreload" href="./game.js?rev=juiceFinish">
+<link rel="modulepreload" href="./game.js?rev=levelFinder">
 <link rel="modulepreload" href="./node_modules/three/build/three.core.js">
 <link rel="modulepreload" href="./solid-items.mjs">
 <link rel="modulepreload" href="./data/detailed-levels.mjs">
@@ -62,7 +62,7 @@
 <div id="level-menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="level-menu-title" hidden>
   <section class="level-dialog">
     <div class="menu-title"><h2 id="level-menu-title">选择关卡</h2><button id="close-levels" class="round" aria-label="关闭关卡目录">×</button></div>
-    <div class="level-search"><input id="level-search" type="search" inputmode="numeric" placeholder="输入关号查找" aria-label="搜索关卡编号"></div>
+    <div class="level-search"><input id="level-search" type="search" enterkeyhint="search" placeholder="输入关号或特色玩法，如榨汁" aria-label="搜索关号或特色玩法"></div>
     <p id="level-search-status" role="status" hidden></p>
     <div id="level-list"></div>
     <nav id="level-pages" aria-label="关卡分页">
@@ -115,7 +115,7 @@ function clearModuleRetry(){
  if(!history.state?.[retryKey])return;
  const entry={...history.state};delete entry[retryKey];history.replaceState(entry,'');
 }
-import('./game.js?rev=juiceFinish').then(clearModuleRetry,error=>{
+import('./game.js?rev=levelFinder').then(clearModuleRetry,error=>{
  const fetchFailed=error instanceof TypeError&&/failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|load failed/i.test(error.message);
  if(fetchFailed&&navigator.onLine&&!history.state?.[retryKey]){
   try{

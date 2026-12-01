@@ -94,6 +94,12 @@ function remapKitchenRound(saved,config){
 }
 
 export function captureRound(state,boardOrder){
+ // Only types dealt in this round can have a collected count.
+ const collected=new Map();
+ for(const {type} of state.config.inventory){
+  const count=state.collected[type];
+  if(count)collected.set(type,count);
+ }
  return {
   ...(state.config.layout?.parcels?{parcelEdition:1}:{}),
   ...(state.config.layout?.juiceStand?{juicePours:[...state.juicePours],juiceBellUsed:state.juiceBellUsed,juiceBellGroups:state.juiceBellGroups}:{}),
@@ -101,7 +107,7 @@ export function captureRound(state,boardOrder){
   ...(state.juicePressSide?{juicePressSide:state.juicePressSide}:{}),
   version:1,level:state.level,variant:state.config.variant,seed:state.config.seed,
   goals:state.goals,boardOrder,itemOrder:state.items.map(item=>item.id),tray:state.tray.map(item=>item.id),
-  collected:state.collected.flatMap((count,type)=>count?[[type,count]]:[]),
+  collected:[...collected].sort(([a],[b])=>a-b),
   remaining:state.remaining,frozen:state.frozen,uses:state.uses,last:state.last?.id??null,
  };
 }

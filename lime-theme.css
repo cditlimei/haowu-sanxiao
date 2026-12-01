@@ -1237,3 +1237,30 @@ body.game-shell { gap: 0; }
 #level-list .browse-choice{grid-template-columns:minmax(0,1fr) 48px}
 #game #level-list .browse-choice button{min-width:0}
 #game #level-list .browse-choice b{min-width:43px}
+
+#playfield:has(> .chain-star:not([hidden])) #combo {
+  inset: auto 0 7px;
+  width: max-content;
+  max-width: calc(100% - 176px);
+  margin-inline: auto;
+  padding: 3px 9px;
+  border: 1px solid #ffe5aa;
+  border-radius: 12px;
+  background: #6b3d19;
+  color: #fff1cb;
+  font-size: 14px;
+  line-height: 1.2;
+  text-shadow: none;
+}
+#playfield:has(> .chain-star:not([hidden])) #combo.show {
+  animation: stack-combo .85s ease-out;
+}
+@keyframes stack-combo {
+  0% { opacity: 0; transform: translateY(3px); }
+  15%, 75% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #playfield:has(> .chain-star:not([hidden])) #combo.show { animation-name: stack-combo-still; }
+  @keyframes stack-combo-still { 0%, 85% { opacity: 1; } }
+}

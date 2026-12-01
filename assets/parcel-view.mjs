@@ -183,5 +183,13 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
  function pointTo(id) {
   markItem(id,null,matchMedia('(prefers-reduced-motion: reduce)').matches);
  }
- return {refresh,position,showTip,pointTo};
+ function containsMarker(id,x,y) {
+  const mark=reveals.get(id);
+  if (!mark || mark.style.visibility!=='visible') return false;
+  const box=mark.getBoundingClientRect();
+  if (!box.width || !box.height) return false;
+  const dx=2*(x-box.left)/box.width-1,dy=2*(y-box.top)/box.height-1;
+  return dx*dx+dy*dy<=1;
+ }
+ return {refresh,position,showTip,pointTo,containsMarker};
 }

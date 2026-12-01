@@ -12,7 +12,7 @@ import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juicePale
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fruitChoice';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
-import {parcelView} from './assets/parcel-view.mjs?rev=visibleGuide';
+import {parcelView} from './assets/parcel-view.mjs?rev=ringTap';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=rotating800a';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -1717,7 +1717,7 @@ canvas.addEventListener('pointerup',e=>{
   pointer.set((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2);
   ray.setFromCamera(pointer,camera);
  }
- function handleSurface(){
+ function handleSurface(x,y){
   const group=hitBoardGroup(ray,candidates);
   if(group){select(group.userData.id);return true;}
   if(coveredHead!==null&&hitBoardGroup(ray,[groups.get(coveredHead)])){servingLid.click();return true;}
@@ -1726,6 +1726,10 @@ canvas.addEventListener('pointerup',e=>{
    const fan=state.config.layout.fans.find(ids=>ids.includes(under.userData.id));
    const top=fan&&candidates.find(item=>fan.includes(item.userData.id));
    if(top){
+    if(e.pointerType==='touch' && currentNotice?.pointedId===top.userData.id && parcels.containsMarker(top.userData.id,x,y)){
+     select(top.userData.id);
+     return true;
+    }
     parcels.pointTo(top.userData.id);
     parcels.position(state,groups);
     toast('这件被压住了，先拿圈里的'+boardItemName(top.userData.type),'被压住了\n先拿圈里',top.userData.id);
@@ -1737,10 +1741,10 @@ canvas.addEventListener('pointerup',e=>{
  // Use the first surface touched, including a covered item, despite small lift-off drift.
  if(e.pointerType==='touch'&&(start.x!==e.clientX||start.y!==e.clientY)){
   aim(start.x,start.y);
-  if(handleSurface())return;
+  if(handleSurface(start.x,start.y))return;
  }
  aim(e.clientX,e.clientY);
- if(handleSurface())return;
+ if(handleSurface(e.clientX,e.clientY))return;
  const near=nearbyTouchTarget(e,rect,candidates);
  if(near)select(near.userData.id);
 });

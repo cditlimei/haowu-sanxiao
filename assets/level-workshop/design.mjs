@@ -542,11 +542,15 @@ const shortRestLevels=new Set([
  17677, 17692, 17698, 17735, 17745, 17765, 17772, 17775, 17785, 17802, 17818, 17825, 17865, 17879, 17889,
  17895,
 ]);
+// Number of non-goal triples kept in the opening route after an early challenge.
+const earlyRestExtras={6:1, 9:1, 15:1, 20:3, 27:2, 31:2, 36:3, 39:1, 46:2, 51:2, 57:3, 63:2, 67:2, 74:3, 79:1, 86:2, 91:1, 97:3, 101:1};
 export function hasShortRest(config){
- return config.id===6 ? config.variant===1 : config.variant===6 && shortRestLevels.has(config.id);
+ const earlyVariant=config.id===6||config.id===9?1:6;
+ return config.variant===earlyVariant&&(Object.hasOwn(earlyRestExtras,config.id)||shortRestLevels.has(config.id));
 }
 // Optional top-layer distributions chosen after checking alternate player choices.
 const restShuffleOffsets={
+ 20:5, 27:1, 39:3, 57:6, 74:3, 101:2,
  311:1, 383:1, 398:5, 423:2, 767:6, 1505:1, 1602:4, 2029:1, 2052:3, 2253:1, 2295:2, 2356:1,
  2364:1, 2530:2, 2559:7, 2615:2, 2929:4, 3279:1, 3433:1, 3453:7, 3503:4, 3506:1, 3546:1, 3549:1,
  3783:2, 3799:5, 3989:18, 3996:14, 4013:1, 4103:1, 4266:2, 4306:3, 4322:2, 4485:1, 4605:3, 4625:1,
@@ -568,7 +572,7 @@ const restShuffleOffsets={
 function shortRestPlan(plan,config){
  const remaining=new Map(plan.goals.map(g=>[g.type,g.count]));
  // The short breakfast tutorial keeps one extra triple after the preceding 14-pick challenge.
- const targetKinds=remaining.size+(config.id===6?1:2);
+ const targetKinds=remaining.size+(earlyRestExtras[config.id]??2);
  const stacks=plan.piles.map(stack=>[...stack]);
  const queue=plan.route.map(lane=>({lane,type:stacks[lane].pop()}));
  for(const {type} of queue){

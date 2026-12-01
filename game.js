@@ -6,7 +6,7 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=rest7068';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=earlyRest';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juicePalette';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fruitChoice';
@@ -2434,6 +2434,18 @@ window.prototypeState=(options={})=>{
     sample=point;
     clickable=true;
     break findVisiblePoint;
+   }
+   // A hollow frame can surround another item. Probe its projected rim as well as its centre.
+   if(!clickable&&state.config.layout?.chainStacks){
+    const bounds=new THREE.Box3().setFromObject(group,true);
+    const centre=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+    const rim=[-.42,.42,-.31,.31,-.2,.2,0];
+    findRim:for(const u of rim)for(const v of rim){
+     const point=centre.clone().add(new THREE.Vector3(u*size.x,v*size.y,0)).project(camera);
+     ray.setFromCamera(new THREE.Vector2(point.x,point.y),camera);
+     if(hitBoardGroup(ray,selectable)!==group)continue;
+     sample=point;clickable=true;break findRim;
+    }
    }
   }
   return {id,type,assetRevision:group.userData.assetRevision,assetKind:group.userData.assetKind,featured:group.userData.featured??false,visualType:visualType(type),solid:group.children.length>0&&!group.userData.referenceModel,depth,clickable,x:board.left+(sample.x+1)*board.width/2,y:board.top+(1-sample.y)*board.height/2};

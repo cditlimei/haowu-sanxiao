@@ -148,7 +148,7 @@ function render(id,record,group){
  info.append(node('p','参考解共 '+r.route.length+' 步，第 '+r.first+' 步首次消除。'));
  if(!bowling)showCollectionSteps(info,r,name);
  if(r.juice){
-  const stand=node('p','三颗橘子配左边的橙杯，三颗草莓配右边的红杯。沿把手旁的箭头向下压，果肉压扁，同色的汁流进杯里。杯边的短线标出半杯，汁面到“满杯”线就能出杯。中途松手会保存杯量，暂停或刷新后点继续，就能接着榨。轻点把手可以一次压到底。选杯前，托盘标签上能看到盘下压着的实物。左盘移开后点咖啡或“取咖啡”，右盘移开后点草莓或“取草莓”。');
+  const stand=node('p','三颗橘子配左边的橙杯，三颗草莓配右边的红杯。沿把手旁的箭头向下压，果肉压扁后，橘子流出带果粒的金橙色果汁。草莓流出莓红色果汁，液面浮起一圈粉色细泡。杯边的短线标出半杯，汁面到“满杯”线就能出杯。中途松手会保存杯量，暂停或刷新后点继续，就能接着榨。轻点把手可以一次压到底。选杯前，托盘标签上能看到盘下压着的实物。左盘移开后点咖啡或“取咖啡”，右盘移开后点草莓或“取草莓”。');
   section(info,'怎么开盘',stand);
   const servingPhoto=node('img');servingPhoto.alt='橙汁和草莓汁的压杆方向、半杯续榨和满杯实跑';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-pour-6c520423cd87.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';const zoom=node('a');zoom.href=servingPhoto.src;zoom.append(servingPhoto);info.append(zoom);
   section(info,'什么时候敲铃',node('p','铃每局可以敲一次。堆顶和槽里凑够三件同款便可送出，最多连续三组。送出的水果也计入对应配方，仍由玩家操作压杆。'));
@@ -216,8 +216,8 @@ function render(id,record,group){
  if(r.wins!==null)detail.append(node('p','固定策略模拟通关 '+r.wins+' / 32 次。'));
  const tools=[['hint','吸尘器',3],['undo','撤回',5],['shuffle','重排',7],['freeze','冰冻',9]].map(([k,n,l])=>n+' '+(id<l?'未解锁':(r.boost[k]??0)+' 次'));if(r.boost.star)tools.push('连消星 '+r.boost.star+' 次，先消 '+r.star+' 组');detail.append(node('p',bowling?'本关使用投球开道；每消两组再得一球。':tools.join(' · ')),node('p','种子 '+r.seed));more('难度指标与道具',detail);
  if(r.piles.length){const ol=node('ol');for(const p of r.piles)ol.append(node('li',p.map(name).join(' → ')));more('逐堆物件（从底到顶）',ol)}
- const route=node('p',r.route.join(' → '));route.className='route';more(bowling?'无道具解（投球方向与取物位置）':r.juice?'先倒左盘的无道具解（堆号与倒汁）':r.piles.length?'无道具解（堆号）':'无道具解（实例编号）',route);
- if(r.alternateRoute){const alt=node('p',r.alternateRoute.join(' → '));alt.className='route';more(r.juice?'先倒右盘的无道具解（堆号与倒汁）':r.technique==='鼓沙合奏'?'沙锤领奏的无道具解（堆号）':r.technique==='礼物包装台'?'先开绿盒的无道具解（堆号）':r.technique==='街角早餐铺'?'换一排先出餐的无道具解':r.technique==='双面录音带'?'晚翻面无道具解（堆号）':'先开另一包的无道具解（堆号）',alt)}
+ const route=node('p',r.route.join(' → '));route.className='route';more(bowling?'无道具解（投球方向与取物位置）':r.juice?'先榨橙汁 · 无道具点选顺序':r.piles.length?'无道具解（堆号）':'无道具解（实例编号）',route);
+ if(r.alternateRoute){const alt=node('p',r.alternateRoute.join(' → '));alt.className='route';more(r.juice?'先榨草莓汁 · 无道具点选顺序':r.technique==='鼓沙合奏'?'沙锤领奏的无道具解（堆号）':r.technique==='礼物包装台'?'先开绿盒的无道具解（堆号）':r.technique==='街角早餐铺'?'换一排先出餐的无道具解':r.technique==='双面录音带'?'晚翻面无道具解（堆号）':'先开另一包的无道具解（堆号）',alt)}
  card.hidden=false;document.title='第 '+id+' 关 · 好物三消逐关手册';
 }
 async function load(){

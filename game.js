@@ -1264,9 +1264,21 @@ function update(){
  windPanel.hidden=!balloons;
  if(balloons){
   const types=state.tray.map(i=>i.type),open=hasAnchorPair(balloons,types);
-  windPanel.dataset.open=String(open);
-  windPanel.querySelector('b').textContent=open?'气球可取':'气球系住';
-  windPanel.querySelector('span').textContent=open?'可取堆顶气球，至少留一对':'槽里留一对普通物件，解开气球';
+  const remaining=state.items.filter(item=>balloons.includes(item.type));
+  let heading='气球系住',caption='槽里放两个相同的普通物件';
+  if(!remaining.length){
+   heading='气球已取完';caption='继续收齐剩余目标';
+  }else if(open){
+   const heads=availableHeads(state);
+   const exposed=remaining.some(item=>heads===null||heads.has(item.id));
+   const pair=types.find(type=>!balloons.includes(type)&&types.indexOf(type)!==types.lastIndexOf(type));
+   heading=exposed?'气球可取':'气球已解开';
+   caption='留住'+boardItemName(pair)+'对子，'+(exposed?'点堆顶气球':'先清开堆顶');
+  }
+  windPanel.dataset.open=String(open&&remaining.length>0);
+  const title=windPanel.querySelector('b'),detail=windPanel.querySelector('span');
+  if(title.textContent!==heading)title.textContent=heading;
+  if(detail.textContent!==caption)detail.textContent=caption;
  }
  updateCounter();
  renderDirty=true;
@@ -1820,7 +1832,7 @@ function showLevelTip(){
   if(state.config.layout.juiceStand.counterDesign)juiceBell.refresh(state);
   clearTimeout(toastTimer);$('toast').style.opacity=0;$('toast').textContent='';return;
  }
- if(state.config.layout?.balloons){toast('先留一对普通物件，再取气球');return;}
+ if(state.config.layout?.balloons){clearTimeout(toastTimer);$('toast').style.opacity=0;return;}
  if(state.config.layout?.shelfKeys){clearTimeout(toastTimer);$('toast').style.opacity=0;return;}
  if(state.config.layout?.breakfast){clearTimeout(toastTimer);$('toast').style.opacity=0;return;}
  if(state.config.layout?.tapeTrigger!==undefined){

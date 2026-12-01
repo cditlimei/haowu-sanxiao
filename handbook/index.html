@@ -94,6 +94,7 @@ function render(id,record,group){
   info.append(guide);
  }
  if(r.orderExamples){
+  info.append(node('p','点竹筐货签，桌面会圈出当前可拿的同款。再点货签可收起提示。'));
   const table=node('table');table.className='curve';
   const header=table.createTHead().insertRow();
   for(const label of ['起手对子','首张货单','最少通关','开筐即取'])header.append(node('th',label));

@@ -1005,6 +1005,8 @@ body.game-shell { gap: 0; }
 #market-baskets{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 #market-baskets[hidden]{display:none}
 #game .market-basket{position:absolute;width:var(--basket-w,92px);height:calc(var(--basket-w,92px)*1.09);min-height:0;overflow:visible;transform:translate(-50%,-40%);pointer-events:auto;touch-action:manipulation;padding:0;color:#492e1f;background:none;border:none;border-radius:40%;box-shadow:none;cursor:help}
+#game .market-basket[aria-pressed="true"] .market-ticket{border-color:#397359;box-shadow:0 0 0 2px #4f896d,1px 3px 4px #533d2666}
+#market-baskets .market-order-mark{position:absolute;transform:translate(-50%,-50%);width:clamp(52px,18vw,85px);aspect-ratio:1;border:3px solid #fff4ce;border-radius:12px;box-shadow:inset 0 0 0 2px #326d4c,0 0 0 1px #326d4c;mask:linear-gradient(to right,#000 14px,transparent 14px calc(100% - 14px),#000 0),linear-gradient(to bottom,#000 14px,transparent 14px calc(100% - 14px),#000 0);mask-composite:intersect;pointer-events:none}
 #game .market-basket:focus-visible{outline:2px solid #306e58}
 #game .market-ticket{position:absolute;display:grid;grid-template-columns:1.5em 1fr;grid-template-rows:auto auto;align-items:center;left:50%;top:37%;transform:translate(-50%,-50%) rotate(-6deg);width:max-content;max-width:94%;padding:3px 6px 3px 3px;border:1px solid #bc955d;border-radius:3px 5px 4px 4px;background:linear-gradient(140deg,#fff9df,#ffecbc);box-shadow:1px 2px 3px #65442b77;font:750 clamp(12px,3vw,14px)/1.08 system-ui}
 #game .market-ticket img{grid-row:1/3;width:1.6em;height:1.7em;object-fit:contain}

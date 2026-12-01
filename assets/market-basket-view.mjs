@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {availableHeads} from './stack-order.mjs?rev=rotating800a';
 
 function bambooTexture(){
  const canvas=document.createElement('canvas');
@@ -50,6 +51,18 @@ export function marketBasketView(scene,field,icon,name,notify,project,invalidate
  const layer=document.createElement('div');layer.id='market-baskets';field.append(layer);
  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const views=new Map(),point=new THREE.Vector3();let activeRound,template;
+ let selected=null;
+ const marks=new Map();
+ function updateMarks(s){
+  const heads=selected&&s?.status==='playing'?availableHeads(s):null;
+  const ids=new Set(heads?s.items.filter(item=>item.type===selected.type&&heads.has(item.id)).map(item=>item.id):[]);
+  for(const [id,mark] of marks)if(!ids.has(id)){mark.remove();marks.delete(id);}
+  for(const id of ids)if(!marks.has(id)){
+   const mark=document.createElement('i');mark.className='market-order-mark';
+   mark.setAttribute('aria-hidden','true');mark.dataset.item=String(id);layer.append(mark);marks.set(id,mark);
+  }
+  for(const [basket,v] of views)v.button.setAttribute('aria-pressed',String(selected===basket));
+ }
  function discard(v){scene.remove(v.root);v.button.remove();}
  function create(b){
   template??=basketModel();const root=new THREE.Group();root.add(template.clone());scene.add(root);
@@ -59,16 +72,24 @@ export function marketBasketView(scene,field,icon,name,notify,project,invalidate
   const img=new Image();img.src=icon(b.type);img.alt='';
   const text=document.createElement('b'),count=document.createElement('small');text.textContent=name(b.type);
   ticket.append(img,text,count);button.append(ticket);layer.append(button);
-  button.onclick=e=>{e.stopPropagation();if(activeRound?.status==='playing')notify('收齐三个'+name(b.type)+'提走竹筐');};
+  button.onclick=e=>{
+   e.stopPropagation();
+   if(activeRound?.status!=='playing'||activeRound.collected[b.type]>=3)return;
+   selected=selected===b?null:b;updateMarks(activeRound);invalidate();
+   if(!selected){notify('已收起货签提示');return;}
+   const needed=3-activeRound.tray.filter(item=>item.type===b.type).length;
+   notify('还差'+needed+'个'+name(b.type)+(marks.size?'，点标记的物件':'，先移开上层物件'));
+  };
   return {root,button,count,lift:0,anchor:new THREE.Vector3()};
  }
  function refresh(s,groups){
-  if(activeRound!==s){for(const v of views.values())discard(v);views.clear();activeRound=s;}
+  if(activeRound!==s){for(const v of views.values())discard(v);views.clear();selected=null;updateMarks(null);activeRound=s;}
   const baskets=s.config.layout?.market?.baskets;
   if(!baskets?.length){layer.hidden=true;return;}
   for(const b of baskets){
    let v=views.get(b);
    if(s.collected[b.type]>=3){
+    if(selected===b)selected=null;
     if(v&&!v.lift){
      v.lift=performance.now();v.button.disabled=true;v.button.classList.add('lifting');v.anchor.copy(v.root.position);
      const head=groups.get(b.previewId);
@@ -85,12 +106,16 @@ export function marketBasketView(scene,field,icon,name,notify,project,invalidate
    const amount=s.tray.filter(i=>i.type===b.type).length;
    v.count.textContent=amount+'/3';v.button.setAttribute('aria-label',name(b.type)+'货单，已取'+amount+'个，筐底露出'+name(b.revealType));
   }
-  frame(s,groups,performance.now());
+  updateMarks(s);frame(s,groups,performance.now());
  }
  function frame(s,groups,now){
   layer.hidden=s.status!=='playing'||!views.size;
   if(!views.size)return;
   const rect=field.getBoundingClientRect();
+  for(const [id,mark] of marks){
+   const item=groups.get(id);mark.hidden=!item;if(!item)continue;
+   const pos=project(item.position);mark.style.left=(pos.x-rect.left)+'px';mark.style.top=(pos.y-rect.top)+'px';
+  }
   for(const [b,v] of views){
    const group=groups.get(b.previewId);
    if(v.lift){

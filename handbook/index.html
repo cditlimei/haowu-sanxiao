@@ -114,7 +114,8 @@ function showCollectionSteps(info,r,name){
  position.oninput=()=>draw(Number(position.value));
  draw(1);
 }
-const alternateBuckets={"0":"0-8f3ccee47707f7da.json","1":"1-7660b6a71a9cc0d2.json","2":"2-75559206fd619fb3.json","3":"3-eaf18a79a0003396.json","4":"4-fb9d115e648f50e9.json","5":"5-4723752f935fbbb1.json","6":"6-3710269e57b60cac.json","7":"7-6a86575fac2e2661.json","14":"14-aa8f922cef211108.json"};
+const alternateBuckets={"0":"0-8f3ccee47707f7da.json","1":"1-7660b6a71a9cc0d2.json","2":"2-75559206fd619fb3.json","3":"3-eaf18a79a0003396.json","4":"4-fb9d115e648f50e9.json","5":"5-4723752f935fbbb1.json","6":"6-3710269e57b60cac.json","7":"7-6c9bc48d96e4e6a1.json","8":"8-877da9d25a4fdf52.json","14":"14-aa8f922cef211108.json"};
+const alternateFilms={"1199-1-2061123591":"shots/play/1199-1-2061123591-f1052e675c18.mp4","1529-1-2061127891":"shots/play/1529-1-2061127891-6356c0130a12.mp4"};
 const alternateIndices=new Map();
 function retryOpeningImage(img,caption,url){
  img.onerror=()=>{
@@ -163,6 +164,14 @@ function render(id,record,group){
  card.replaceChildren(top,node('h2',r.title));const nav=node('nav');
  const prev=button('上一关',()=>gotoLevel(id-1)),next=button('下一关',()=>gotoLevel(id+1));prev.disabled=id<=1;next.disabled=id>=max;
  const play=node('a','试玩第 '+id+' 关');play.className='play';play.href=r.juice?game+'?level=569&stand=juice-counter&rev=juicePair569&play=handbook':r.market==='choice'?marketPlay('cup'):game+'?level='+id+'&play=handbook'+(r.main?'':'&variant='+r.v);nav.append(play,prev,next);card.append(nav);
+ const filmUrl=alternateFilms[[id,r.v,r.seed].join('-')];
+ if(filmUrl){
+  const details=node('details'),summary=node('summary','看这盘的落堆与点选实录'),video=node('video');
+  video.controls=true;video.playsInline=true;video.preload='none';video.setAttribute('aria-label','第 '+id+' 关备选 '+r.v+' 实跑录像');
+  video.style.cssText='display:block;width:100%;max-height:68vh';
+  details.addEventListener('toggle',()=>{if(details.open&&!video.hasAttribute('src'))video.src=filmUrl;else if(!details.open)video.pause()});
+  details.append(summary,video);card.append(details);
+ }
  if(group.records.length>1){const label=node('label','盘面配置 '),sel=node('select');sel.id='variant';for(const x of group.records)sel.add(new Option((x.main?'默认主线':'备选配置')+' · '+x.v,x.v));sel.value=r.v;sel.onchange=()=>gotoLevel(id,Number(sel.value));label.append(sel);const row=node('p');row.append(label);card.append(row)}
  const layout=node('div');layout.className='layout';const info=node('div');layout.append(info);card.append(layout);
  const metrics=node('div');metrics.className='stats';for(const x of [r.pace,r.seconds+' 秒',r.total+' 件','最高占槽 '+r.peak+'/'+r.cap])metrics.append(node('span',x));section(info,'难度',metrics);

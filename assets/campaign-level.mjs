@@ -1,3 +1,4 @@
+import {eleventhHundredDeal} from './eleventh-hundred.mjs';
 import {tenthHundredDeal} from './tenth-hundred.mjs';
 import {ninthHundredDeal} from './ninth-hundred.mjs';
 import {eighthHundredDeal} from './eighth-hundred.mjs?rev=rotating800a';
@@ -13,7 +14,7 @@ import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
 import {getLevel} from '../data/levels.mjs';
 import {createState} from '../rules.mjs?rev=music900a';
-import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=music900a';
+import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=chapter11';
 
 import {parcelLayout} from './parcel-orders.mjs?rev=marketPilot1';
 
@@ -35,8 +36,8 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const edition=saved?.edition??(level===5&&studyEdition==='v1'?'v1':'v2');
  pair=saved?.pair??(pair==='orange'?'orange':'cup');
  const useMarket=marketBoard&&(savedSeed===undefined||savedSeed===marketSeed(base,pair,edition));
- const tenth=tenthHundredDeal(base),ninth=ninthHundredDeal(base),eighth=eighthHundredDeal(base),seventh=seventhHundredDeal(base),sixth=sixthHundredDeal(base),fifth=fifthHundredDeal(base),fourth=fourthHundredDeal(base),third=thirdHundredDeal(base),second=secondHundredDeal(base),front=tenth??ninth??eighth??seventh??sixth??fifth??fourth??third??second??firstHundredDeal(base);
- const frontSeed=base.seed+(tenth?35022000:ninth?35019000:eighth?35018000:seventh?35017000:sixth?35016000:fifth?35015000:fourth?35014000:third?35013000:second?35012000:35011000);
+ const eleventh=eleventhHundredDeal(base),tenth=tenthHundredDeal(base),ninth=ninthHundredDeal(base),eighth=eighthHundredDeal(base),seventh=seventhHundredDeal(base),sixth=sixthHundredDeal(base),fifth=fifthHundredDeal(base),fourth=fourthHundredDeal(base),third=thirdHundredDeal(base),second=secondHundredDeal(base),front=eleventh??tenth??ninth??eighth??seventh??sixth??fifth??fourth??third??second??firstHundredDeal(base);
+ const frontSeed=base.seed+(eleventh?35023000:tenth?35022000:ninth?35019000:eighth?35018000:seventh?35017000:sixth?35016000:fifth?35015000:fourth?35014000:third?35013000:second?35012000:35011000);
  const useFront=Boolean(front&&(useMarket||savedSeed===undefined||savedSeed===frontSeed));
  const priorSeed=useFront||useMarket?undefined:savedSeed;
  const hasCurve=curveOffset(base)!==undefined;

@@ -43,24 +43,33 @@ function gotoLevel(id,v){const u=new URL(location.href);u.searchParams.set('leve
 function marketPlay(pair){
  return game+'?level=5&pair='+pair+'&deal=v2&rev=marketChoice3&play=handbook';
 }
-function collectionSteps(r){
+function collectionSteps(r,route=r.route,seals=[]){
  if(!r.piles.length||r.initialTray?.length||r.juice||r.market||
     (r.technique&&!['同堆深取','跨三堆收尾'].includes(r.technique)))return null;
  const piles=r.piles.map(p=>p.slice()),steps=[];
  let tray=[],first=0,peak=0;
- for(const lane of r.route){
+ const opened=new Set(),collected=new Map();
+ for(const lane of route){
+  if(seals.some(s=>s.lane===lane-1&&!opened.has(s.type)&&piles[s.lane].length<=s.ids.length))return null;
   const type=piles[lane-1]?.pop();
   if(type===undefined)return null;
   tray.push(type);
   const matched=tray.filter(t=>t===type).length===3;
   if(matched){tray=tray.filter(t=>t!==type);if(!first)first=steps.length+1;}
   peak=Math.max(peak,tray.length);
-  steps.push({lane,type,matched,tray:tray.slice()});
+  if(tray.length>=r.cap)return null;
+  const seal=matched&&seals.find(s=>s.type===type&&!opened.has(type));
+  if(seal)opened.add(type);
+  steps.push({lane,type,matched,seal,tray:tray.slice()});
+  if(seals.length&&matched){
+   collected.set(type,(collected.get(type)??0)+3);
+   if(r.goals.every(([t,n])=>(collected.get(t)??0)>=n))return steps;
+  }
  }
- return steps.length&&first===r.first&&peak===r.peak?steps:null;
+ return !seals.length&&steps.length&&first===r.first&&peak===r.peak?steps:null;
 }
 function showCollectionSteps(info,r,name){
- const steps=collectionSteps(r);
+ let steps=collectionSteps(r);
  if(!steps)return;
  const panel=node('details');panel.className='collection-steps';
  panel.append(node('summary','逐步查看无道具解'));info.append(panel);
@@ -73,9 +82,31 @@ function showCollectionSteps(info,r,name){
  function draw(n){
   const step=steps[n-1];position.value=n;
   action.textContent='第 '+n+' / '+steps.length+' 步 · 第 '+step.lane+' 堆取'+name(step.type)+(step.matched?'，消除一组':'');
+  if(step.seal)action.textContent+='，第 '+(step.seal.lane+1)+' 堆已拆封（'+name(step.seal.type)+'）';
   held.textContent='占槽 '+step.tray.length+' / '+r.cap+' · '+(step.tray.length?step.tray.map(name).join('、'):'槽已清空');
   position.setAttribute('aria-valuetext','第 '+n+' 步');
   previous.disabled=n===1;next.disabled=n===steps.length;
+ }
+ if(r.parcelMode==='choice'&&r.alternateRoute){
+  const load=async()=>{
+   if(!panel.open)return;
+   panel.removeEventListener('toggle',load);
+   try{
+    const {parcelLayout}=await import('../assets/parcel-orders.mjs');
+    const seals=parcelLayout(r.id,r.v,r.seed,r.piles).parcels;
+    if(!seals?.length)return;
+    const routes=[r.route,r.alternateRoute].map(route=>collectionSteps(r,route,seals));
+    if(routes.some(route=>!route?.some(step=>step.seal)))return;
+    const label=node('label','开包顺序 '),select=node('select');
+    for(const route of routes)select.append(node('option','先开 · '+name(route.find(step=>step.seal).type)));
+    select.onchange=()=>{
+     steps=routes[select.selectedIndex];position.max=steps.length;draw(1);
+    };
+    label.append(select);panel.insertBefore(label,action);
+    steps=routes[0];position.max=steps.length;draw(Number(position.value));
+   }catch(error){console.warn('双包路线读取失败',error);panel.addEventListener('toggle',load);}
+  };
+  panel.addEventListener('toggle',load);
  }
  position.oninput=()=>draw(Number(position.value));
  draw(1);

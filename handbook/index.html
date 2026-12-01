@@ -206,7 +206,7 @@ function render(id,record,group){
  if(r.parcelMode==='picnic')section(info,'怎么选第一包',node('p','点封签查看包内第一件物品，再点一次看还差几件。番茄包和鸡蛋包任选先手，先取露出的吐司。凑齐三片吐司打开主盒，再收青椒。'));
  if(r.juice){
   section(info,'怎么开盘',node('p','先挑一种水果收齐三颗。橘子配左边的橙汁杯，草莓配右边的草莓汁杯。空杯上有水果图和饮品名。'));
-  section(info,'怎么榨汁',node('p','杯签上排是原料图、果汁名和收集份数，下排是盘下能拿到的物件。原料未齐时点杯签，可以查看还差几个。沿箭头向下拖动把手，果肉受压后才会出汁。轻点可自动压到底，按住不动再松手会保留当前杯量。键盘每按一次向下键可榨四分之一杯，空格可直接压到底。橙汁是金橙色细流，杯里能看见果粒。草莓汁流得更宽，液面会起粉色泡沫。中途松手可以看杯量，再压到满杯线就能出杯。橙汁的水声明亮，草莓汁的流声更低、更慢。果汁停流时声音也会停。装满的杯子会移到桌沿的榨汁机旁。杯子落稳时会轻响一声。左边放橙汁，右边放草莓汁。通关后，两杯会一起端上托盘。'));
+  section(info,'怎么榨汁',node('p','杯签上排是原料图、果汁名和收集份数，下排是盘下能拿到的物件。原料未齐时点杯签，可以查看还差几个。沿箭头向下拖动把手，果肉受压后才会出汁。轻点可自动压到底，按住不动再松手会保留当前杯量。键盘每按一次向下键可榨四分之一杯，空格可直接压到底。橙汁是金橙色细流，杯里能看见果粒。草莓汁流得更宽，液面会起粉色泡沫。中途松手可以看杯量，再压到满杯线就能出杯。开局可先做任一口味。桌边会显示就差几个水果，点杯子可单独查看这杯的配方。橙汁的水声明亮，草莓汁的流声更低、更慢。果汁停流时声音也会停。装满的杯子会移到桌沿的榨汁机旁。杯子落稳时会轻响一声。左边放橙汁，右边放草莓汁。通关后，两杯会一起端上托盘。'));
   const servingPhoto=node('img');servingPhoto.alt='左列橙汁、右列草莓汁，上排出汁、下排满杯';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-pour-ca2951d4f779.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';const zoom=node('a');zoom.href=servingPhoto.src;zoom.append(servingPhoto);info.append(zoom);
   const film=node('details');film.append(node('summary','看两种水果榨汁实录 · 10 秒'));
   const video=node('video');video.controls=true;video.playsInline=true;video.preload='none';
@@ -274,7 +274,7 @@ function render(id,record,group){
  const opening=button('看开局图',()=>{const link=fig.querySelector('button')??fig.querySelector('a');if(link){link.focus({preventScroll:true});fig.scrollIntoView({block:'start'});}});
  opening.hidden=!r.main;
  nav.insertBefore(opening,prev);
- if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url=r.juice?'shots/play/569-press-0e884a782e0a.png':bowling?'shots/play/1000-bowling-cb1a72e529df.png':'shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+(r.juice?'fresh569c':version);
+ if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url=r.juice?'shots/play/569-press-c2aa378b2b91.png':bowling?'shots/play/1000-bowling-cb1a72e529df.png':'shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+(r.juice?'fresh569c':version);
  const a=node('a');a.href=url;a.setAttribute('aria-label','查看第 '+id+' 关开局原图');const img=node('img');img.width=390;img.height=844;img.alt='第 '+id+' 关手机开局实跑图';a.append(img);const cap=node('figcaption','开局实跑');
  img.onload=()=>{img.width=img.naturalWidth;img.height=img.naturalHeight;cap.textContent='开局实跑 · '+img.naturalWidth+' × '+img.naturalHeight;};retryOpeningImage(img,cap,url);fig.append(a,cap);img.src=url;
  if(r.market==='choice'){

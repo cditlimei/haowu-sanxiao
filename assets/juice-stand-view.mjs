@@ -224,7 +224,16 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     const tray=ready[0],recipe=recipes[tray.recipe];
     message='点'+recipe.cup+(extractedVolume(state.juiceStrokes?.[tray.side]??0)>0?'，接着榨':'，压一杯')+recipe.juice;
    }
-   else if(!guided&&['orange','uncover'].includes(guide.kind))message='收 3 个同种水果，压一杯汁';
+   else if(!guided&&['orange','uncover'].includes(guide.kind)){
+    const orders=stand.trays.filter(t=>!state.juicePours.includes(t.side)).map(t=>{
+     const recipe=recipes[t.recipe];
+     return {recipe,held:state.tray.filter(item=>item.type===recipe.type).length};
+    }).sort((a,b)=>b.held-a.held);
+    const [first,second]=orders;
+    if(first&&(!second||first.held!==second.held))message='再收 '+(3-first.held)+' 个'+first.recipe.fruit+'就能榨'+first.recipe.juice;
+    else if(first?.held)message='橘子、草莓各差 '+(3-first.held)+' 个，选一种先榨';
+    else message='先选橘子或草莓，收齐同种 3 个';
+   }
   }
   revealedLabel.hidden=true;
   if(stand.trays[0].recipe&&state.juicePours.length){
@@ -306,9 +315,10 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     if(view.actionText.data!==text)view.actionText.data=text;
    }
    view.button.dataset.ready=String(ready);
-   view.button.setAttribute('aria-disabled',String(!ready));
+   if(recipe)view.button.removeAttribute('aria-disabled');
+   else view.button.setAttribute('aria-disabled',String(!ready));
    view.button.setAttribute('aria-label',recipe?
-    (ready?pressAction:'收 3 个'+recipe.fruit)+'，'+recipe.cup+'，盘下是'+shortName(tray):
+    (ready?pressAction:'查看'+recipe.juice+'配方，已收 '+state.tray.filter(i=>i.type===recipe.type).length+' / 3 个'+recipe.fruit)+'，'+recipe.cup+'，盘下是'+shortName(tray):
     (ready?'倒满'+side+'杯，端走整盘，可拿':'这盘下面是')+shortName(tray));
   }
   if(stand.trays[0].recipe&&state.status==='playing'&&!field.inert&&!moving()&&!press.active){

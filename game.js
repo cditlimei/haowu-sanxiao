@@ -5,7 +5,7 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=juiceBell1';
 import {marketBasketView} from './assets/market-basket-view.mjs';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=counter569a';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=serve569b';
 import {juiceCharges,pourJuice} from './assets/juice-stand.mjs';
 import {parcelView} from './assets/parcel-view.mjs?rev=marketPilot1';
 import {counterRows} from './assets/breakfast-counter.mjs';
@@ -367,6 +367,7 @@ const juiceStand=juiceStandView(scene,$('playfield'),camera,boardPoint,boardItem
  layout();pileInstances.rebuild(groups.values());beep(true);finishAction(Promise.resolve());
 },()=>{renderDirty=true;});
 const juiceBell=juiceBellView($('playfield'),boardItemIcon,boardItemName,()=>{
+ if(juiceStand.moving)return;
  const orders=ringJuiceBell(state);
  if(!orders.length)return;
  cancelFlights();
@@ -714,7 +715,7 @@ function settlePanelPoses(items,positions){
 // Keep the active piece and the next one visible on each shelf. All deeper
 // stock retains its ID and stack order and comes forward when a piece is taken.
 function exposedCounterPieces(layout,positions,sealed){
- const exposed=new Map(),closed=new Set(layout.juiceStand.trays.filter(t=>!state.juicePours.includes(t.side)).map(t=>t.previewId));
+ const exposed=new Map(),previews=new Set(layout.juiceStand.trays.map(t=>t.previewId));
  const width=(camera.right-camera.left)*boardZoom,height=halfH*2;
  const rowFromTop=[.164,.495,.755],centerY=(camera.top+camera.bottom)/2-pan.y;
  const span=Math.min(width,height*1.12),size=Math.min(span*.265,height*.241)/2.98;
@@ -722,7 +723,7 @@ function exposedCounterPieces(layout,positions,sealed){
   const remaining=fan.filter(id=>groups.has(id)&&!sealed.has(id)).slice(-2);
   remaining.forEach((id,index)=>{
    const pose=positions.get(id),front=index===remaining.length-1;
-   const side=pose.x<0?-1:1,isPreview=closed.has(id);
+   const side=pose.x<0?-1:1,isPreview=previews.has(id);
    const x=side*span*.235,y=centerY+height*(.5-rowFromTop[pose.counterRow]);
    exposed.set(id,{...pose,front,counterSize:size,x:x+side*(isPreview?.23:front?0:.68)*size,
     y:y+(isPreview?-.26:front?0:.35)*size,scale:pose.scale*size*(isPreview?.79:front?1:.79)});
@@ -1312,6 +1313,7 @@ function syncChainButtons(){
  if(starButton.textContent!==caption)starButton.textContent=caption;
 }
 function select(id){
+ if(juiceStand.covers(id))return;
  if(state.config.layout?.chainStacks&&starArmed){
   const result=clearStarStack(state,id);
   if(!result)return;
@@ -1624,7 +1626,7 @@ function showResult(){
 }
 if(state.config.layout?.juiceStand?.counterDesign){
  document.querySelector('#modal-title .opening-title').textContent='鲜榨果汁摊';
- $('modal-text').textContent='三个橘子榨一杯汁，你来选先倒哪杯';
+ $('modal-text').textContent='凑齐三个橘子榨汁，倒满一杯就端走一盘';
 }
 $('primary').textContent=`开始第 ${progress.current} 关`;
 $('primary').onclick=()=>start(progress.current,progress.variant);

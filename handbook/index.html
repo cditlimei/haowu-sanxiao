@@ -48,7 +48,7 @@ function render(id,record,group){
  const r=record,name=i=>r.visual[i]??group.names[i],top=node('div','第 '+id+' 关');top.className='eyebrow';
  card.replaceChildren(top,node('h2',r.title));const nav=node('nav');
  const prev=button('上一关',()=>gotoLevel(id-1)),next=button('下一关',()=>gotoLevel(id+1));prev.disabled=id<=1;next.disabled=id>=max;
- const play=node('a','试玩第 '+id+' 关');play.className='play';play.href=r.juice?game+'?level=569&stand=juice-bell&rev=juiceBell1':r.market==='choice'?marketPlay('cup'):game+'?level='+id+(r.main?'':'&variant='+r.v);nav.append(play,prev,next);card.append(nav);
+ const play=node('a','试玩第 '+id+' 关');play.className='play';play.href=r.juice?game+'?level=569&stand=juice-counter&rev=serve569b':r.market==='choice'?marketPlay('cup'):game+'?level='+id+(r.main?'':'&variant='+r.v);nav.append(play,prev,next);card.append(nav);
  if(group.records.length>1){const label=node('label','盘面配置 '),sel=node('select');sel.id='variant';for(const x of group.records)sel.add(new Option((x.main?'默认主线':'备选配置')+' · '+x.v,x.v));sel.value=r.v;sel.onchange=()=>gotoLevel(id,Number(sel.value));label.append(sel);const row=node('p');row.append(label);card.append(row)}
  const layout=node('div');layout.className='layout';const info=node('div');layout.append(info);card.append(layout);
  const metrics=node('div');metrics.className='stats';for(const x of [r.pace,r.seconds+' 秒',r.total+' 件','最高占槽 '+r.peak+'/'+r.cap])metrics.append(node('span',x));section(info,'难度',metrics);
@@ -60,8 +60,9 @@ function render(id,record,group){
  }
  info.append(node('p','参考解共 '+r.route.length+' 步，第 '+r.first+' 步首次消除。'));
  if(r.juice){
-  const stand=node('p','三颗橘子榨一杯汁。把汁倒给左杯，就能拿托盘下的咖啡；倒给右杯，就能拿草莓。开盘顺序由你选。');
+  const stand=node('p','先凑齐三个橘子榨汁，再选要端走的托盘。杯子倒满后整盘移开，压在下面的东西留在原处。左盘下是咖啡，右盘下是草莓。点桌上的物件才会收入槽里。');
   section(info,'怎么开盘',stand);
+  const servingPhoto=node('img');servingPhoto.alt='选左盘、端走整盘、点咖啡的三步手机实跑';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-pour-495fa103671a.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';info.append(servingPhoto);
   section(info,'什么时候敲铃',node('p','每局只有一次敲铃机会。槽里和堆顶加起来有三件同款，铃就能送走这一组。送走后再检查露出的堆顶，最多连送三组。两只托盘要由你倒汁打开。'));
   section(info,'同盘面两种敲法',node('p','先拿左上方的外带咖啡。如果现在敲铃，三个橘子一起送走，马上榨出一杯汁。如果留着铃，自己凑齐第一杯汁并打开右盘，可以让草莓、橘子、蓝色小熊气球依次成组，一次送走九件。'));
   info.append(node('p','下表保留不敲铃的两条参考解。解法中的数字表示点第几堆。'));

@@ -1112,3 +1112,26 @@ body.game-shell { gap: 0; }
 #game #juice-status[data-guided="true"] .juice-progress{display:none}
 #game #board-tools .chain-star{position:static;transform:none;width:100%;margin-top:3px}
 @media(max-width:345px){#game .bell-rail{gap:5px;margin-inline:6px;padding-right:4px}.bell-model{width:34px}.bell-words small{font-size:10px}.bell-label b{font-size:13px}.bell-tickets{gap:1px}}
+
+/* The label sits above the glass; the collectible stays visible below it. */
+#game button.juice-tray .juice-serving-label {
+  top:-5%; display:grid; justify-items:center; gap:2px; transform:translate(-50%,-100%);
+}
+#game .juice-tray small {font:inherit}
+#game .juice-tray strong {font-size:1.12em}
+#game .juice-tray strong[hidden] {display:none}
+#game .juice-tray[data-ready="true"] small {font-weight:500}
+#juice-stand .juice-item-focus {
+  position:absolute; aspect-ratio:1; border:2px dashed #48806a; border-radius:50%;
+  box-shadow:0 0 0 2px #fff9dfac; transform:translate(-50%,-50%);
+  box-sizing:border-box; pointer-events:none;
+}
+#juice-stand .juice-item-focus[hidden] {display:none}
+@media(max-width:350px) {
+  #game button.juice-tray[data-ready="true"] .juice-serving-label {
+    display:flex; align-items:center; gap:4px;
+  }
+  #game button.juice-tray[data-ready="true"] small {
+    border-left:1px solid currentColor; padding-left:4px;
+  }
+}

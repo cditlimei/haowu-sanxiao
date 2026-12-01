@@ -477,3 +477,8 @@ body:has(#game.juice-counter) {
   border-bottom:1px solid #d6c8ac;
   background:linear-gradient(0deg,#fff5e2d6,transparent);
 }
+
+#game.game-table.juice-counter button.juice-tray .juice-serving-label {
+  top:-5%; padding:3px 7px; border-radius:6px;
+}
+#game.juice-counter .juice-tray[data-ready="true"] small {color:#f2eddb}

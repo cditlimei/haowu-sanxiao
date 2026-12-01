@@ -1,7 +1,7 @@
 import {hasAnchorPair} from '../balloon-wind.mjs';
 import {shelfCapacity} from '../gift-shelf.mjs';
 import {canServe,counterHeads,oppositeLane} from '../breakfast-counter.mjs';
-import {marketEdition,marketPlan,basketPreviewsMatch} from '../market-stalls.mjs';
+import {marketEdition,marketPlan,basketPreviewsMatch} from '../market-stalls.mjs?rev=marketChoice3';
 import {seventhHundredDeal,festival} from '../seventh-hundred.mjs';
 import {sixthHundredDeal,shelf} from '../sixth-hundred.mjs';
 import {fifthHundredDeal,cafe} from '../fifth-hundred.mjs';
@@ -496,7 +496,7 @@ export function design(config,...options){
   else if(config.id===500)plan={...plan,breakfast:cafe.breakfast,pace:edition.pace,piles:cafe.piles.map(p=>[...p]),route:[...cafe.route],alternateRoute:[...cafe.alternateRoute]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
- if(marketEdition(config)&&(!options.length||options[9]))plan=marketPlan(plan,config,options[10]);
+ if(marketEdition(config)&&(!options.length||options[9]))plan=marketPlan(plan,config,options[10],options[11]);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
  return options.length?plan:withParcelPlan(config,plan);
 }

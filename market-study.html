@@ -3,10 +3,19 @@
 </style></head><body><main><article><h1></h1><p></p><small></small><textarea hidden rows="4" maxlength="500" aria-label="试玩回答"></textarea><button></button></article></main><iframe title="货单试玩" hidden></iframe>
 <script type="module">
 const $=s=>document.querySelector(s),main=$('main'),frame=$('iframe'),field=$('textarea'),button=$('button'),note=$('small');
-const key='market-study-observation-v1';
-let run;
-try{run=JSON.parse(sessionStorage.getItem(key));}catch{}
-if(!run || !Array.isArray(run.order)||!['intro','play','question','done'].includes(run.phase)){
+const legacyKey='market-study-observation-v1',currentKey='market-study-observation-board-v2';
+function load(key){
+ try{
+  const item=JSON.parse(sessionStorage.getItem(key));
+  if(item&&Array.isArray(item.order)&&Array.isArray(item.rows)&&['intro','play','question','done'].includes(item.phase))return item;
+ }catch{}
+}
+const legacy=load(legacyKey),current=load(currentKey);
+const requestedDeal=new URLSearchParams(location.search).get('deal');
+const edition=requestedDeal==='v1'||(requestedDeal!=='v2'&&!current&&legacy)?'v1':'v2';
+const key=edition==='v1'?legacyKey:currentKey;
+let run=edition==='v1'?legacy:current;
+if(!run){
  const flipped=(crypto.getRandomValues(new Uint8Array(1))[0]&1)===1;
  run={order:flipped?['orange','cup']:['cup','orange'],rows:[],phase:'intro'};
 }
@@ -14,8 +23,8 @@ const write=()=>sessionStorage.setItem(key,JSON.stringify(run));
 function card(title,body,action,fn){frame.hidden=true;main.hidden=false;$('h1').textContent=title;$('p').textContent=body;note.textContent='';field.hidden=true;button.textContent=action;button.onclick=fn;}
 function play(fresh){
  const i=run.rows.length;run.phase='play';write();
- if(fresh){for(const name of ['goodthings-round-v1','goodthings-progress-v2','first-outcome-v2'])sessionStorage.removeItem('market-study-'+(i+1)+'-'+name);}
- frame.src='./?level=5&study=market&trial='+(i+1)+'&pair='+run.order[i]+'&rev=marketStudy2';frame.hidden=false;main.hidden=true;
+ if(fresh){for(const name of ['goodthings-round-v1','goodthings-progress-v2','first-outcome-v2'])sessionStorage.removeItem((edition==='v1'?'market-study-':'market-study-v2-')+(i+1)+'-'+name);}
+ frame.src='./?level=5&study=market&trial='+(i+1)+'&pair='+run.order[i]+'&deal='+edition+'&rev=marketChoice3';frame.hidden=false;main.hidden=true;
 }
 const typeNames={6:'草莓',4:'小鸭'};
 const prompts={
@@ -44,13 +53,14 @@ function choiceText(row){
  }
 }
 function done(){
- const text=run.rows.map((r,i)=>'第 '+(i+1)+' 局　'+(r.initialPair==='cup'?'杯子对子':'橘子对子')+'　'+choiceText(r)+'　理由 '+(r.reason||'未填写')).join('\n');
+ const text=run.rows.map((r,i)=>'第 '+(i+1)+' 局（盘面 '+edition+'）　'+(r.initialPair==='cup'?'杯子对子':'橘子对子')+'　'+choiceText(r)+'　理由 '+(r.reason||'未填写')).join('\n');
  card('两局试玩完成','两局的记录在下面，可以复制给邀请你试玩的人。','复制试玩记录',async()=>{try{await navigator.clipboard.writeText(text);button.textContent='已复制';}catch{field.focus();field.select();}});
  field.hidden=false;field.readOnly=true;field.value=text;
 }
 window.addEventListener('message',e=>{
  const m=e.data;
  if(e.origin!==location.origin||e.source!==frame.contentWindow||run.phase!=='play'||m?.kind!=='market-observation'||String(run.rows.length+1)!==m.trial)return;
+ if((m.edition??'v1')!==edition||(m.pair!==run.order[run.rows.length]&&(m.pair||edition!=='v1')))return;
  const outcome=m.outcome??'unknown';
  if(!Object.hasOwn(prompts,outcome))return;
  if(outcome==='manual'&&!Object.hasOwn(typeNames,m.first))return;

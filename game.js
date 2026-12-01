@@ -2,7 +2,7 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=marketPilot1';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=marketChoice3';
 import {marketBasketView} from './assets/market-basket-view.mjs';
 import {parcelView} from './assets/parcel-view.mjs?rev=marketPilot1';
 import {counterRows} from './assets/breakfast-counter.mjs';
@@ -128,14 +128,20 @@ function renderItemIcon(item){
  iconScene.remove(item);
  return iconR.domElement.toDataURL();
 }
-const marketStudy=new URLSearchParams(location.search).get('study')==='market';
-const marketTrial=new URLSearchParams(location.search).get('trial')==='2'?'2':'1';
-const gameStorage=marketStudy?'sessionStorage':'localStorage';
-const studyPrefix=marketStudy?'market-study-'+marketTrial+'-':'';
+const requested=new URLSearchParams(location.search);
+const marketStudy=requested.get('study')==='market';
+const marketTrial=requested.get('trial')==='2'?'2':'1';
+const requestedPair=['cup','orange'].includes(requested.get('pair'))?requested.get('pair'):undefined;
+const requestedDeal=['v1','v2'].includes(requested.get('deal'))?requested.get('deal'):undefined;
+const studyDeal=requestedDeal??(marketStudy?'v1':undefined);
+const marketPreview=!marketStudy&&requestedDeal&&requestedPair;
+const gameStorage=marketStudy||marketPreview?'sessionStorage':'localStorage';
+const studyPrefix=marketStudy?(studyDeal==='v1'?'market-study-':'market-study-v2-')+marketTrial+'-':
+ marketPreview?'market-preview-'+requestedDeal+'-'+requestedPair+'-':'';
 const progressKey=studyPrefix+'goodthings-progress-v2';
 let progress={current:1,completed:[]};try{const p=JSON.parse(window[gameStorage].getItem(progressKey));if(p&&LEVELS.some(l=>l.id===p.current)){progress={current:p.current,variant:getLevelVariants(p.current).some(v=>v.variant===p.variant)?p.variant:undefined,completed:Array.isArray(p.completed)?p.completed.filter(n=>LEVELS.some(l=>l.id===n)):[]};}}catch{}
-const requested=new URLSearchParams(location.search);const requestedLevel=Number(requested.get('level'));if(requested.has('level')&&LEVELS.some(l=>l.id===requestedLevel)){progress.current=requestedLevel;const variant=Number(requested.get('variant'));progress.variant=requested.has('variant')&&getLevelVariants(requestedLevel).some(v=>v.variant===variant)?variant:undefined;}
-const requestedPair=['cup','orange'].includes(requested.get('pair'))?requested.get('pair'):undefined;
+const requestedLevel=Number(requested.get('level'));if(requested.has('level')&&LEVELS.some(l=>l.id===requestedLevel)){progress.current=requestedLevel;const variant=Number(requested.get('variant'));progress.variant=requested.has('variant')&&getLevelVariants(requestedLevel).some(v=>v.variant===variant)?variant:undefined;}
+
 function saveProgress(){try{window[gameStorage].setItem(progressKey,JSON.stringify(progress));}catch{}}
 function updateLevelAddress(id,variant){
  const url=new URL(location.href);
@@ -152,14 +158,17 @@ try{
  if(knownSave){
   const checkpoint=JSON.parse(knownSave);
   savedRound=restoreRound(checkpoint,progress.current,progress.variant,(id,v)=>createCampaignState(id,v,checkpoint.seed))??restoreRound(checkpoint,progress.current,progress.variant);
-  if(savedRound&&progress.current===5&&requestedPair&&savedRound.state.config.layout?.market?.pair!==requestedPair)savedRound=null;
+  if(savedRound&&progress.current===5){
+   const market=savedRound.state.config.layout?.market;
+   if((requestedPair&&market?.pair!==requestedPair)||(studyDeal&&market?.edition!==studyDeal))savedRound=null;
+  }
   if(!savedRound&&progress.variant===undefined&&!requested.has('level')&&getLevelVariants(progress.current).some(config=>config.introSequence)){
    savedRound=restoreRound(checkpoint,progress.current,0);
    if(savedRound)progress.variant=0;
   }
  }
 }catch{}
-let state=savedRound?.state??createCampaignState(progress.current,progress.variant,undefined,requestedPair);
+let state=savedRound?.state??createCampaignState(progress.current,progress.variant,undefined,requestedPair,studyDeal);
 const observationKey=studyPrefix+'first-outcome-v2';
 let firstObservation=null;
 function studyingBasketOrders(){
@@ -167,7 +176,7 @@ function studyingBasketOrders(){
 }
 function observeFirstOrder(outcome,type=null){
  if(!studyingBasketOrders()||firstObservation)return;
- firstObservation={kind:'market-observation',trial:marketTrial,pair:state.config.layout.market.pair,
+ firstObservation={kind:'market-observation',trial:marketTrial,pair:state.config.layout.market.pair,edition:state.config.layout.market.edition,
   outcome,first:outcome==='manual'?type:null,status:state.status};
  if(outcome==='vacuum')firstObservation.assistedType=type;
  try{sessionStorage.setItem(observationKey,JSON.stringify(firstObservation));}catch{}
@@ -176,7 +185,7 @@ function observeFirstOrder(outcome,type=null){
 if(studyingBasketOrders()){
  try{
   const stored=JSON.parse(sessionStorage.getItem(observationKey));
-  if(stored?.kind==='market-observation'&&stored.trial===marketTrial&&stored.pair===state.config.layout.market.pair)firstObservation=stored;
+  if(stored?.kind==='market-observation'&&stored.trial===marketTrial&&stored.pair===state.config.layout.market.pair&&(stored.edition??'v1')===state.config.layout.market.edition)firstObservation=stored;
  }catch{}
  if(firstObservation)parent.postMessage(firstObservation,location.origin);
  else if(savedRound&&state.config.layout.market.baskets.some(b=>state.collected[b.type]>=3))observeFirstOrder('unknown');
@@ -1341,7 +1350,8 @@ async function start(l=1,variant){
  contactPile=null;
  setDropCamera(0);
  level=l;
- state=createCampaignState(l,variant,undefined,requestedPair??(l===state.level?state.config.layout?.market?.pair:undefined));
+ const priorDeal=l===state.level?state.config.layout?.market:undefined;
+ state=createCampaignState(l,variant,undefined,requestedPair??priorDeal?.pair,studyDeal??priorDeal?.edition);
  starArmed=false;
  shuffleCount=0;
  pileKey=null;

@@ -1,4 +1,4 @@
-import {marketEdition,marketSeed} from './market-stalls.mjs';
+import {marketEdition,marketSeed} from './market-stalls.mjs?rev=marketChoice3';
 import {seventhHundredDeal} from './seventh-hundred.mjs';
 import {sixthHundredDeal} from './sixth-hundred.mjs';
 import {fifthHundredDeal} from './fifth-hundred.mjs';
@@ -9,16 +9,26 @@ import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
 import {getLevel} from '../data/levels.mjs?rev=opening25';
 import {createState} from '../rules.mjs?rev=marketPilot1';
-import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=marketPilot1';
+import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=marketChoice3';
 
 import {parcelLayout} from './parcel-orders.mjs?rev=marketPilot1';
 
 const compiled=new WeakMap();
-export function campaignConfig(level,variant,savedSeed,pair='cup'){
+function savedMarketDeal(base,seed){
+ for(const edition of ['v2','v1']){
+  for(const pair of ['cup','orange']){
+   if(marketSeed(base,pair,edition)===seed)return {edition,pair};
+  }
+ }
+}
+export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='v2'){
  const base=getLevel(level,variant);
  if(level<=2||base.layout?.chainStacks||base.layout?.spreadTriples)return base;
- if(level===5 && savedSeed===marketSeed(base,'orange'))pair='orange';
- const useMarket=marketEdition(base)&&(savedSeed===undefined||savedSeed===marketSeed(base,pair));
+ const marketBoard=marketEdition(base);
+ const saved=marketBoard&&level===5&&savedSeed!==undefined?savedMarketDeal(base,savedSeed):null;
+ const edition=saved?.edition??(level===5&&studyEdition==='v1'?'v1':'v2');
+ pair=saved?.pair??(pair==='orange'?'orange':'cup');
+ const useMarket=marketBoard&&(savedSeed===undefined||savedSeed===marketSeed(base,pair,edition));
  const seventh=seventhHundredDeal(base),sixth=sixthHundredDeal(base),fifth=fifthHundredDeal(base),fourth=fourthHundredDeal(base),third=thirdHundredDeal(base),second=secondHundredDeal(base),front=seventh??sixth??fifth??fourth??third??second??firstHundredDeal(base);
  const frontSeed=base.seed+(seventh?35017000:sixth?35016000:fifth?35015000:fourth?35014000:third?35013000:second?35012000:35011000);
  const useFront=Boolean(front&&(useMarket||savedSeed===undefined||savedSeed===frontSeed));
@@ -49,9 +59,9 @@ export function campaignConfig(level,variant,savedSeed,pair='cup'){
  const lateSeed=revised&&!originalTransition?base.seed+35007000:previousLateSeed;
  const useLate=late&&(baselineSeed===undefined||baselineSeed===lateSeed);
  const useCadence=cadence&&(baselineSeed===undefined||baselineSeed===cadenceSeed||useOpening||useLate);
- const cacheable=(!marketEdition(base)||useMarket&&pair==='cup')&&(!front||useFront)&&!legacyOpening&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
+ const cacheable=(!marketBoard||useMarket&&pair==='cup'&&edition==='v2')&&(!front||useFront)&&!legacyOpening&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
  if(cacheable&&compiled.has(base))return compiled.get(base);
- const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening,useFront,useMarket,pair);
+ const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening,useFront,useMarket,pair,edition);
  const piles=plan.piles;
  const counts=new Map();
  for(const type of piles.flat())counts.set(type,(counts.get(type)??0)+1);
@@ -60,8 +70,8 @@ export function campaignConfig(level,variant,savedSeed,pair='cup'){
  const ids=new Map(inventory.map(({type,count})=>[type,Array.from({length:count},()=>id++)]));
  const fans=piles.map(pile=>pile.map(type=>ids.get(type).pop()));
  for(const type of plan.initialTray??[])inventory.find(row=>row.type===type).count++;
- const market=plan.market&&{...plan.market,dealSeed:marketSeed(base),initialTray:plan.initialTray??[],baskets:plan.market.baskets.map(b=>({...b,ids:[...fans[b.lane]],previewId:fans[b.lane].at(-1)}))};
- const seed=useMarket?marketSeed(base,pair):useFront?frontSeed:useCurve?curveSeed:useLate?lateSeed:useOpening?openingSeed:useCadence?cadenceSeed:useSample?sampleSeed:tuned?base.seed+35002000:oldSeed;
+ const market=plan.market&&{...plan.market,edition,dealSeed:marketSeed(base,'cup',edition),initialTray:plan.initialTray??[],baskets:plan.market.baskets.map(b=>({...b,ids:[...fans[b.lane]],previewId:fans[b.lane].at(-1)}))};
+ const seed=useMarket?marketSeed(base,pair,edition):useFront?frontSeed:useCurve?curveSeed:useLate?lateSeed:useOpening?openingSeed:useCadence?cadenceSeed:useSample?sampleSeed:tuned?base.seed+35002000:oldSeed;
  const config={...base,...(market?{title:market.kind==='tutorial'?'草莓开筐':market.kind==='choice'?'赶集双货单':'早餐摊开张'}:{}),...(plan.balloons?{title:'气球游园会'}:{}),...(plan.shelfKeys?{title:'礼物包装台'}:{}),...(useFront&&level===100?{title:'百关野餐盒'}:{}),...(plan.breakfast?{title:'街角早餐铺'}:{}),...(plan.tapeTrigger!==undefined?{title:'双面录音带'}:{}),...(plan.ballKit?{title:'三球全能赛'}:{}),...(plan.stageRelay?{title:'庙会换台'}:{}),seed,inventory,
   goals:plan.goals,boosters:{...base.boosters,star:plan.starAfter?1:0},
   layout:{...base.layout,aspect:.675,bounds:[.035,.08,.965,.89],fans,...(market?{market}:{}),...(plan.balloons?{balloons:plan.balloons}:{}),...(plan.shelfKeys?{shelfKeys:plan.shelfKeys}:{}),...(plan.breakfast?{breakfast:plan.breakfast}:{}),...(plan.tapeTrigger!==undefined?{tapeTrigger:plan.tapeTrigger}:{}),...(plan.ballKit?{ballKit:plan.ballKit}:{}),...(plan.stageRelay?{stageRelay:true}:{}),...parcelLayout(level,base.variant,seed,fans),chainStacks:true,starAfter:plan.starAfter},
@@ -69,6 +79,6 @@ export function campaignConfig(level,variant,savedSeed,pair='cup'){
  if(cacheable)compiled.set(base,config);
  return config;
 }
-export function createCampaignState(level,variant,savedSeed,pair){
- return createState(level,variant,campaignConfig(level,variant,savedSeed,pair));
+export function createCampaignState(level,variant,savedSeed,pair,studyEdition){
+ return createState(level,variant,campaignConfig(level,variant,savedSeed,pair,studyEdition));
 }

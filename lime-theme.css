@@ -823,20 +823,6 @@ body.game-shell { gap: 0; }
   #game.game-table .hud-actions { grid-area: 2 / 3; }
 }
 
-#game #pause-configuration { margin-top: 8px; text-align: left; }
-#game #pause-configuration .board-options-row { display: grid; gap: 4px; }
-#game #pause-configuration select {
-  width: 100%;
-  min-height: 44px;
-  padding-inline: 8px;
-  border: 1px solid #d6bc8a;
-  border-radius: 9px;
-  color: var(--ink);
-  background: #fffaf0;
-  font: inherit;
-  font-size: 16px;
-}
-
 #game.game-table.vinyl-lesson {background:radial-gradient(ellipse at top left,#fffdf5,#ede3d1);color:#293c57}
 #game.game-table.vinyl-lesson #level {color:#293c57}
 #game.game-table.vinyl-lesson #playfield {border-image:none;border:5px solid #b4c39a;background:linear-gradient(145deg,#e7e0d1,#f8f2e5 42%,#f0eadf);box-shadow:inset 2px 5px 9px #81735336,0 4px 8px #705f422b}
@@ -929,16 +915,6 @@ body.game-shell { gap: 0; }
 #game .dialog:has(.pause-title) #sound small { color:inherit; font-size:11px; }
 #game .dialog:has(.pause-title) #modal-levels { left:67%; }
 #game .dialog:has(.pause-title) #primary { bottom:calc(max(2.6%,env(safe-area-inset-bottom)) + 55px); }
-#game .dialog:has(.pause-title) #pause-configuration {
-  position:absolute; top:27%; left:12%; width:76%; margin:0; padding:0;
-}
-#game .dialog:has(.pause-title) #configuration-row:not([hidden]) {
-  background:#fff5dfed; border-radius:12px; padding:8px 12px;
-}
-@container (min-aspect-ratio:13/10) {
-  #game .dialog:has(.pause-title) #pause-configuration { top:3%; left:auto; right:2%; width:36%; }
-}
-
 .parcel-layer{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .parcel-layer[hidden],.sealed-parcel[hidden]{display:none}
 #game .sealed-parcel{position:absolute;transform:translate(-50%,-50%) rotate(-5deg);width:clamp(63px,18vw,86px);height:clamp(52px,14vw,66px);padding:0;min-height:0;pointer-events:auto;touch-action:manipulation;cursor:pointer;border:1px solid #965f31;border-radius:7px 8px 10px 8px;background:linear-gradient(90deg,transparent 16%,#216559 16.5%,#3f8b76 25%,#205b4c 26%,transparent 26.5%),linear-gradient(168deg,#fae6ac 0%,#dfb773 62%,#c19555 63%,#c99d61 88%,#af7f45);box-shadow:inset 0 2px 1px #fff3c9,inset -2px -4px 1px #af8149,0 4px 7px #523b2855}

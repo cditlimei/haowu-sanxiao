@@ -8,7 +8,8 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=chapter12';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=flow569';
+import {pressPreview} from './assets/fruit-press.mjs?rev=cover569';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=cover569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {parcelView} from './assets/parcel-view.mjs?rev=sealPeek1';
 import {counterRows} from './assets/breakfast-counter.mjs';
@@ -1610,21 +1611,17 @@ function updateConfiguration(){
   new Option(config.introSequence?(config===variants[0]?config.title:'上版连续挑战'):config.detailed?'资料配置 '+config.variant:variants[0].introSequence?config.title:config.referenceOnly?'录像计数 · 立体盘面':'录像参考',config.variant??0)));
  options.value=state.config.variant??0;
  const canSwitch=variants.length>1;
- const inPause=Boolean(state.config.introSequence);
- const row=$('configuration-row');
- if(inPause)$('pause-configuration').append(row);
- else $('board-tools').prepend(row);
  const canZoom=usesPileLayout();
  $('quick-zoom').hidden=!canZoom||state.config.inventory.reduce((count,item)=>count+item.count,0)<60;
  const hasReference=false;
- $('board-controls').hidden=!(canSwitch&&!inPause||canZoom||hasReference);
+ $('board-controls').hidden=!(canSwitch||canZoom||hasReference);
  $('configuration-row').hidden=!canSwitch;
  $('zoom-controls').hidden=!canZoom;
  $('board-reference').hidden=!hasReference;
  setBoardTools(false);
 }
 
-function modal(title,text,primary,fn,secondary=false){$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('pause-configuration').hidden=!(secondary&&state.config.introSequence);$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
+function modal(title,text,primary,fn,secondary=false){$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
 function finishOpening(){
  // Asset preparation and falling objects may finish behind the level menu.
  if(levelMenuReturn){
@@ -1809,6 +1806,12 @@ function interruptedJuice(){
  const tray=state.config.layout?.juiceStand?.trays.find(t=>t.side===side);
  return recipes[tray?.recipe]?.juice;
 }
+function showPressCover(){
+ const side=state.juicePressSide;
+ const tray=state.config.layout?.juiceStand?.trays.find(t=>t.side===side);
+ const recipe=recipes[tray?.recipe];
+ if(recipe)$('modal-text').after(pressPreview(recipe,state.juiceStrokes?.[side]??0,boardItemIcon));
+}
 function resume(){
  savedRound=null;
  state.status='playing';
@@ -1922,6 +1925,7 @@ $('pause').onclick=()=>{
  const juice=interruptedJuice();
  modal(counter?'鲜榨果汁摊':'游戏暂停',(juice?'杯量已保留 · ':counter?'已暂停 · ':'第 '+level+' 关 · ')+'剩余 '+$('timer').textContent,juice?'继续压'+juice:'继续游戏',resume,true);
  applyCoverTitle(true);
+ if(juice)showPressCover();
 };
 window.addEventListener('blur',()=>{
  if(!graphicsRecovery.active&&state.status==='playing'&&interruptedJuice())$('pause').click();
@@ -2157,6 +2161,7 @@ localizedIcons.clear();
 updateConfiguration();
 lastTime=performance.now();
 rebuild(false,savedRound?.boardOrder);
+if(savedRound&&interruptedJuice())showPressCover();
 $('primary').textContent=savedRound&&interruptedJuice()?'继续压'+interruptedJuice():savedRound||savedBowling?'继续上次游戏':`开始第 ${progress.current} 关`;
 $('primary').onclick=savedRound?resume:()=>start(progress.current,progress.variant);
 $('primary').removeAttribute('aria-busy');

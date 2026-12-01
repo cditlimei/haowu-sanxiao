@@ -96,6 +96,20 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
  }
 
 }
+const extractedVolume=stroke=>Math.max(0,(stroke-.14)/.86);
+
+export function pressPreview(recipe,stroke,icon){
+ const canvas=document.createElement('canvas');
+ canvas.width=800;canvas.height=550;canvas.className='press-preview';
+ const volume=extractedVolume(stroke);
+ canvas.setAttribute('role','img');
+ canvas.setAttribute('aria-label',recipe.juice+'，杯量约 '+Math.round(volume*100)+'%');
+ const ctx=canvas.getContext('2d');ctx.scale(2,2);
+ const fruit=new Image();
+ const draw=()=>paintPress(ctx,recipe,fruit,1,stroke,volume,0,0,true,false);
+ fruit.onload=draw;fruit.src=icon(recipe.type);draw();
+ return canvas;
+}
 export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  const dialog=document.createElement('section');dialog.className='fruit-press';dialog.hidden=true;dialog.setAttribute('role','dialog');dialog.setAttribute('aria-label','手压榨汁机');
  const card=document.createElement('div');card.className='press-card';
@@ -125,7 +139,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   if(auto)stroke=auto.from+(1-auto.from)*Math.min(1,(now-auto.time)/auto.ms);
   order.strokes[order.side]=stroke;
   const dt=Math.min(80,Math.max(0,now-lastPaint));lastPaint=now;
-  const extracted=Math.max(0,(stroke-.14)/.86);
+  const extracted=extractedVolume(stroke);
   const remaining=Math.max(0,extracted-volume);
   flow=Math.min(1,remaining*11);
   if(remaining<.001)volume=extracted;
@@ -197,7 +211,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   for(const [el] of heldControls)el.inert=true;
   order={recipe,side,strokes};caller=returnTo;fruit=new Image();fruit.src=icon(recipe.type);stroke=strokes[side]??0;startY=null;auto=null;finished=0;
   dialog.hidden=false;dialog.dataset.recipe=side;dialog.dataset.phase=stroke?'paused':'loaded';dialog.style.setProperty('--juice-color',recipe.dark);
-  volume=Math.max(0,(stroke-.14)/.86);
+  volume=extractedVolume(stroke);
   title.textContent='鲜榨'+recipe.juice;status.textContent=restHint();handle.textContent='压下把手';handle.title='可向下拖动压杆，或轻点完成一压';handle.removeAttribute('aria-disabled');
   handle.setAttribute('aria-label','压下把手榨'+recipe.juice);handle.focus({preventScroll:true});
   flow=0;lastPaint=performance.now();opened=stroke?lastPaint-560:lastPaint;fruit.onload=requestDraw;requestDraw();

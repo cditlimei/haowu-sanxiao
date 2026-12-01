@@ -10,12 +10,12 @@ export function watchGraphics(canvases, {onHold, onRestore, onReturn}) {
   action.textContent = recovered ? '回到游戏' : '重新载入';
   action.onclick = () => {
    if (!recovered) { location.reload(); return; }
-   onReturn();
    panel.close();
    panel.remove();
    panel = null;
    release();
    waiting = null;
+   onReturn();
   };
  }
 

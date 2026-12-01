@@ -1,6 +1,6 @@
 import {duetView,drumBeat} from './assets/duet-view.mjs';
 import {coveredBoard} from './assets/eighth-hundred.mjs?rev=rotating800a';
-import {watchGraphics} from './assets/graphics-recovery.mjs';
+import {watchGraphics} from './assets/graphics-recovery.mjs?rev=pressResume1';
 import {juiceBellView} from './assets/juice-bell-view.mjs?rev=counter569a';
 import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
@@ -1803,9 +1803,16 @@ async function prepareRoundAssets(){
 
 }
 
+function interruptedJuice(){
+ const side=state.juicePressSide;
+ if(!side)return null;
+ const tray=state.config.layout?.juiceStand?.trays.find(t=>t.side===side);
+ return recipes[tray?.recipe]?.juice;
+}
 function resume(){
  savedRound=null;
  state.status='playing';
+ $('modal').hidden=true;
  renderDirty=true;
  marketBaskets.refresh(state,groups);
  juiceStand.refresh(state,groups);
@@ -1813,7 +1820,6 @@ function resume(){
  parcels.refresh(state);
  parcels.position(state,groups);
  lastTime=performance.now();
- $('modal').hidden=true;
  updateStarterGuide();
  saveRound();
 }
@@ -1905,7 +1911,7 @@ if(level===1000&&state.config.variant===6&&!savedRound){
  document.querySelector('#modal-title .opening-title').textContent='千关保龄球';
  $('modal-text').textContent=savedBowling?'接着收集，已开的球道和收纳槽都会保留。':'先投一球打开后堆。每消两组同款，再得一次投球。';
 }
-if(savedRound)$('modal-text').textContent='第 '+level+' 关 · 接着收集';
+if(savedRound)$('modal-text').textContent=interruptedJuice()?'第 '+level+' 关 · 杯量已保留':'第 '+level+' 关 · 接着收集';
 $('pause').onclick=()=>{
  if(state.status!=='playing')return;
  juiceStand.closePress();juiceBell.stop();
@@ -1913,9 +1919,13 @@ $('pause').onclick=()=>{
  saveRound();
  updateTimer();
  const counter=state.config.layout?.juiceStand?.counterDesign;
- modal(counter?'鲜榨果汁摊':'游戏暂停',(counter?'已暂停 · ':'第 '+level+' 关 · ')+'剩余 '+$('timer').textContent,'继续游戏',resume,true);
+ const juice=interruptedJuice();
+ modal(counter?'鲜榨果汁摊':'游戏暂停',(juice?'杯量已保留 · ':counter?'已暂停 · ':'第 '+level+' 关 · ')+'剩余 '+$('timer').textContent,juice?'继续压'+juice:'继续游戏',resume,true);
  applyCoverTitle(true);
 };
+window.addEventListener('blur',()=>{
+ if(!graphicsRecovery.active&&state.status==='playing'&&interruptedJuice())$('pause').click();
+});
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden||graphicsRecovery.active)return;
  cancelFlights();
@@ -2134,7 +2144,10 @@ const graphicsRecovery=watchGraphics([canvas,iconR.domElement],{
   renderer.shadowMap.needsUpdate=true;
   renderDirty=true;
  },
- onReturn(){lastTime=performance.now();}
+ onReturn(){
+  lastTime=performance.now();
+  if(state.status==='playing'&&interruptedJuice())juiceStand.refresh(state,groups);
+ }
 });
 function frame(now){if(bowlingFrame){lastTime=now;requestAnimationFrame(frame);return;}if(graphicsRecovery.active){requestAnimationFrame(frame);return;}if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty||juiceStand.moving)juiceStand.frame(state,groups,now);if(renderDirty){if(coveredHead!==null||nextHead!==null)positionLid();if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
 $('secondary').disabled=true;
@@ -2144,7 +2157,7 @@ localizedIcons.clear();
 updateConfiguration();
 lastTime=performance.now();
 rebuild(false,savedRound?.boardOrder);
-$('primary').textContent=savedRound||savedBowling?'继续上次游戏':`开始第 ${progress.current} 关`;
+$('primary').textContent=savedRound&&interruptedJuice()?'继续压'+interruptedJuice():savedRound||savedBowling?'继续上次游戏':`开始第 ${progress.current} 关`;
 $('primary').onclick=savedRound?resume:()=>start(progress.current,progress.variant);
 $('primary').removeAttribute('aria-busy');
 $('primary').disabled=false;

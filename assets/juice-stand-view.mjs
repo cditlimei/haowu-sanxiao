@@ -116,7 +116,7 @@ function makeModels(counterDesign=false,matched=false){
  return {station:press(),left:plate('left'),right:plate('right'),jug:glassware(true),stream};
 }
 
-export function juiceStandView(scene,field,camera,project,name,icon,pour,invalidate,sound,checkpoint){
+export function juiceStandView(scene,field,camera,project,name,icon,pour,invalidate,sound,checkpoint,select){
  const layer=document.createElement('div');layer.id='juice-stand';layer.hidden=true;field.append(layer);
  const status=document.createElement('div');status.id='juice-status';status.hidden=true;status.setAttribute('role','status');
  const hint=document.createElement('b'),progress=document.createElement('span');
@@ -124,11 +124,15 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  const fruit=Array.from({length:3},()=>progress.appendChild(document.createElement('img')));
  status.append(hint,progress);field.before(status);
  const cues=juiceStandCues(layer,project);
- const focus=document.createElement('i');focus.className='juice-item-focus';focus.hidden=true;focus.setAttribute('aria-hidden','true');layer.append(focus);
+ const focus=document.createElement('i');focus.className='juice-item-focus';focus.hidden=true;layer.append(focus);
  const toggle=document.createElement('button');toggle.id='bell-guide-toggle';toggle.type='button';
  toggle.textContent='看提示';toggle.setAttribute('aria-pressed','false');status.append(toggle);
- const revealedLabel=document.createElement('span');revealedLabel.className='revealed-item-label';focus.append(revealedLabel);
+ const revealedLabel=document.createElement('button');revealedLabel.type='button';revealedLabel.className='revealed-item-label';focus.append(revealedLabel);
  let guide=null,guided=false,lastGroups=null,readyItemId=null;
+ revealedLabel.onclick=()=>{
+  if(round?.status!=='playing'||press.active||moving()||focus.hidden||revealedLabel.hidden)return;
+  if(availableHeads(round)?.has(readyItemId))select(readyItemId);
+ };
  toggle.onclick=()=>{
   if(!round?.config.layout?.juiceStand||round.status!=='playing')return;
   guided=!guided;toggle.setAttribute('aria-pressed',String(guided));

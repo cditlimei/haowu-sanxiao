@@ -8,7 +8,7 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=music900a';
 import {marketBasketView} from './assets/market-basket-view.mjs';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fresh569c';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=pickup569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {parcelView} from './assets/parcel-view.mjs?rev=marketPilot1';
 import {counterRows} from './assets/breakfast-counter.mjs';
@@ -418,7 +418,7 @@ const marketBaskets=marketBasketView(scene,$('playfield'),boardItemIcon,boardIte
 const juiceStand=juiceStandView(scene,$('playfield'),camera,boardPoint,boardItemName,boardItemIcon,side=>{
  if(!pourJuice(state,side))return;
  layout();pileInstances.rebuild(groups.values());beep(true);finishAction(Promise.resolve());
-},()=>{renderDirty=true;},pressSound,saveRound);
+},()=>{renderDirty=true;},pressSound,saveRound,select);
 const juiceBell=juiceBellView($('playfield'),boardItemIcon,boardItemName,()=>{
  if(juiceStand.operating)return;
  const orders=ringJuiceBell(state);

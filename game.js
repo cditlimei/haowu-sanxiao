@@ -1722,13 +1722,21 @@ function applyCoverTitle(paused=false){
  title.textContent=heading.textContent;
  heading.replaceChildren(title);
 }
+function nextRoundLabel(next){
+ if(next===null)return '查看我的关卡';
+ const config=campaignConfig(next);
+ const pace=config.accuracy?.split(' · ')[0];
+ const challenge=['挑战','深堆挑战','交错深堆','压轴收集'].includes(pace);
+ const action=challenge?'挑战开局':pace==='缓冲'?'轻松收集':'继续收集';
+ return '第 '+next+' 关 · '+action;
+}
 function showResult(){
  const win=state.status==='won',next=nextLevelId(level);
  $('modal-icon').textContent=win?'✓':'↻';
  modal(
   win?'收齐啦，漂亮！':state.status==='timeout'?'时间到了':state.config.layout?.balloons&&state.tray.length<state.config.capacity?'气球都系住了':'收纳槽满了',
   win?`第 ${level} 关目标全部收齐。`:state.status==='timeout'?'第 '+level+' 关 · 先找目标物件':state.config.layout?.balloons&&state.tray.length<state.config.capacity?'下次留一对普通物件，再取堆顶气球':'第 '+level+' 关 · 先凑齐槽里的对子',
-  win?(next===null?'已通关 · 查看关卡':'下一关 · '+next):'再试一次',
+  win?nextRoundLabel(next):'再试一次',
   ()=>next===null&&win?openLevels():start(win?next:level,win?undefined:state.config.variant),
  );
  if(win){
@@ -1737,7 +1745,6 @@ function showResult(){
   const fair=state.config.layout?.stageRelay;
   $('modal-title').textContent=state.config.layout?.breakfast?'早餐出齐啦！':state.config.layout?.balloons?'游园好物收齐啦！':state.config.layout?.shelfKeys?'礼物包好啦！':state.config.layout?.tapeTrigger!==undefined?'双面录制完成！':state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
   $('modal-text').textContent=state.config.layout?.breakfast?'五百关达成 · 三份早餐已上桌':state.config.layout?.balloons?'七百关达成 · 气球游园会圆满收场':state.config.layout?.shelfKeys?'六百关达成 · 礼物打包完毕':state.config.layout?.tapeTrigger!==undefined?'四百关达成 · A、B 两面收录完成':state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
-  $('primary').textContent=next===null?'查看我的关卡':'挑战第 '+next+' 关';
   if(state.config.layout?.duet){$('modal-title').textContent='两句合奏完成！';$('modal-text').textContent='九百关达成 · 鼓沙合奏';}
   if(state.config.layout?.carousel){$('modal-title').textContent='旋转餐台收齐啦！';$('modal-text').textContent='八百关达成 · 旋转餐罩';}
   if(state.config.layout?.juiceStand&&state.juiceBellGroups){

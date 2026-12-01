@@ -8,7 +8,7 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=chapter12';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=pickup569';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=flow569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {parcelView} from './assets/parcel-view.mjs?rev=sealPeek1';
 import {counterRows} from './assets/breakfast-counter.mjs';

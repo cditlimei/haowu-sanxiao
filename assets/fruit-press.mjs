@@ -38,7 +38,7 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
  // Etched volume marks stay fixed as the liquid surface rises.
  for(const [y,w] of [[199,7],[168,12]])line([[293,y],[293+w,y]],2,'#526f5a');
  line([[310,168],[317,168]],1.6,'#526f5a');
- c.font='bold 14px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle='#425943';c.fillText('满杯',321,168);
+ c.font='bold 14px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle='#425943';c.fillText('满杯',321,168);c.fillText('半杯',321,199);
  rect(253,199,36,23,9,'#fff4d4d9');if(fruit.complete&&fruit.naturalWidth)c.drawImage(fruit,259,198,23,23);
  // Three matching fruit pieces settle independently and compress under the piston.
  ellipse(145,151,57,13,'#688970');ellipse(145,150,51,10,'#e6d4a1');
@@ -131,6 +131,10 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   if(remaining<.001)volume=extracted;
   else volume+=remaining*(1-Math.exp(-dt/95));
   sound(flow);
+  if(!finished){
+   const hint=flow>.025?order.recipe.juice+'正在流入'+order.recipe.cup:restHint();
+   if(status.textContent!==hint)status.textContent=hint;
+  }
   const load=reduced.matches?1:Math.min(1,(now-opened)/560);
   if(stroke>=1&&volume>.998&&!finished){
    finished=now;dialog.dataset.phase='full';status.textContent=order.recipe.juice+'已满';handle.textContent='满杯';handle.setAttribute('aria-disabled','true');
@@ -144,12 +148,13 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  function squeeze(){
   if(!order||finished||auto)return;
   auto={from:stroke,time:performance.now(),ms:reduced.matches?230:Math.max(320,1100*(1-stroke))};
-  requestDraw();dialog.dataset.phase='press';status.textContent=order.recipe.juice+'正在流入'+order.recipe.cup;
+  requestDraw();dialog.dataset.phase='press';
  }
  function restHint(){
-  if(stroke>=.86)return '快满了，再压一点就能出杯';
-  if(stroke>=.57)return '已过半杯，继续向下压';
-  return stroke?'继续向下压，到满杯线出杯':'沿箭头向下压，或轻点把手';
+  if(volume>=.84)return '快满了，再压一点就能出杯';
+  if(volume>=.5)return '已过半杯，继续向下压';
+  if(volume>0)return '还没到半杯，继续向下压';
+  return stroke?'再往下压一点，压到果肉就出汁':'沿箭头向下压，或轻点把手';
  }
  let pointer=null,moved=false;
  const pressed=e=>{
@@ -165,7 +170,6 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   stroke=Math.max(stroke,Math.min(1,startStroke+distance));
   order.strokes[order.side]=stroke;
   dialog.dataset.phase='press';
-  status.textContent=order.recipe.juice+'正在流入'+order.recipe.cup;
  };
  function release(e){
   if(e.pointerId!==pointer||startY===null)return;
@@ -173,7 +177,6 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   if(e.type==='pointerup'&&!moved){squeeze();return;}
   if(!finished&&stroke<1){
    dialog.dataset.phase=stroke?'paused':'loaded';
-   status.textContent=restHint();
    if(stroke>0)checkpoint();
   }
   requestDraw();
@@ -194,9 +197,10 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   for(const [el] of heldControls)el.inert=true;
   order={recipe,side,strokes};caller=returnTo;fruit=new Image();fruit.src=icon(recipe.type);stroke=strokes[side]??0;startY=null;auto=null;finished=0;
   dialog.hidden=false;dialog.dataset.recipe=side;dialog.dataset.phase=stroke?'paused':'loaded';dialog.style.setProperty('--juice-color',recipe.dark);
+  volume=Math.max(0,(stroke-.14)/.86);
   title.textContent='鲜榨'+recipe.juice;status.textContent=restHint();handle.textContent='压下把手';handle.title='可向下拖动压杆，或轻点完成一压';handle.removeAttribute('aria-disabled');
   handle.setAttribute('aria-label','压下把手榨'+recipe.juice);handle.focus({preventScroll:true});
-  volume=Math.max(0,(stroke-.14)/.86);flow=0;lastPaint=performance.now();opened=stroke?lastPaint-560:lastPaint;fruit.onload=requestDraw;requestDraw();
+  flow=0;lastPaint=performance.now();opened=stroke?lastPaint-560:lastPaint;fruit.onload=requestDraw;requestDraw();
  }
  return {open,close,get active(){return Boolean(order);}};
 }

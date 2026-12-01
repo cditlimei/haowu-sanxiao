@@ -1081,8 +1081,12 @@ function updateGoals(){
  state.goals.forEach((goal,index)=>{
   let view=goalViews.get(goal.type);
   if(!view){
-   view={card:document.createElement('div'),image:new Image(),name:document.createElement('span'),count:document.createElement('b')};
+   view={card:document.createElement('button'),image:new Image(),name:document.createElement('span'),count:document.createElement('b')};
    view.card.className='target';
+   view.card.type='button';
+   view.card.onclick=()=>{
+    if(state.status==='playing')toast(view.card.getAttribute('aria-label'));
+   };
    view.name.className='target-name';
    view.name.setAttribute('aria-hidden','true');
    view.card.append(view.image,view.name,view.count);
@@ -1096,6 +1100,10 @@ function updateGoals(){
   const held=kit&&state.tray.some(item=>item.type===goal.type);
   view.card.classList.toggle('kit-held',Boolean(held));view.card.classList.toggle('kit-ball',Boolean(kit));
   const title=kit?view.image.alt+(held?' · 本组已有':' · 本组待收'):view.image.alt+(remaining===0?' · 已收齐':' · 剩余 '+remaining+' 件');
+  const inTray=state.tray.filter(item=>item.type===goal.type).length;
+  const detail=remaining===0?view.image.alt+'已收齐':kit?title:
+   view.image.alt+' · 目标还差'+remaining+'件'+(inTray?'，槽中已有'+inTray+'件':'');
+  if(view.card.getAttribute('aria-label')!==detail)view.card.setAttribute('aria-label',detail);
   if(view.card.title!==title)view.card.title=title;
   const label=kit?(held||remaining===0?'已收':'待收'):remaining===0?'✓':String(remaining);
   if(view.count.textContent!==label)view.count.textContent=label;

@@ -1217,3 +1217,23 @@ body.game-shell { gap: 0; }
   text-align: center;
   white-space: pre;
 }
+
+
+#game #targets button.target {font-family:inherit;cursor:pointer;touch-action:manipulation}
+#game #targets button.target:focus-visible {outline:3px solid #316853;outline-offset:1px}
+@media (max-width:600px) {
+ #game.game-table .targets:not(.sports-score) #targets:not(.compact) .target {
+  display:grid;grid-template-columns:minmax(23px,.72fr) minmax(0,1fr);
+  grid-template-rows:15px 19px;align-content:center;column-gap:2px;row-gap:0;
+ }
+ #game.game-table .targets:not(.sports-score) #targets:not(.compact) .target img {
+  grid-area:1/1/3/2;width:100%;height:34px;object-fit:contain;
+ }
+ #game.game-table .targets:not(.sports-score) #targets:not(.compact) .target-name {
+  display:block;grid-area:1/2;max-width:100%;text-align:left;
+  color:#61452b;font:700 clamp(11px,3vw,13px)/15px system-ui;
+ }
+ #game.game-table .targets:not(.sports-score) #targets:not(.compact) .target b {
+  grid-area:2/2;font-size:18px;line-height:19px;
+ }
+}

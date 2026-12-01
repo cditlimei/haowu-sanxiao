@@ -1,6 +1,6 @@
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {createState} from './rules.mjs?rev=marketPilot1';
+import {createState} from './rules.mjs?rev=juice569a';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={
@@ -94,6 +94,7 @@ function remapKitchenRound(saved,config){
 export function captureRound(state,boardOrder){
  return {
   ...(state.config.layout?.parcels?{parcelEdition:1}:{}),
+  ...(state.config.layout?.juiceStand?{juicePours:[...state.juicePours]}:{}),
   version:1,level:state.level,variant:state.config.variant,seed:state.config.seed,
   goals:state.goals,boardOrder,itemOrder:state.items.map(item=>item.id),tray:state.tray.map(item=>item.id),
   collected:state.collected.flatMap((count,type)=>count?[[type,count]]:[]),
@@ -162,6 +163,12 @@ export function restoreRound(saved,level,variant,makeState=createState){
  if(saved.frozen>10*(config.boosters.freeze-state.uses.freeze))return null;
 
  const onBoard=new Set(saved.boardOrder);
+ if(config.layout?.juiceStand){
+  const {orangeType,trays}=config.layout.juiceStand,pours=saved.juicePours;
+  if(!Array.isArray(pours)||pours.length>Math.floor(state.collected[orangeType]/3)||new Set(pours).size!==pours.length||
+    pours.some(side=>!trays.some(t=>t.side===side))||trays.some(t=>!pours.includes(t.side)&&t.ids.some(id=>!onBoard.has(id))))return null;
+  state.juicePours=[...pours];
+ }
  if(config.layout?.market?.baskets.some(b=>state.collected[b.type]<3&&b.ids.some(id=>!onBoard.has(id))))return null;
  if(saved.itemOrder.length!==onBoard.size||new Set(saved.itemOrder).size!==onBoard.size
    ||saved.itemOrder.some(id=>!onBoard.has(id)))return null;

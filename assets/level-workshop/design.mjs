@@ -1,3 +1,4 @@
+import {isJuiceDeal,juicePlan,juiceCharges,closedJuiceTrays,pourJuice} from '../juice-stand.mjs';
 import {hasAnchorPair} from '../balloon-wind.mjs';
 import {shelfCapacity} from '../gift-shelf.mjs';
 import {canServe,counterHeads,oppositeLane} from '../breakfast-counter.mjs';
@@ -496,6 +497,7 @@ export function design(config,...options){
   else if(config.id===500)plan={...plan,breakfast:cafe.breakfast,pace:edition.pace,piles:cafe.piles.map(p=>[...p]),route:[...cafe.route],alternateRoute:[...cafe.alternateRoute]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
+ if(isJuiceDeal(config)&&(!options.length||options[12]))return juicePlan(plan);
  if(marketEdition(config)&&(!options.length||options[9]))plan=marketPlan(plan,config,options[10],options[11]);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
  return options.length?plan:withParcelPlan(config,plan);
@@ -564,8 +566,9 @@ function standardDesign(config,tuned){
  return {id,goals,variant:config.variant??0,piles:pools.map(p=>p.reverse()),route,capacity:7,starAfter:tier>=2?2:0,
   pace:recovery?'缓冲':challenge?'挑战':['入门','熟悉','拆堆','交错','策略','进阶'][tier]};
 }
-export function createPlay(d){return {piles:d.piles.map(s=>[...s]),tray:[...(d.initialTray??[])],sets:0,collected:{},used:false,status:'playing'};}
+export function createPlay(d){return {piles:d.piles.map(s=>[...s]),...(d.juiceStand?{juicePours:[]}:{}),tray:[...(d.initialTray??[])],sets:0,collected:{},used:false,status:'playing'};}
 function sealedCount(p,d,i){
+ if(d.juiceStand&&closedJuiceTrays(p,d.juiceStand).some(t=>t.lane===i))return p.piles[i].length;
  if(d.stageRelay && stageByLane[i]!==relayStage(p.sets,p.piles.map(pile=>pile.length>0)))return p.piles[i].length;
  const orders=d.market?.baskets??d.parcels;
  const parcel=orders?.find(order=>order.lane===i&&(p.collected[order.type]??0)<3);
@@ -573,10 +576,16 @@ function sealedCount(p,d,i){
 }
 export function playableHeads(p,d){
  const heads=p.piles.map((pile,i)=>pile.length>sealedCount(p,d,i)?pile.at(-1):undefined);
+ // A charged, closed tray is one available action. move() pours once before its item can be taken.
+ if(juiceCharges(p,d.juiceStand)>0)for(const tray of closedJuiceTrays(p,d.juiceStand))heads[tray.lane]=tray.revealType;
  if(d.balloons&&!hasAnchorPair(d.balloons,p.tray))return heads.map(t=>d.balloons.includes(t)?undefined:t);
  return d.breakfast?counterHeads(d.breakfast,heads):heads;
 }
 export function move(p,d,i,star=false){
+ if(d.juiceStand){
+  const tray=closedJuiceTrays(p,d.juiceStand).find(t=>t.lane===i);
+  if(tray)return !star&&pourJuice(p,tray.side,d.juiceStand);
+ }
  if(p.status!=='playing'||!p.piles[i]?.length||p.piles[i].length<=sealedCount(p,d,i))return false;
  const t=p.piles[i].at(-1);
  if(d.balloons?.includes(t)&&!hasAnchorPair(d.balloons,p.tray))return false;
@@ -629,24 +638,25 @@ export function move(p,d,i,star=false){
  return true;
 }
 export function certify(d){
- if(!basketPreviewsMatch(d))return null;
+ if(!basketPreviewsMatch(d)||d.juiceStand?.trays.some(t=>d.piles[t.lane]?.at(-1)!==t.revealType))return null;
  const p=createPlay(d);let peak=0;
  for(const i of d.route){if(p.status==='won')break;if(!move(p,d,i))return null;peak=Math.max(peak,p.tray.length);}
  return p.status==='won'?{peak,steps:d.route.length}:null;
 }
 // Search edited stacks without spending the star. Heights uniquely determine the tray counts.
 export function solve(d){
- if(!basketPreviewsMatch(d))return null;
+ if(!basketPreviewsMatch(d)||d.juiceStand?.trays.some(t=>d.piles[t.lane]?.at(-1)!==t.revealType))return null;
  if(certify(d))return d.route;
  const seen=new Set(),path=[];
  function search(p){
   if(p.status==='won')return true;
   if(p.status==='lost'||seen.size>=80000)return false;
-  const key=d.tapeTrigger===undefined?p.piles.map(a=>a.length).join(','):JSON.stringify(p.piles);if(seen.has(key))return false;seen.add(key);
+  const heights=p.piles.map(a=>a.length).join(',');
+  const key=d.juiceStand?heights+'|'+p.juicePours.join(','):d.tapeTrigger===undefined?heights:JSON.stringify(p.piles);if(seen.has(key))return false;seen.add(key);
   const choices=playableHeads(p,d).map((t,i)=>({i,t})).filter(x=>x.t!==undefined);
   const score=t=>p.tray.filter(v=>v===t).length*10+choices.filter(c=>c.t===t).length;
   for(const {i} of choices.sort((a,b)=>score(b.t)-score(a.t))){
-   const q={...p,collected:{...p.collected},piles:p.piles.map(s=>[...s]),tray:[...p.tray]};move(q,d,i);path.push(i);
+   const q={...p,...(p.juicePours?{juicePours:[...p.juicePours]}:{}),collected:{...p.collected},piles:p.piles.map(s=>[...s]),tray:[...p.tray]};move(q,d,i);path.push(i);
    if(search(q))return true;path.pop();
   }return false;
  }

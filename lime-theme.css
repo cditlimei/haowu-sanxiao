@@ -1041,3 +1041,15 @@ body.game-shell { gap: 0; }
 #market-stall:has(.stall-flask)::before,#market-stall:has(.stall-cup)::after {content:'';position:absolute;top:57.8%;width:12%;height:1.2%;border-radius:50%;background:#61462942;filter:blur(2px);z-index:-1}
 #market-stall:has(.stall-flask)::before{left:62.5%}
 #market-stall:has(.stall-cup)::after{left:44.8%;top:58.2%;width:10%}
+
+#juice-status:not([hidden]){display:flex;align-items:center;align-self:center;gap:8px;margin:0 4px 4px;padding:3px 11px;border:1px solid #c5a774;border-radius:14px;background:#fff2d4;color:#5f462c;font:600 clamp(12px,3vw,15px)/1.35 system-ui;box-shadow:0 1px 2px #75543624}
+#juice-status b{color:#405e48}
+#juice-status[data-ready=true]{background:#fff4bc;border-color:#c3873b}
+#juice-status[data-ready=true] b{color:#815019}
+#juice-stand{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+#juice-stand[hidden],#juice-status[hidden]{display:none}
+#playfield:has(#juice-stand:not([hidden])) #toast:empty{display:none}
+#game button.juice-tray{position:absolute;transform:translate(-50%,-65%);width:var(--tray-w);height:max(44px,calc(var(--tray-w)*.73));min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;pointer-events:auto;touch-action:manipulation}
+#game button.juice-tray span{position:absolute;left:50%;top:80%;transform:translate(-50%,-50%);border:1px solid #bc9968;border-radius:12px;padding:1px 8px;background:#fff1d5;color:#694a33;font:700 clamp(11px,2.9vw,15px)/1.35 system-ui;white-space:nowrap;box-shadow:0 1px 2px #7955293b}
+#game button.juice-tray[data-ready=true] span{color:#fff8d5;background:#386a50;border-color:#e8dd9b;box-shadow:0 2px 4px #3c523c59;cursor:pointer}
+#game button.juice-tray:focus-visible{outline:2px solid #57815a;border-radius:38%}

@@ -1,0 +1,200 @@
+import * as THREE from 'three';
+import {juiceCharges} from './juice-stand.mjs';
+
+function makeModels(){
+ const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});
+ const mint=paint(0x68ab91),dark=paint(0x285747),cream=paint(0xffe6b8),chrome=paint(0xdbe1d9,.21,{metalness:.63});
+ const coral=paint(0xc75b3c),wood=paint(0x9d5734),yellow=paint(0xffaa20,.22),pith=paint(0xffec9e);
+ const glass=paint(0x9ad5d0,.16,{transparent:true,opacity:.43,depthWrite:false,side:THREE.DoubleSide});
+ const edge=paint(0x83b8b3,.23,{transparent:true,opacity:.85,depthWrite:false});
+ const juice=paint(0xff8111,.23);
+ const spec=paint(0xfffbda,.18,{transparent:true,opacity:.80,depthWrite:false});
+ const node=(parent,geometry,material,x=0,y=0,z=0)=>{
+  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);
+  mesh.castShadow=!material.transparent;mesh.receiveShadow=!material.transparent;parent.add(mesh);return mesh;
+ };
+ const cylinder=(p,top,bottom,height,mat,x=0,y=0,z=0)=>node(p,new THREE.CylinderGeometry(top,bottom,height,32),mat,x,y,z);
+ const sphere=(p,mat,x,y,z,sx,sy,sz)=>{
+  const m=node(p,new THREE.SphereGeometry(1,24,16),mat,x,y,z);m.scale.set(sx,sy,sz);return m;
+ };
+ const lip=(p,r,t,mat,y)=>{
+  const m=node(p,new THREE.TorusGeometry(r,t,8,48),mat,0,y,0);m.rotation.x=Math.PI/2;return m;
+ };
+ const pipe=(p,mat,points,r=.04)=>node(p,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(a=>new THREE.Vector3(...a))),20,r,7,false),mat);
+ const shell=(p,profile,mat)=>node(p,new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),40),mat);
+ function glassware(jug){
+  const g=new THREE.Group();
+  shell(g,[[.01,0],[.31,0],[.35,.06],[.45,.87],[.43,.94],[.40,.90],[.32,.10],[.01,.10]],glass);
+  lip(g,.427,.031,edge,.92);lip(g,.31,.035,edge,.024);
+  pipe(g,spec,[[-.22,.17,.25],[-.23,.42,.28],[-.26,.78,.31]],.02);
+  const drink=new THREE.Group();drink.name='liquid';g.add(drink);
+  cylinder(drink,.39,.31,.74,juice,0,.44);
+  lip(drink,.386,.016,pith,.80);
+  if(jug){
+   pipe(g,mint,[[.37,.78,-.08],[.71,.8,-.07],[.74,.43,.01],[.39,.22,.04]],.072);
+   const spout=node(g,new THREE.ConeGeometry(.14,.29,3),edge,-.40,.83,0);spout.rotation.z=.98;
+  }else{
+   const straw=cylinder(g,.043,.043,.87,coral,.17,.93,-.06);straw.rotation.z=-.22;
+   for(let i=0;i<3;i++){const band=cylinder(g,.045,.045,.09,cream,.20+.046*i,1.07+.17*i,-.06);band.rotation.z=-.22;}
+  }
+  return g;
+ }
+ function plate(side){
+  const g=new THREE.Group(),bowl=new THREE.Group();g.add(bowl);
+  const coating=side==='left'?mint:coral;
+  shell(bowl,[[0,-.14],[.88,-.14],[1.12,-.06],[1.22,.14],[1.18,.23],[1.10,.14],[.88,.035],[0,.035]],coating);
+  cylinder(bowl,.98,.89,.065,cream,0,.045);
+  lip(bowl,1.20,.046,pith,.18);
+  bowl.scale.set(1.24,1,.88);bowl.rotation.x=.61;
+  const cup=glassware(false);cup.name='cup';cup.position.set(-.11,.04,.13);cup.scale.setScalar(1.18);cup.rotation.x=.30;g.add(cup);
+  return g;
+ }
+ function press(){
+  const g=new THREE.Group(),motor=new THREE.Group();g.add(motor);
+  const foot=cylinder(motor,.75,.79,.16,dark,0,-.12);foot.scale.z=.76;
+  const enamel=shell(motor,[[0,-.07],[.77,-.07],[.74,.1],[.55,.41],[.46,.46],[0,.46]],mint);enamel.scale.z=.78;
+  sphere(motor,cream,-.25,.18,.48,.12,.10,.07);
+  cylinder(motor,.10,.12,1.40,chrome,.46,.94,-.10);
+  shell(motor,[[.01,.46],[.36,.45],[.66,.62],[.71,.73],[.65,.76],[.42,.59],[.01,.56]],cream);
+  lip(motor,.686,.035,chrome,.72);
+  node(motor,new THREE.ConeGeometry(.33,.4,12),yellow,0,.76,0);
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4;
+   pipe(motor,pith,[[.31*Math.sin(a),.62,.31*Math.cos(a)],[.22*Math.sin(a),.76,.22*Math.cos(a)],[.045*Math.sin(a),.93,.045*Math.cos(a)]],.016);
+  }
+  const head=new THREE.Group();head.position.set(.46,1.44,-.10);motor.add(head);
+  pipe(head,chrome,[[.03,-.05,0],[-.17,.13,.06],[-.58,.17,.06],[-1.04,-.02,.12]],.074);
+  sphere(head,wood,-1.10,-.03,.13,.22,.10,.12);
+  cylinder(head,.073,.086,.21,chrome,-.47,.02,.07);
+  sphere(head,mint,-.47,-.13,.08,.38,.17,.34);
+  sphere(head,yellow,-.47,-.22,.08,.31,.12,.28);
+  cylinder(head,.28,.24,.034,pith,-.47,-.30,.08);
+  motor.rotation.set(.23,-.10,-.05);
+  return g;
+ }
+ const stream=new THREE.Mesh(new THREE.CylinderGeometry(.085,.058,1,12),juice);
+ return {station:press(),left:plate('left'),right:plate('right'),jug:glassware(true),stream};
+}
+
+export function juiceStandView(scene,field,camera,project,name,pour,invalidate){
+ const layer=document.createElement('div');layer.id='juice-stand';layer.hidden=true;field.append(layer);
+ const status=document.createElement('div');status.id='juice-status';status.hidden=true;status.setAttribute('role','status');
+ const caption=document.createElement('b'),hint=document.createElement('span');status.append(caption,hint);field.before(status);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const views=new Map(),point=new THREE.Vector3(),jugHome=new THREE.Vector3();
+ let round,models,station,reservoir;
+ const tip=new THREE.Vector3(),mouth=new THREE.Vector3(),delta=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+ function discard(view){scene.remove(view.model);view.button.remove();if(view.pouring)scene.remove(view.pouring,view.stream);}
+ function cleanup(){
+  for(const view of views.values())discard(view);
+  views.clear();
+  if(station)scene.remove(station,reservoir);
+  station=null;reservoir=null;layer.hidden=true;status.hidden=true;
+ }
+ function create(tray){
+  const model=models[tray.side].clone(),button=document.createElement('button');
+  const label=document.createElement('span');button.append(label);button.type='button';button.dataset.juiceSide=tray.side;
+  button.className='juice-tray';scene.add(model);layer.append(button);
+  button.onclick=()=>{
+   if(round?.status!=='playing')return;
+   if(!juiceCharges(round)){
+    if(!reduced.matches)status.animate([{backgroundColor:'#ffdf83'},{backgroundColor:'#fff2d4'}],{duration:450});
+    return;
+   }
+   pour(tray.side);
+  };
+  const liquid=model.getObjectByName('liquid');liquid.scale.y=.045;
+  return {model,button,label,liquid,origin:new THREE.Vector3(),start:0};
+ }
+ function updateStatus(state,stand){
+  const charges=juiceCharges(state),held=state.tray.filter(i=>i.type===stand.orangeType).length;
+  const both=state.juicePours.length===stand.trays.length;
+  caption.textContent=both?'两杯鲜榨完成':charges?'鲜榨果汁 ×'+charges:'鲜榨果汁摊';
+  hint.textContent=both?'收齐剩下的物件':charges?'点一只空杯，把果汁倒进去':'收齐橘子榨汁　'+held+' / 3';
+  if(state.juicePours.length===1){
+   const next=stand.trays.find(tray=>!state.juicePours.includes(tray.side));
+   const cup=next.side==='left'?'左杯':'右杯';
+   hint.textContent=charges?'点'+cup+'，取'+shortName(next):'为'+cup+'再收橘子　'+held+' / 3';
+  }
+  status.dataset.ready=String(Boolean(charges)&&!both);
+ }
+ function shortName(tray){return tray.revealType===45?'咖啡':name(tray.revealType);}
+ function refresh(state,groups){
+  if(state!==round){cleanup();round=state;}
+  const stand=state.config.layout?.juiceStand;
+  if(!stand)return;
+  models??=makeModels();
+  if(!station){station=models.station.clone();reservoir=models.jug.clone();scene.add(station,reservoir);}
+  const charges=juiceCharges(state),pours=state.juicePours;
+  updateStatus(state,stand);
+  for(const tray of stand.trays){
+   let view=views.get(tray.side);
+   if(pours.includes(tray.side)){
+    if(view&&!view.start){
+     view.start=performance.now();view.origin.copy(view.model.position);view.button.remove();
+     view.pouring=models.jug.clone();view.stream=models.stream.clone();view.stream.visible=false;scene.add(view.pouring,view.stream);
+     caption.textContent=(tray.side==='left'?'左':'右')+'杯正在倒汁';hint.textContent='托盘下是'+name(tray.revealType);
+    }
+    continue;
+   }
+   if(!view){view=create(tray);views.set(tray.side,view);}
+   const side=tray.side==='left'?'左':'右',ready=charges>0;
+   view.label.textContent=(ready?'倒':'')+side+'杯 · '+(ready?'取':'')+shortName(tray);
+   view.button.dataset.ready=String(ready);
+   view.button.setAttribute('aria-label',(ready?'倒入':'空杯，')+side+'杯，托盘下是'+name(tray.revealType));
+  }
+  frame(state,groups,performance.now());
+ }
+ function frame(state,groups,now){
+  const stand=state.config.layout?.juiceStand;
+  if(!station||!stand)return;
+  const active=state.status==='playing';status.hidden=!active;layer.hidden=!active;
+  station.visible=active;
+  const rect=field.getBoundingClientRect();
+  // The juicer sits on the unused front rim, below the last two pickable stacks.
+  const pixelsPerUnit=rect.width/(camera.right-camera.left);
+  const scale=Math.min(1.48,35/pixelsPerUnit);
+  station.position.set((camera.left+camera.right)/2-.42*scale,camera.bottom+(camera.top-camera.bottom)*.085,4.2);
+  station.scale.setScalar(scale);
+  jugHome.copy(station.position);jugHome.x+=1.02*scale;jugHome.y-=.08;jugHome.z+=.3;
+  reservoir.position.copy(jugHome);reservoir.rotation.x=.30;reservoir.scale.setScalar(.87*scale);
+  reservoir.getObjectByName('liquid').scale.y=juiceCharges(state)?.85:.07;
+  for(const tray of stand.trays){
+   const v=views.get(tray.side);if(!v)continue;
+   const item=groups.get(tray.previewId);
+   v.model.visible=active;
+   if(v.start){
+    const t=Math.min(1,(now-v.start)/(reduced.matches?1:840));
+    const out=Math.max(0,(t-.63)/.37),tilt=Math.max(0,1-Math.abs((t-.46)/.23));
+    const reach=Math.min(1,t/.25),smooth=reach*reach*(3-2*reach);
+    const above=point.copy(v.origin);above.x+=.91;above.y+=1.34;above.z+=1.10;
+    v.pouring.position.lerpVectors(jugHome,above,smooth);
+    v.pouring.rotation.set(.30,0,tilt*.99);v.pouring.scale.setScalar(.85*(1-out));
+    v.pouring.getObjectByName('liquid').scale.y=Math.max(.015,1-(t-.24)/.37);
+    v.pouring.visible=active;
+    v.stream.visible=active&&t>.31&&t<.59;
+    if(v.stream.visible){
+     tip.set(-.45,.90,0);v.pouring.localToWorld(tip);
+     mouth.set(0,.82,.01);v.model.getObjectByName('cup').localToWorld(mouth);
+     delta.subVectors(tip,mouth);v.stream.position.addVectors(tip,mouth).multiplyScalar(.5);
+     v.stream.scale.y=delta.length();v.stream.quaternion.setFromUnitVectors(up,delta.normalize());
+    }
+    v.liquid.scale.y=.045+Math.max(0,Math.min(1,(t-.32)/.23))*.91;
+    v.model.position.copy(v.origin);v.model.position.x+=(tray.side==='left'?-1:1)*out*1.38;v.model.position.y+=out*.86;v.model.position.z+=out;
+    v.model.scale.setScalar(1-out*out);v.model.rotation.z=out*(tray.side==='left'?.12:-.12);
+    if(t>=1){discard(v);views.delete(tray.side);if(!moving())updateStatus(state,stand);}
+    invalidate();continue;
+   }
+   if(!item){v.model.visible=false;continue;}
+   v.model.position.copy(item.position);
+   v.model.position.x-=.17;v.model.position.y+=.69;v.model.position.z+=2.35;
+   const p=project(v.model.position);point.copy(v.model.position);point.x+=1;
+   const unit=project(point).x-p.x;
+   v.button.style.left=p.x-rect.left+'px';v.button.style.top=p.y-rect.top+'px';
+   v.button.style.setProperty('--tray-w',Math.round(unit*3.15)+'px');
+  }
+  reservoir.visible=active&&!moving();
+ }
+ function moving(){for(const v of views.values())if(v.start)return true;return false;}
+ return {refresh,frame,get moving(){return moving();}};
+}

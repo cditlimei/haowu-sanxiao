@@ -2,11 +2,13 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=marketChoice3';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=juice569a';
 import {marketBasketView} from './assets/market-basket-view.mjs';
+import {juiceStandView} from './assets/juice-stand-view.mjs';
+import {juiceCharges,pourJuice} from './assets/juice-stand.mjs';
 import {parcelView} from './assets/parcel-view.mjs?rev=marketPilot1';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=marketPilot1';
+import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=juice569a';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
 import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-surfaces/individual-finish.mjs';
 import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
@@ -15,7 +17,7 @@ import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
-import {captureRound,restoreRound} from './round-save.mjs?rev=marketPilot1';
+import {captureRound,restoreRound} from './round-save.mjs?rev=juice569a';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
@@ -26,11 +28,11 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-layout.mjs?rev=marketPilot1';
+import {buildPile,settlePile} from './pile-layout.mjs?rev=juice569a';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs?rev=opening25';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,undo,vacuum,clearStarStack,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=marketPilot1';
+import {createState,pick,undo,vacuum,clearStarStack,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=juice569a';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -135,9 +137,10 @@ const requestedPair=['cup','orange'].includes(requested.get('pair'))?requested.g
 const requestedDeal=['v1','v2'].includes(requested.get('deal'))?requested.get('deal'):undefined;
 const studyDeal=requestedDeal??(marketStudy?'v1':undefined);
 const marketPreview=!marketStudy&&requestedDeal&&requestedPair;
-const gameStorage=marketStudy||marketPreview?'sessionStorage':'localStorage';
+const juicePreview=!marketStudy&&requested.get('stand')==='juice';
+const gameStorage=marketStudy||marketPreview||juicePreview?'sessionStorage':'localStorage';
 const studyPrefix=marketStudy?(studyDeal==='v1'?'market-study-':'market-study-v2-')+marketTrial+'-':
- marketPreview?'market-preview-'+requestedDeal+'-'+requestedPair+'-':'';
+ marketPreview?'market-preview-'+requestedDeal+'-'+requestedPair+'-':juicePreview?'juice-stand-preview-':'';
 const progressKey=studyPrefix+'goodthings-progress-v2';
 let progress={current:1,completed:[]};try{const p=JSON.parse(window[gameStorage].getItem(progressKey));if(p&&LEVELS.some(l=>l.id===p.current)){progress={current:p.current,variant:getLevelVariants(p.current).some(v=>v.variant===p.variant)?p.variant:undefined,completed:Array.isArray(p.completed)?p.completed.filter(n=>LEVELS.some(l=>l.id===n)):[]};}}catch{}
 const requestedLevel=Number(requested.get('level'));if(requested.has('level')&&LEVELS.some(l=>l.id===requestedLevel)){progress.current=requestedLevel;const variant=Number(requested.get('variant'));progress.variant=requested.has('variant')&&getLevelVariants(requestedLevel).some(v=>v.variant===variant)?variant:undefined;}
@@ -344,6 +347,10 @@ function boardItemIcon(type){
 }
 const parcels=parcelView($('playfield'),boardItemIcon,boardItemName,toast,boardPoint);
 const marketBaskets=marketBasketView(scene,$('playfield'),boardItemIcon,boardItemName,toast,boardPoint,()=>{renderDirty=true;});
+const juiceStand=juiceStandView(scene,$('playfield'),camera,boardPoint,boardItemName,side=>{
+ if(!pourJuice(state,side))return;
+ layout();pileInstances.rebuild(groups.values());beep(true);finishAction(Promise.resolve());
+},()=>{renderDirty=true;});
 const pileInstances=createPileInstances(scene);
 let halfH=5,pile=null,pileKey=null,boardZoom=1,pan={x:0,y:0};
 let contactPile=null,drop=null,lastDrop=null,contactMoving=false,contactImpacts=0;
@@ -701,6 +708,10 @@ function layout(){
   for(const basket of state.config.layout?.market?.baskets??[]){
    if(state.collected[basket.type]>=3)continue;
    for(const id of basket.ids)if(id!==basket.previewId)insideBaskets.add(id);
+  }
+  for(const tray of state.config.layout?.juiceStand?.trays??[]){
+   if(state.juicePours.includes(tray.side))continue;
+   for(const id of tray.ids)if(id!==tray.previewId)insideBaskets.add(id);
   }
   for(const g of groups.values()){
    const id=g.userData.id,p=positions.get(id);
@@ -1071,6 +1082,7 @@ function update(){
  const seals=state.config.layout?.parcels;
  $('level').textContent=state.config.layout?.parcelMode==='picnic'
   ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':state.config.layout?.breakfast?'第500关 · 街角早餐铺':state.config.layout?.balloons?'第700关 · 气球游园会':state.config.layout?.shelfKeys?'第600关 · 礼物包装台':tape!==undefined?'第400关 · 双面录音带':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
+ if(state.config.layout?.juiceStand)$('level').textContent='第569关 · 鲜榨果汁摊';
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
  $('game').classList.toggle('vinyl-lesson',Boolean(state.config.vinyl));
  $('game').classList.toggle('starter-scene',state.level===1);
@@ -1079,6 +1091,7 @@ function update(){
  updateTray();
  updateStarterGuide();
  marketBaskets.refresh(state,groups);
+ juiceStand.refresh(state,groups);
  parcels.refresh(state);
  $('capacity').textContent=`收纳槽 ${state.tray.length} / ${shelfCapacity(state.config.layout?.shelfKeys,state.collected,state.config.capacity)}`;
  for(const [key,unlock] of Object.entries({hint:3,undo:5,shuffle:7,freeze:9})){
@@ -1216,6 +1229,8 @@ function select(id){
  const result=pick(state,id);
  if(!result)return;
  const deliveredBasket=result.matched&&state.config.layout?.market?.baskets.some(b=>b.type===result.item.type&&state.collected[b.type]===3);
+ const pressedOranges=result.matched&&result.item.type===state.config.layout?.juiceStand?.orangeType;
+ if(pressedOranges)$('combo').classList.remove('show');
  if(deliveredBasket){
   observeFirstOrder('manual',result.item.type);
   $('combo').classList.remove('show');
@@ -1230,7 +1245,7 @@ function select(id){
   beep(true);
   combo=performance.now()-lastMatch<5000?combo+1:1;
   lastMatch=performance.now();
-  if(deliveredBasket)return;
+  if(deliveredBasket||pressedOranges)return;
   $('combo').textContent=result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
   $('combo').classList.remove('show');
   void $('combo').offsetWidth;
@@ -1398,6 +1413,7 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
+ if(state.config.layout?.juiceStand){clearTimeout(toastTimer);$('toast').style.opacity=0;$('toast').textContent='';return;}
  if(state.config.layout?.balloons){toast('先留一对普通物件，再取气球');return;}
  if(state.config.layout?.shelfKeys){toast('先收三只同色礼盒，为包装台打开新槽位');return;}
  if(state.config.layout?.breakfast){toast('先清开同排另一侧，让咖啡和甜甜圈一起露出来');return;}
@@ -1460,6 +1476,7 @@ function resume(){
  state.status='playing';
  renderDirty=true;
  marketBaskets.refresh(state,groups);
+ juiceStand.refresh(state,groups);
  parcels.refresh(state);
  parcels.position(state,groups);
  lastTime=performance.now();
@@ -1686,7 +1703,7 @@ $('level-next').onclick=()=>{levelPage++;renderLevelList();};
 $('level-menu').addEventListener('keydown',event=>{
  if(event.key==='Escape')closeLevels();
 });
-function frame(now){if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty){if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
+function frame(now){if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty||juiceStand.moving)juiceStand.frame(state,groups,now);if(renderDirty){if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
 $('secondary').disabled=true;
 await prepareRoundAssets();
 localizedIcons.clear();
@@ -1724,7 +1741,7 @@ window.prototypeState=(options={})=>{
   }
   return {id,type,assetRevision:group.userData.assetRevision,assetKind:group.userData.assetKind,featured:group.userData.featured??false,visualType:visualType(type),solid:group.children.length>0&&!group.userData.referenceModel,depth,clickable,x:board.left+(sample.x+1)*board.width/2,y:board.top+(1-sample.y)*board.height/2};
  });
- return {level:state.level,variant:state.config.variant,layoutStatus:state.config.layoutStatus,zoom:boardZoom,
+ return {level:state.level,variant:state.config.variant,...(state.config.layout?.juiceStand?{juicePours:[...state.juicePours],juiceCharges:juiceCharges(state)}:{}),layoutStatus:state.config.layoutStatus,zoom:boardZoom,
   title:state.config.title,frozen:state.frozen,source:state.config.source,status:state.status,remaining:state.remaining,
   tray:state.tray.map(item=>({...item})),collected:[...state.collected],goals:state.goals,uses:{...state.uses},items};
 };

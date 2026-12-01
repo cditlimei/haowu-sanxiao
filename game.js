@@ -11,6 +11,7 @@ import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=pressKeys';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=recipeLabel';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
+import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
 import {parcelView} from './assets/parcel-view.mjs?rev=coveredGrip';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=rotating800a';
@@ -2212,25 +2213,31 @@ const activityKeywords=new Map([
  [4,'赶集 竹筐 草莓'],[5,'赶集 拆筐 双货单'],[6,'赶集 早餐'],
  [100,'拆包 野餐'],[200,'换台'],[300,'配球'],[400,'翻面'],
  [500,'早餐 出餐'],[569,'榨汁 橙汁 草莓汁 压杆 出餐铃'],
- [600,'拆包 扩槽'],[700,'解绳 气球'],[800,'餐罩 转盘'],[900,'合奏 音乐'],[1000,'保龄球']
+ [600,'礼盒 打包 扩槽'],[700,'解绳 气球'],[800,'餐罩 转盘'],[900,'合奏 音乐'],[1000,'保龄球']
 ]);
 function activityTitle(id,config){
  return id===1000&&config.variant===6?'千关保龄球':config.title;
 }
+const parcelNames={sequence:'顺序拆包',choice:'自由选包',single:'单包入门',picnic:'百关野餐盒'};
+const parcelTerms={sequence:'顺序拆包 顺序开包',choice:'自由拆包 自由选包',single:'单包入门 单包拆包',picnic:'野餐盒 拆包'};
 let activityIndex;
+function searchableActivities(){
+ if(activityIndex)return activityIndex;
+ const rows=new Map([...activityKeywords].map(([id,keywords])=>[id,activityTitle(id,campaignConfig(id))+' '+keywords]));
+ for(const [id,mode] of campaignParcelModes())rows.set(id,(rows.get(id)??'')+' '+parcelTerms[mode]);
+ activityIndex=[...rows].sort(([a],[b])=>a-b).map(([id,terms])=>({id,terms}));
+ return activityIndex;
+}
 function renderLevelList(){
  const search=$('level-search').value.trim().normalize('NFKC');
  const number=/^(?:第\s*)?(\d+)(?:\s*关)?$/.exec(search);
- const first=levelPage*levelsPerPage;
- let visible;
- if(!search)visible=LEVELS.slice(first,first+levelsPerPage);
- else if(number){
+ let results=LEVELS;
+ if(number){
   const config=levelsByNumber.get(Number(number[1]))?.config;
-  visible=config?[config]:[];
- }else{
-  activityIndex??=[...activityKeywords].map(([id,keywords])=>({id,terms:activityTitle(id,campaignConfig(id))+' '+keywords}));
-  visible=activityIndex.filter(row=>row.terms.includes(search));
- }
+  results=config?[config]:[];
+ }else if(search)results=searchableActivities().filter(row=>row.terms.includes(search));
+ const first=levelPage*levelsPerPage;
+ const visible=results.slice(first,first+levelsPerPage);
  const offerTrials=Boolean(gameStorage==='localStorage'&&(savedRound||state.status==='paused'));
  const completed=new Set(progress.completed);
  const buttons=visible.map(({id})=>{
@@ -2261,6 +2268,7 @@ function renderLevelList(){
   const total=goals.reduce((sum,goal)=>sum+goal.count,0);
   targets.textContent=detailed||referenceOnly?`${time} · ${total} 件目标`:goalSummary;
   if(config.layout?.juiceStand?.trays.some(tray=>tray.recipe))targets.textContent='收同种水果，压橙汁或草莓汁';
+  if(search&&config.layout?.parcelMode)targets.textContent=parcelNames[config.layout.parcelMode]+' · '+total+' 件目标';
   const offerTrial=offerTrials&&id!==level;
   marker.textContent=offerTrial?'切换主线':completed.has(id)?'已过关':current?'当前':'›';
   if(marker.textContent==='›')marker.setAttribute('aria-hidden','true');
@@ -2276,30 +2284,34 @@ function renderLevelList(){
   };
   if(!offerTrial)return button;
   const row=document.createElement('div'),trial=document.createElement('a');
-  row.className=search?'trial-choice':'trial-choice browse-choice';
+  const expanded=search&&results.length<=2;
+  row.className=expanded?'trial-choice':'trial-choice browse-choice';
   const url=new URL('./',location.href);
   url.searchParams.set('level',id);url.searchParams.set('play','handbook');
   trial.href=url.href;
   const trialName='试玩第 '+id+' 关 · 保留主线';
-  trial.textContent=search?trialName:'试玩';trial.setAttribute('aria-label',trialName);
+  trial.textContent=expanded?trialName:'试玩';trial.setAttribute('aria-label',trialName);
   row.append(button,trial);
   return row;
  });
  const list=$('level-list');
  list.replaceChildren(...buttons);
  list.scrollTop=0;
- const lastPage=Math.ceil(LEVELS.length/levelsPerPage)-1;
+ const lastPage=Math.max(0,Math.ceil(results.length/levelsPerPage)-1);
  $('level-prev').disabled=levelPage===0;
  $('level-next').disabled=levelPage===lastPage;
  $('level-range').textContent=`第 ${levelPage+1} / ${lastPage+1} 页`;
- $('level-pages').hidden=Boolean(search);
+ $('level-pages').hidden=Boolean(search)&&lastPage===0;
  $('level-search-status').hidden=!search;
- $('level-search-status').textContent=visible.length?'找到 '+visible.length+' 关':number?'没有找到这个关号':'没有找到这个玩法，可输入关号查找';
+ $('level-search-status').textContent=results.length?'找到 '+results.length+' 关':number?'没有找到这个关号':'没有找到这个玩法，可输入关号查找';
 }
 
-$('level-search').oninput=renderLevelList;
+$('level-search').oninput=()=>{
+ levelPage=$('level-search').value.trim()?0:Math.floor(levelsByNumber.get(progress.current).index/levelsPerPage);
+ renderLevelList();
+};
 $('level-search').onkeydown=event=>{
- if(event.key!=='Enter'||event.isComposing||event.keyCode===229||!$('level-search').value.trim()||$('level-list').childElementCount!==1)return;
+ if(event.key!=='Enter'||event.isComposing||event.keyCode===229||!$('level-search').value.trim()||!$('level-pages').hidden||$('level-list').childElementCount!==1)return;
  event.preventDefault();
  const list=$('level-list');
  (list.querySelector('a')??list.querySelector('button')).click();

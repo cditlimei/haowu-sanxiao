@@ -13,6 +13,13 @@ const orders = new Map([
  [15012, {seed:2061269726, mode:'choice', seals:[[1,0,46],[0,1,44]], opening:[3,3,0,2,4,4,2,5], reverse:[0,2,2,4,4,5,3,3]}],
 ]);
 
+// Older saves at the juice stand can still contain the retired parcel board.
+export function* campaignParcelModes(){
+ for(const [level,entry] of orders){
+  if(level!==569)yield [level,entry.mode??(entry.seals.length===1?'single':'sequence')];
+ }
+}
+
 export function parcelLayout(level, variant, seed, fans) {
  const entry = level===15946 && seed===2061279066
    ? {seed,mode:'sequence',seals:[[1,0,12580],[0,0,44]]}

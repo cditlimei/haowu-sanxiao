@@ -5,7 +5,7 @@ import {tenthHundredDeal} from './tenth-hundred.mjs';
 import {ninthHundredDeal} from './ninth-hundred.mjs';
 import {eighthHundredDeal} from './eighth-hundred.mjs?rev=rotating800a';
 import {isJuiceDeal,juiceSeed} from './juice-stand.mjs?rev=fresh569c';
-import {marketEdition,marketSeed} from './market-stalls.mjs?rev=marketChoice3';
+import {marketEdition,marketSeed} from './market-stalls.mjs?rev=breakfast6';
 import {seventhHundredDeal} from './seventh-hundred.mjs';
 import {sixthHundredDeal} from './sixth-hundred.mjs';
 import {fifthHundredDeal} from './fifth-hundred.mjs';
@@ -35,7 +35,8 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const useJuice=juiceBoard&&(legacyJuice||savedSeed===undefined||savedSeed===juiceSeed(base));
  const marketBoard=marketEdition(base);
  const saved=marketBoard&&level===5&&savedSeed!==undefined?savedMarketDeal(base,savedSeed):null;
- const edition=saved?.edition??(level===5&&studyEdition==='v1'?'v1':'v2');
+ const breakfastEdition=level===6&&savedSeed!==marketSeed(base,'cup','v2')?'breakfast':null;
+ const edition=breakfastEdition??saved?.edition??(level===5&&studyEdition==='v1'?'v1':'v2');
  pair=saved?.pair??(pair==='orange'?'orange':'cup');
  const useMarket=marketBoard&&(savedSeed===undefined||savedSeed===marketSeed(base,pair,edition));
  const variation=cadenceVariation(base),twelfth=twelfthHundredDeal(base),eleventh=eleventhHundredDeal(base),tenth=tenthHundredDeal(base),ninth=ninthHundredDeal(base),eighth=eighthHundredDeal(base),seventh=seventhHundredDeal(base),sixth=sixthHundredDeal(base),fifth=fifthHundredDeal(base),fourth=fourthHundredDeal(base),third=thirdHundredDeal(base),second=secondHundredDeal(base),front=variation??twelfth??eleventh??tenth??ninth??eighth??seventh??sixth??fifth??fourth??third??second??firstHundredDeal(base);
@@ -68,7 +69,7 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const lateSeed=revised&&!originalTransition?base.seed+35007000:previousLateSeed;
  const useLate=late&&(baselineSeed===undefined||baselineSeed===lateSeed);
  const useCadence=cadence&&(baselineSeed===undefined||baselineSeed===cadenceSeed||useOpening||useLate);
- const cacheable=(!juiceBoard||useJuice&&!legacyJuice)&&(!marketBoard||useMarket&&pair==='cup'&&edition==='v2')&&(!front||useFront)&&!legacyOpening&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
+ const cacheable=(!juiceBoard||useJuice&&!legacyJuice)&&(!marketBoard||useMarket&&pair==='cup'&&edition===(level===6?'breakfast':'v2'))&&(!front||useFront)&&!legacyOpening&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
  if(cacheable&&compiled.has(base))return compiled.get(base);
  const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening,useFront,useMarket,pair,edition,useJuice,legacyJuice);
  const piles=plan.piles;

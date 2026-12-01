@@ -8,7 +8,7 @@ import {isJuiceDeal,juicePlan,readyJuiceTrays,closedJuiceTrays,pourJuice} from '
 import {hasAnchorPair} from '../balloon-wind.mjs';
 import {shelfCapacity} from '../gift-shelf.mjs';
 import {canServe,counterHeads,oppositeLane} from '../breakfast-counter.mjs';
-import {marketEdition,marketPlan,basketPreviewsMatch} from '../market-stalls.mjs?rev=marketChoice3';
+import {marketEdition,marketPlan,basketPreviewsMatch} from '../market-stalls.mjs?rev=breakfast6';
 import {seventhHundredDeal,festival} from '../seventh-hundred.mjs';
 import {sixthHundredDeal,shelf} from '../sixth-hundred.mjs';
 import {fifthHundredDeal,cafe} from '../fifth-hundred.mjs';

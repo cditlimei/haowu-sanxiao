@@ -16,9 +16,9 @@ import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
 import {getLevel} from '../data/levels.mjs';
 import {createState} from '../rules.mjs?rev=music900a';
-import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=cadence207';
+import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=seal15946';
 
-import {parcelLayout} from './parcel-orders.mjs?rev=marketPilot1';
+import {parcelLayout} from './parcel-orders.mjs?rev=seal15946';
 
 const compiled=new WeakMap();
 function savedMarketDeal(base,seed){
@@ -47,7 +47,9 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const previousCurveSeed=base.seed+35008000;
  const revisedOpening=hasTwoGoalOpening(base);
  const legacyOpening=revisedOpening&&priorSeed===previousCurveSeed;
- const curveSeed=revisedOpening&&!legacyOpening?base.seed+35009000:previousCurveSeed;
+ const revisedParcel=level===15946&&base.variant===6;
+ const legacyParcel=revisedParcel&&priorSeed===previousCurveSeed;
+ const curveSeed=revisedParcel&&!legacyParcel?base.seed+35026000:revisedOpening&&!legacyOpening?base.seed+35009000:previousCurveSeed;
  const useCurve=hasCurve&&(priorSeed===undefined||priorSeed===curveSeed);
  // A resumed curve deal uses the same baseline as a fresh deal.
  const baselineSeed=useCurve?undefined:priorSeed;
@@ -69,7 +71,7 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const lateSeed=revised&&!originalTransition?base.seed+35007000:previousLateSeed;
  const useLate=late&&(baselineSeed===undefined||baselineSeed===lateSeed);
  const useCadence=cadence&&(baselineSeed===undefined||baselineSeed===cadenceSeed||useOpening||useLate);
- const cacheable=(!juiceBoard||useJuice&&!legacyJuice)&&(!marketBoard||useMarket&&pair==='cup'&&edition===(level===6?'breakfast':'v2'))&&(!front||useFront)&&!legacyOpening&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
+ const cacheable=(!juiceBoard||useJuice&&!legacyJuice)&&(!marketBoard||useMarket&&pair==='cup'&&edition===(level===6?'breakfast':'v2'))&&(!front||useFront)&&!legacyOpening&&!legacyParcel&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
  if(cacheable&&compiled.has(base))return compiled.get(base);
  const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening,useFront,useMarket,pair,edition,useJuice,legacyJuice);
  const piles=plan.piles;

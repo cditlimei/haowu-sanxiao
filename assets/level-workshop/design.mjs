@@ -17,7 +17,7 @@ import {thirdHundredDeal,sportsCup} from '../third-hundred.mjs';
 import {secondHundredDeal,marketStage} from '../second-hundred.mjs';
 import {stageByLane,relayStage} from '../stage-relay.mjs';
 import {firstHundredDeal,picnic} from '../front-century.mjs';
-import {withParcelPlan} from '../parcel-orders.mjs?rev=marketPilot1';
+import {withParcelPlan} from '../parcel-orders.mjs?rev=seal15946';
 import {curveOffset} from './curve-offsets.mjs?rev=opening25';
 import {LEVELS} from '../../data/levels.mjs';
 import {challengeDeals} from './challenge-deals.mjs';

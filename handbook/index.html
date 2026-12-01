@@ -223,6 +223,11 @@ function render(id,record,group){
    const row=body.insertRow();for(const value of [title,pours.join('、'),route.length-pours.length,peak+'/'+r.cap])row.insertCell().textContent=value;
   }
   info.append(guide);
+  const transition=node('details');
+  transition.append(node('summary','第568至571关 · 连玩记录'));
+  transition.append(node('p','按表中路线，橙汁先手第5步首次消除，草莓汁先手第4步首次消除。两条路线都在第11步榨第二杯，最高占6格。'));
+  transition.append(node('p','前一关最高占5格。第570关回到自由收集，第3步就能消除，最高占4格。第571关恢复拆堆，最高占5格。两次手机尺寸实跑均连续通过四关，全程未用道具。'));
+  info.append(transition);
  }
  if(r.parcelMode==='choice'||r.parcelMode==='sequence') info.append(node('p','点封签可看包内最上面的物件和还差几个才能开包。再点一次，翻回封签。中途继续时，计时器旁会提示剩下的包还差几件。'));
  if(r.parcelMode==='sequence') info.append(node('p','第一包拆开后，看第二包的图签。目标已经露出时，光圈会标出一件可以拿的同款，并提示还差几个。目标仍压在下层时，先取堆顶物件。'));

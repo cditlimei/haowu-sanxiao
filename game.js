@@ -6,7 +6,7 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=toast4308';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=snowFan';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {pressPreview} from './assets/fruit-press.mjs?rev=juicePair569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juicePair569';
@@ -19,7 +19,7 @@ import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-sur
 import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
 import {finishLessonVinyl} from './assets/glazed-objects/lesson-vinyl.mjs';
 import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
-import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs';
+import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs?rev=snowEdge';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
 import {createTrayMatchFeedback} from './assets/tray-match-feedback.mjs';
@@ -34,7 +34,7 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs?rev=retain-batches1';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-geometry.mjs';
+import {buildPile,settlePile} from './pile-geometry.mjs?rev=snowFan';
 import {preparePileProfile,profileFor} from './pile-profiles.mjs';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';

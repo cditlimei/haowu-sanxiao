@@ -30,6 +30,9 @@ function savedMarketDeal(base,seed){
 }
 export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='v2'){
  const base=getLevel(level,variant);
+ if(level===2924 && base.variant===1 && (savedSeed===undefined || savedSeed===base.seed+1)){
+  return {...base,seed:base.seed+1,layout:{...base.layout,snowboardFan:true}};
+ }
  if(level<=2||base.layout?.chainStacks||base.layout?.spreadTriples)return base;
  const juiceBoard=isJuiceDeal(base),legacyJuice=juiceBoard&&savedSeed===juiceSeed(base,true);
  const useJuice=juiceBoard&&(legacyJuice||savedSeed===undefined||savedSeed===juiceSeed(base));

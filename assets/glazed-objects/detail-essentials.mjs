@@ -1175,7 +1175,8 @@ function extrudedSurface(g,shape,color,y,z,depth,bevel,finish){
 function boardSport(color,snow){
  const g=new THREE.Group();
  const length=snow?.438:.403,width=snow?.148:.217;
- extrudedSurface(g,edgeOutline(length,width,snow?.78:.90),'#b99a72',-.052,0,.030,.014,'satin');
+ const edge=snow&&color===palette.Purple?'#584766':'#b99a72';
+ extrudedSurface(g,edgeOutline(length,width,snow?.78:.90),edge,-.052,0,.030,.014,'satin');
  extrudedSurface(g,edgeOutline(length*.984,width*.980,snow?.78:.90),color,-.014,0,.029,.012,'glaze');
  if(snow){
   for(const z of [-.153,.146]){

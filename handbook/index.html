@@ -218,6 +218,9 @@ function render(id,record,group){
  if(mechanic){const full=node('a');full.href=mechanic;const img=node('img');img.loading='lazy';img.src=mechanic;img.alt='第 '+id+(r.juice?' 关双口味手压榨汁实跑图':r.market?' 关赶集实跑图':id===4308?' 关同堆取吐司实跑图':id===900?' 关鼓沙合奏实跑图':id===800?' 关旋转餐罩实跑图':id===700?' 关系绳实跑图':id===600?' 关扩槽实跑图':id===500?' 关出餐实跑图':id===400?' 关翻面实跑图':id===300?' 关配球实跑图':' 关换台实跑图');full.append(img);fig.append(full,node('figcaption',r.juice?'两种口味的压榨与接汁实跑':r.market==='choice'?'同一盘面 · 两种开局与首单':r.market==='rest'?'实跑结算 · 收集的物件摆上早餐摊':r.market==='tutorial'?'同一盘面 · 交草莓单，提筐取橘子':id===4308?'同堆连取两片吐司，再跨堆收齐第三片':id===900?'同一盘面 · 两种先手的首句合奏':id===800?'同一盘面 · 首组三消前后，玻璃餐罩换位':id===700?'同一盘面 · 槽内留对子，堆顶气球解绳':id===600?'同一盘面 · 黄绿礼盒陆续打开收纳格':id===500?'同一盘面 · 同排两件一起送出，收纳槽保留':id===400?'同一盘面 · 第三个沙锤触发翻面，槽内对子保留':id===300?'同一盘面 · 补齐第三种球得一分，多出的球留在槽内':'同一盘面 · 消除前后两台交接'))}
  const receipt=parcelReceipts[id];
  if(receipt){const full=node('a');full.href=receipt;const shot=node('img');shot.loading='lazy';shot.src=receipt;shot.alt='第 '+id+' 关拆包过程实跑图';full.append(shot);fig.append(full,node('figcaption',r.parcelMode==='picnic'?'番茄、鸡蛋任选先手，再用吐司开主盒':r.parcelMode==='choice'?'先开哪包 · 两种先手实跑':'开包顺序 · 两次拆包实跑'))}
+ }else if(id===2924&&r.v===1){
+  const link=node('a'),img=node('img');img.loading='lazy';img.src='shots/play/2924-snow-3b7c08976c88.webp';img.alt='第2924关雪板扇形叠放开局';link.href=img.src;link.append(img);
+  fig.append(link,node('figcaption','三块雪板交叠。点露出的板头可取下层，点交叠处取最上层。'));
  }else{fig.append(node('figcaption','此备选配置尚无实跑截图。'))}
  function more(title,content){const d=node('details');d.append(node('summary',title),content);card.append(d)}
  const detail=node('div');detail.append(node('p',r.piles.length?'开局可直接凑三：'+(r.ready.map(name).join('、')||'无'):'自由取物盘面。'));

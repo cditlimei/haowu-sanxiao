@@ -40,6 +40,22 @@ export function buildPile(items,config,shuffle=0,presentation={},profile=null){
   }));
   return {positions,width,height,depth:Math.max(...fans.map(fan=>fan.length))};
  }
+ // The staggered tips of the three boards remain exposed on a phone.
+ // Collision settling lowers the remaining boards when their support is removed.
+ if(layout.snowboardFan && !shuffle){
+  const positions=new Map();
+  const outer=[[.16,.16],[.84,.51],[.50,.84],[.50,.13],[.18,.56],[.84,.84],[.84,.17],[.17,.84],[.73,.67]];
+  let board=0,other=0;
+  for(const {id,type} of items){
+   const isBoard=type===config.goals[0].type;
+   const i=isBoard?board++:other++;
+   const [fx,fy]=isBoard?[.44+i*.058,.44+i*.028]:outer[i];
+   positions.set(id,{x:x0+(x1-x0)*fx,y:y1-(y1-y0)*fy,z:isBoard?i*.35:0,
+    depth:isBoard?i:0,scale:1.7,rotation:isBoard?.58-i*.43:(rand()-.5)*.65,
+    tiltX:isBoard?.30:.25+rand()*.16,tiltY:isBoard?.06:(rand()-.5)*.25});
+  }
+  return {positions,width,height,depth:3};
+ }
  if(layout.spreadTriples){
   const positions=new Map();
   const triples=config.vinyl?[[2,4,9],[0,5,10],[3,7,11],[1,6,8]]:[[0,5,10],[1,6,11],[2,4,9],[3,7,8]];

@@ -124,22 +124,39 @@ export function fruitPress(field,icon,done,sound){
   auto={from:stroke,time:performance.now(),ms:reduced.matches?230:Math.max(320,1100*(1-stroke))};
   requestDraw();dialog.dataset.phase='press';status.textContent=order.recipe.juice+'正在流入'+order.recipe.cup;
  }
- let pointer=null;
+ let pointer=null,moved=false;
  const pressed=e=>{
   if(!order||finished||auto||!e.isPrimary||e.button!==0)return;
-  pointer=e.pointerId;startY=e.clientY;startStroke=stroke;requestDraw();e.currentTarget.setPointerCapture(e.pointerId);
+  pointer=e.pointerId;moved=false;startY=e.clientY;startStroke=stroke;requestDraw();e.currentTarget.setPointerCapture(e.pointerId);
  };
  const dragged=e=>{
   if(e.pointerId!==pointer||startY===null||auto||finished)return;
-  const distance=(e.clientY-startY)/Math.max(58,canvas.clientHeight*.40);
-  if(distance>.025){stroke=Math.max(stroke,Math.min(1,startStroke+distance));dialog.dataset.phase='press';status.textContent=order.recipe.juice+'正在流入'+order.recipe.cup;}
+  const pixels=e.clientY-startY;
+  if(Math.abs(pixels)>5)moved=true;
+  if(!moved||pixels<=0)return;
+  const distance=pixels/Math.max(58,canvas.clientHeight*.40);
+  stroke=Math.max(stroke,Math.min(1,startStroke+distance));
+  dialog.dataset.phase='press';
+  status.textContent=order.recipe.juice+'正在流入'+order.recipe.cup;
  };
- const released=e=>{if(e.pointerId!==pointer||startY===null)return;pointer=null;startY=null;squeeze();};
+ function release(e){
+  if(e.pointerId!==pointer||startY===null)return;
+  pointer=null;startY=null;
+  if(e.type==='pointerup'&&!moved){squeeze();return;}
+  if(!finished&&stroke<1){
+   dialog.dataset.phase=stroke?'paused':'loaded';
+   status.textContent=stroke?'再向下拖，接着榨'+order.recipe.juice:'向下拖动压杆，或轻点把手';
+  }
+  requestDraw();
+ }
  for(const target of [handle,canvas]){
   target.addEventListener('pointerdown',pressed);target.addEventListener('pointermove',dragged);
-  target.addEventListener('pointerup',released);target.addEventListener('pointercancel',e=>{if(e.pointerId===pointer){pointer=null;startY=null;requestDraw();}});
+  target.addEventListener('pointerup',release);target.addEventListener('pointercancel',release);
+  target.addEventListener('lostpointercapture',release);
  }
- handle.onclick=squeeze;back.onclick=close;dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
+ // Physical taps are handled on release. Keyboard and assistive activation send a zero-detail click.
+ handle.onclick=e=>{if(e.detail===0)squeeze();};
+ back.onclick=close;dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
  function open(recipe,side,returnTo){
   if(order)return;
   const game=field.closest('#game');

@@ -55,7 +55,7 @@ export function parcelView(field, icon, name, notify, project) {
    const state = previousRound;
    if (!state || state.status !== 'playing' || card.disabled || card.hidden) return;
    const mode = state.config.layout.parcelMode;
-   if (mode !== 'choice' && mode !== 'sequence') {
+   if (!['choice','sequence','picnic'].includes(mode)) {
     notify('收齐三个' + name(parcel.type) + '，就能拆开这包');
     return;
    }
@@ -88,7 +88,10 @@ export function parcelView(field, icon, name, notify, project) {
    card.animate([{opacity:1,scale:1},{opacity:0,scale:1.18,translate:'0 -9px'}],{duration:reduce?0:320}).finished.then(()=>card.remove(),()=>card.remove());
    if (state.status === 'playing') {
     if (state.config.layout.parcelMode === 'picnic') {
-     const next = closed.length===2?'再开另一份，凑齐吐司':closed.length===1?'收齐吐司，打开野餐盒':'收好青椒就出发';
+     const remainingSide = state.config.layout.parcels.slice(0,2).find(p=>closed.includes(p));
+     const next = remainingSide?'再收'+name(remainingSide.type)+'，打开另一包':closed.length?'收齐吐司，打开野餐盒':'收好青椒就出发';
+     const head = state.items.find(item=>item.id===Number(card.dataset.head));
+     if(head&&!card.hidden)markItem(head.id,card,reduce);
      notify(name(parcel.type)+'收齐！'+next);
     } else {
      const head = state.items.find(item => item.id === Number(card.dataset.head));
@@ -109,11 +112,12 @@ export function parcelView(field, icon, name, notify, project) {
    view.card.dataset.head = String(head);
    const amount = state.tray.filter(item=>item.type===parcel.type).length;
    const mode = state.config.layout.parcelMode;
-   const canInspect = mode === 'choice' || mode === 'sequence';
+   const canInspect = ['choice','sequence','picnic'].includes(mode);
    const contents = canInspect && state.items.find(item => item.id === head);
    const preview = Boolean(contents && inspecting === parcel);
    if (contents) {
-    const order = closed.length === 1 ? '最后一包' : mode === 'choice' ? '任选一包先开' : '顺序拆包';
+    const picnicMain = mode === 'picnic' && parcel === state.config.layout.parcels[2];
+    const order = mode === 'picnic' ? (picnicMain ? '野餐主盒' : '野餐配菜包') : closed.length === 1 ? '最后一包' : mode === 'choice' ? '任选一包先开' : '顺序拆包';
     view.description = order + ' · 还差' + (3-amount) + '个' + name(parcel.type) + '，拆开可取' + name(contents.type);
     view.card.setAttribute('aria-pressed', String(preview));
     view.card.setAttribute('aria-label',view.description);

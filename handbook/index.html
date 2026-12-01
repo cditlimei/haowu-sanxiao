@@ -147,6 +147,7 @@ function render(id,record,group){
  }
  info.append(node('p','参考解共 '+r.route.length+' 步，第 '+r.first+' 步首次消除。'));
  if(!bowling)showCollectionSteps(info,r,name);
+ if(r.parcelMode==='picnic')section(info,'怎么选第一包',node('p','点封签查看包内第一件物品，再点一次看还差几件。番茄包和鸡蛋包任选先手，先取露出的吐司。凑齐三片吐司打开主盒，再收青椒。'));
  if(r.juice){
   section(info,'怎么开盘',node('p','先挑一种水果收齐三颗。橘子配左边的橙汁杯，草莓配右边的草莓汁杯。空杯上有水果图和饮品名。'));
   section(info,'怎么榨汁',node('p','沿箭头压下把手，或轻点把手压到底。橙汁是金橙色细流，杯里能看见果粒。草莓汁流得更宽，液面会起粉色泡沫。中途松手可以看杯量，再压到满杯线就能出杯。'));

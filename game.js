@@ -11,7 +11,7 @@ import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {pressPreview} from './assets/fruit-press.mjs?rev=juicePair569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juicePair569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
-import {parcelView} from './assets/parcel-view.mjs?rev=sequenceGuide1';
+import {parcelView} from './assets/parcel-view.mjs?rev=picnicPeek';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=rotating800a';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -1806,7 +1806,7 @@ function showLevelTip(){
  const orders=state.config.layout?.parcels;
  if(orders){
   const names=orders.map(p=>boardItemName(p.type));
-  const tip=state.config.layout.parcelMode==='picnic'?'先选番茄或鸡蛋，再用吐司打开野餐盒':names.length===1?'收齐三个'+names[0]+'，拆开图签包裹':state.config.layout.parcelMode==='choice'?names.join('、')+'各拆一包，先后由你选':'先收'+names[0]+'，再收'+names[1]+'拆第二包';
+  const tip=state.config.layout.parcelMode==='picnic'?'点封签看包内，番茄或鸡蛋任选先收':names.length===1?'收齐三个'+names[0]+'，拆开图签包裹':state.config.layout.parcelMode==='choice'?names.join('、')+'各拆一包，先后由你选':'先收'+names[0]+'，再收'+names[1]+'拆第二包';
   toast(tip);return;
  }
  const tip=openingTips.get(state.level);

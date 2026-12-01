@@ -1796,6 +1796,14 @@ function showLevelTip(){
  if(state.level===3&&state.config.layout?.chainStacks&&state.config.boosters.hint){
   toast('从堆顶取物，吸尘器可收一组目标','先取堆顶\n吸尘器可用');return;
  }
+ if(state.level===7&&state.uses.shuffle>0&&state.uses.shuffle===state.config.boosters.shuffle){
+  if(state.config.layout?.chainStacks)toast('点重排可以翻堆，让底下的物件到堆顶','重排已解锁\n翻堆换顶');
+  else toast('点重排可重新摆放桌上的物件','重排已解锁\n重摆盘面');
+  return;
+ }
+ if(state.level===9&&state.uses.freeze>0&&state.uses.freeze===state.config.boosters.freeze){
+  toast('点冰冻可暂停倒计时 10 秒，仍然能取物','冰冻已解锁\n停表 10 秒');return;
+ }
  if(state.config.layout?.chainStacks){
   const count=state.config.layout.starAfter??2;
   if(state.config.boosters.star)toast('先取堆顶，消 '+count+' 组可用连消','先取堆顶\n消'+count+'组开连消');
@@ -1809,9 +1817,7 @@ function showLevelTip(){
  else if(state.level===4)toast(state.config.introSequence?'这一关多了热水瓶':'红苹果和黄苹果各收齐 9 个');
  else if(state.level===5)toast('撤回已解锁，可以放回最近拿起的物件');
  else if(state.level===6&&state.config.introSequence)toast('这一关多了剪刀');
- else if(state.level===7)toast('重排已解锁，可以打乱桌上的位置');
  else if(state.level===8&&state.config.introSequence)toast('这一关多了书本');
- else if(state.level===9)toast('冰冻已解锁，可暂停倒计时 10 秒');
  else if(state.level===10&&state.config.introSequence)toast('这一关多了甜甜圈');
  else if(state.config.introducedType!==undefined)toast('这一关多了'+boardItemName(state.config.introducedType));
  else toast('点三个一样的物件，收齐上方目标');
@@ -2056,7 +2062,7 @@ $('sound').onclick=()=>{
  applySoundPreference(!sound);
  try{localStorage.setItem(soundPreferenceKey,String(sound));}catch{}
 };
-$('freeze').onclick=()=>{if(state.status!=='playing'||state.uses.freeze<=0)return;state.uses.freeze--;state.frozen+=10;update();saveRound();toast('倒计时冻结 10 秒');};
+$('freeze').onclick=()=>{if(state.status!=='playing'||state.uses.freeze<=0)return;state.uses.freeze--;state.frozen+=10;update();saveRound();toast('倒计时已暂停，可以继续取物','停表中\n可以继续取物');};
 const levelsPerPage=24;
 let levelPage=0;
 let levelMenuReturn=null;

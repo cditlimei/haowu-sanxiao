@@ -11,7 +11,7 @@ import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {pressPreview} from './assets/fruit-press.mjs?rev=juicePair569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juicePair569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
-import {parcelView} from './assets/parcel-view.mjs?rev=picnicHud';
+import {parcelView} from './assets/parcel-view.mjs?rev=parcelResume';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=rotating800a';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -1859,12 +1859,7 @@ function showLevelTip(){
   if(market.kind==='choice'&&!marketStudy)toast('看筐底露出的物件，选先交哪单');
   return;
  }
- const orders=state.config.layout?.parcels;
- if(orders){
-  const names=orders.map(p=>boardItemName(p.type));
-  const tip=state.config.layout.parcelMode==='picnic'?'点封签看包内，番茄或鸡蛋任选先收':names.length===1?'收齐三个'+names[0]+'，拆开图签包裹':state.config.layout.parcelMode==='choice'?names.join('、')+'各拆一包，先后由你选':'先收'+names[0]+'，再收'+names[1]+'拆第二包';
-  toast(tip,state.config.layout.parcelMode==='picnic'?'点封签\n看包内':undefined);return;
- }
+ if(state.config.layout?.parcels){parcels.showTip(state);return;}
  const tip=openingTips.get(state.level);
  if(tip?.seed===state.config.seed&&state.config.variant===6){toast(tip.text);return;}
  if(state.level===3&&state.config.layout?.chainStacks&&state.config.boosters.hint){
@@ -1941,6 +1936,7 @@ function resume(){
  parcels.refresh(state);
  parcels.position(state,groups);
  lastTime=performance.now();
+ if(state.config.layout?.parcels)parcels.showTip(state);
  updateStarterGuide();
  saveRound();
 }

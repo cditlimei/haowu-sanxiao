@@ -36,7 +36,7 @@ export function parcelView(field, icon, name, notify, project) {
   const need = 3-state.tray.filter(item=>item.type===next.type).length;
   const label = name(next.type);
   if (target) markItem(target.id,null,matchMedia('(prefers-reduced-motion: reduce)').matches);
-  notify(target ? '再收'+need+'个'+label+'，打开第二包' : label+'还在下层，先取堆顶物件');
+  notify(target ? '再收'+need+'个'+label+'，打开第二包' : label+'还在下层，先取堆顶物件',target?'第二包差'+need+'\n'+label:'先清堆顶\n找'+label);
  }
  function makeCard(parcel) {
   const card = document.createElement('button');
@@ -96,7 +96,7 @@ export function parcelView(field, icon, name, notify, project) {
     } else {
      const head = state.items.find(item => item.id === Number(card.dataset.head));
      if (head && !card.hidden && state.config.layout.parcelMode === 'choice') {
-      notify(name(parcel.type) + '收齐，露出了' + name(head.type));
+      notify(name(parcel.type) + '收齐，露出了' + name(head.type),'拆开露出\n'+name(head.type));
       markItem(head.id,card,reduce);
      } else if (!sequence || !closed.length) notify(name(parcel.type) + '收齐，包裹拆开了！');
     }
@@ -156,5 +156,19 @@ export function parcelView(field, icon, name, notify, project) {
    card.style.top = (point.y - rect.top) + 'px';
   }
  }
- return {refresh,position};
+ function showTip(state){
+  const {parcels,parcelMode}=state.config.layout;
+  const closed=closedParcels(state);
+  if(!closed.length){notify('包裹都已拆开，继续收齐盘面目标','包裹已开\n收齐目标');return;}
+  if(parcelMode==='choice'&&closed.length>1){
+   notify(closed.map(p=>name(p.type)).join('、')+'各拆一包，先后由你选','两包任选\n点封签预览');return;
+  }
+  if(parcelMode==='picnic'&&closed.length===parcels.length){
+   notify('点封签看包内，番茄或鸡蛋任选先收','点封签\n看包内');return;
+  }
+  const type=closed[0].type,label=name(type),need=3-state.tray.filter(item=>item.type===type).length;
+  const order=closed.length===1&&parcels.length>1?'最后一包':'先拆这包';
+  notify(order+'：再收'+need+'个'+label,order+'\n'+label+'差'+need);
+ }
+ return {refresh,position,showTip};
 }

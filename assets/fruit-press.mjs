@@ -115,7 +115,7 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
  }
 
 }
-const extractedVolume=stroke=>Math.max(0,(stroke-.14)/.86);
+export const extractedVolume=stroke=>Math.max(0,(stroke-.14)/.86);
 
 export function pressPreview(recipe,stroke,icon){
  const canvas=document.createElement('canvas');

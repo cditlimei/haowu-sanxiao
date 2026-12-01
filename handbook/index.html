@@ -206,11 +206,11 @@ function render(id,record,group){
  if(r.parcelMode==='picnic')section(info,'怎么选第一包',node('p','点封签查看包内第一件物品，再点一次看还差几件。番茄包和鸡蛋包任选先手，先取露出的吐司。凑齐三片吐司打开主盒，再收青椒。'));
  if(r.juice){
   section(info,'怎么开盘',node('p','先挑一种水果收齐三颗。橘子配左边的橙汁杯，草莓配右边的草莓汁杯。空杯上有水果图和饮品名。'));
-  section(info,'怎么榨汁',node('p','杯签上排是原料图、果汁名和收集份数，下排是盘下能拿到的物件。原料未齐时点杯签，可以查看还差几个。沿箭头向下拖动把手，果肉受压后才会出汁。轻点可自动压到底，按住不动再松手会保留当前杯量。键盘每按一次向下键可榨四分之一杯，空格可直接压到底。橙汁是金橙色细流，杯里能看见果粒。草莓汁流得更宽，液面会起粉色泡沫。中途松手可以看杯量，再压到满杯线就能出杯。装满的杯子会移到桌沿的榨汁机旁。左边放橙汁，右边放草莓汁。通关后，两杯会一起端上托盘。'));
+  section(info,'怎么榨汁',node('p','杯签上排是原料图、果汁名和收集份数，下排是盘下能拿到的物件。原料未齐时点杯签，可以查看还差几个。沿箭头向下拖动把手，果肉受压后才会出汁。轻点可自动压到底，按住不动再松手会保留当前杯量。键盘每按一次向下键可榨四分之一杯，空格可直接压到底。橙汁是金橙色细流，杯里能看见果粒。草莓汁流得更宽，液面会起粉色泡沫。中途松手可以看杯量，再压到满杯线就能出杯。橙汁的水声明亮，草莓汁的流声更低、更慢。果汁停流时声音也会停。装满的杯子会移到桌沿的榨汁机旁。杯子落稳时会轻响一声。左边放橙汁，右边放草莓汁。通关后，两杯会一起端上托盘。'));
   const servingPhoto=node('img');servingPhoto.alt='左列橙汁、右列草莓汁，上排出汁、下排满杯';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-pour-ca2951d4f779.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';const zoom=node('a');zoom.href=servingPhoto.src;zoom.append(servingPhoto);info.append(zoom);
   const film=node('details');film.append(node('summary','看两种水果榨汁实录 · 10 秒'));
   const video=node('video');video.controls=true;video.playsInline=true;video.preload='none';
-  video.poster='shots/play/569-press-c0155d6acb46.png';video.src='shots/play/569-press-de284da6be4b.mp4';video.setAttribute('aria-label','橘子压出金橙色果汁，草莓压出莓红色果汁');
+  video.poster='shots/play/569-press-c0155d6acb46.png';video.src='shots/play/569-press-850e20f574f6.mp4';video.setAttribute('aria-label','橘子压出金橙色果汁，草莓压出莓红色果汁');
   video.style.cssText='display:block;width:100%;max-height:68vh;margin:8px auto;object-fit:contain';film.append(video);info.append(film);
   section(info,'什么时候敲铃',node('p','铃每局可以敲一次。堆顶和槽里凑够三件同款便可送出，最多连续三组。送出的水果也计入对应配方，仍由玩家操作压杆。'));
   section(info,'先做哪种果汁',node('p','先做橙汁能先取左盘的咖啡，先做草莓汁能先取右盘的草莓。两个口味可以分开准备，错色的杯子不能消耗材料。'));

@@ -251,7 +251,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   flow=Math.min(1,remaining*11);
   if(remaining<.001)volume=extracted;
   else volume+=remaining*(1-Math.exp(-dt/95));
-  sound(flow);
+  sound(flow,order.recipe,volume);
   if(!finished){
    const hint=flow>.025?order.recipe.juice+'正在流入'+order.recipe.cup:restHint();
    if(status.textContent!==hint)status.textContent=hint;

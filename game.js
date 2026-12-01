@@ -8,8 +8,8 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=snowFan';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
-import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=pressContact';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=pressContact';
+import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceAudio';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceAudio';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
 import {parcelView} from './assets/parcel-view.mjs?rev=coveredGrip';
@@ -421,8 +421,10 @@ const parcels=parcelView($('playfield'),boardItemIcon,boardItemName,toast,boardP
 const marketBaskets=marketBasketView(scene,$('playfield'),boardItemIcon,boardItemName,toast,boardPoint,()=>{renderDirty=true;});
 const juiceStand=juiceStandView(scene,$('playfield'),camera,boardPoint,boardItemName,boardItemIcon,side=>{
  if(!pourJuice(state,side))return;
- layout();pileInstances.rebuild(groups.values());beep(true);finishAction(Promise.resolve());
-},()=>{renderDirty=true;},pressSound,saveRound,select);
+ layout();pileInstances.rebuild(groups.values());
+ if(!state.config.layout.juiceStand.trays.find(tray=>tray.side===side)?.recipe)beep(true);
+ finishAction(Promise.resolve());
+},()=>{renderDirty=true;},pressSound,saveRound,select,cupLandingSound);
 const juiceBell=juiceBellView($('playfield'),boardItemIcon,boardItemName,()=>{
  if(juiceStand.operating)return;
  const orders=ringJuiceBell(state);
@@ -1382,7 +1384,7 @@ function toast(text,compact,pointedId){
 }
 function beep(match=false){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();[0,...(match?[.09,.18]:[])].forEach((delay,i)=>{const o=audio.createOscillator(),gain=audio.createGain();o.type='sine';o.frequency.value=(match?660:440)*[1,1.25,1.5][i];gain.gain.setValueAtTime(.07,audio.currentTime+delay);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+delay+.18);o.connect(gain);gain.connect(audio.destination);o.start(audio.currentTime+delay);o.stop(audio.currentTime+delay+.19);});}catch{}}
 let juiceVoice=null,juiceNoise=null;
-function pressSound(flow){
+function pressSound(flow,recipe,volume){
  // The tiny tail below this threshold is also invisible at the spout.
  if(!sound||flow<=.025){
   if(juiceVoice){
@@ -1414,9 +1416,28 @@ function pressSound(flow){
    source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
    source.start(now);juiceVoice={source,filter,gain};
   }
-  juiceVoice.filter.frequency.setTargetAtTime(680+flow*870,now,.035);
+  // Thick berry pulp pulses more slowly. As the air space shrinks,
+  // the resonant band rises while the stream still follows the lever.
+  const berry=recipe.type===6;
+  const frequency=berry ? 390+flow*450+volume*250 : 830+flow*820+volume*420;
+  juiceVoice.source.playbackRate.setTargetAtTime(berry ? .49 : 1.15,now,.04);
+  juiceVoice.filter.frequency.setTargetAtTime(frequency,now,.035);
   juiceVoice.gain.gain.setTargetAtTime(.19*Math.sqrt(flow),now,.025);
  }catch{}
+}
+function cupLandingSound(){
+ if(!sound||!audio||audio.state!=='running')return;
+ const now=audio.currentTime;
+ for(const [frequency,amplitude,duration] of [[760,.048,.08],[1870,.023,.19]]){
+  const tone=audio.createOscillator(),gain=audio.createGain();
+  tone.frequency.value=frequency;
+  gain.gain.setValueAtTime(.0001,now);
+  gain.gain.exponentialRampToValueAtTime(amplitude,now+.005);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  tone.connect(gain);gain.connect(audio.destination);
+  tone.onended=()=>{tone.disconnect();gain.disconnect();};
+  tone.start(now);tone.stop(now+duration);
+ }
 }
 function bellTone(step){
  if(!sound)return;

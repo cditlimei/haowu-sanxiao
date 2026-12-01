@@ -3,7 +3,7 @@ import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
 import {juiceGuide} from './juice-stand-guide.mjs?rev=fresh569c';
 import * as THREE from 'three';
 import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=fresh569c';
-import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=pressContact';
+import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=juiceAudio';
 
 function makeModels(counterDesign,trays){
  const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});
@@ -116,7 +116,7 @@ function makeModels(counterDesign,trays){
  return {station:press(),left:plate('left'),right:plate('right'),jug:glassware(true),stream};
 }
 
-export function juiceStandView(scene,field,camera,project,name,icon,pour,invalidate,sound,checkpoint,select){
+export function juiceStandView(scene,field,camera,project,name,icon,pour,invalidate,sound,checkpoint,select,onCupLanded){
  const layer=document.createElement('div');layer.id='juice-stand';layer.hidden=true;field.append(layer);
  const status=document.createElement('div');status.id='juice-status';status.hidden=true;status.setAttribute('role','status');
  const hint=document.createElement('b'),progress=document.createElement('span');
@@ -375,7 +375,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
      slideTray(v,side,THREE.MathUtils.smoothstep(t,.28,1));
      setHint('carrying',recipe.juice+'已出杯，'+side+'盘下是'+shortName(tray));
     }else pourFromJug(v,side,t);
-    if(t>=1){discard(v);views.delete(tray.side);updateStatus(state,stand);}
+    if(t>=1){if(recipe&&active)onCupLanded();discard(v);views.delete(tray.side);updateStatus(state,stand);}
     invalidate();continue;
    }
    if(!item){v.model.visible=false;continue;}

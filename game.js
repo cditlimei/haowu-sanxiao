@@ -12,7 +12,7 @@ import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juicePale
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fruitChoice';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
-import {parcelView} from './assets/parcel-view.mjs?rev=coveredGrip';
+import {parcelView} from './assets/parcel-view.mjs?rev=visibleGuide';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=rotating800a';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -417,7 +417,7 @@ function boardItemIcon(type){
  }
  return localizedIcons.get(key);
 }
-const parcels=parcelView($('playfield'),boardItemIcon,boardItemName,toast,boardPoint);
+const parcels=parcelView($('playfield'),boardItemIcon,boardItemName,toast,boardPoint,guidePickPoint);
 const marketBaskets=marketBasketView(scene,$('playfield'),boardItemIcon,boardItemName,toast,boardPoint,()=>{renderDirty=true;});
 const juiceStand=juiceStandView(scene,$('playfield'),camera,boardPoint,boardItemName,boardItemIcon,side=>{
  if(!pourJuice(state,side))return;
@@ -1484,6 +1484,14 @@ function boardPoint(position){
  return {x:rect.left+(point.x+1)*rect.width/2,y:rect.top+(1-point.y)*rect.height/2};
 }
 
+// Centre the guide on an actual touch target for hollow and concave models.
+function guidePickPoint(group){
+ const board=canvas.getBoundingClientRect();
+ if(!board.width||!board.height)return null;
+ const point=visiblePickPoint(group,pickableGroups(),board,guideRay,usesLimeReference());
+ return point&&{x:Math.round(board.left+(point.x+1)*board.width/2),y:Math.round(board.top+(1-point.y)*board.height/2)};
+}
+
 function flyItem(item,start,end,size,endScale,onLand,className=''){
  const dx=end.x-start.x,dy=end.y-start.y;
  const element=new Image(size,size);
@@ -1677,6 +1685,7 @@ function select(id){
 }
 // Suppress the compatibility click when a touch opens the result dialog.
 canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+const guideRay=new THREE.Raycaster();
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let press=null;
 canvas.addEventListener('pointerdown',e=>{if(state.status!=='playing'||!e.isPrimary||e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);press={id:e.pointerId,x:e.clientX,y:e.clientY,pan:{...pan},dragged:false};});
 canvas.addEventListener('pointermove',e=>{if(!press||press.id!==e.pointerId)return;const dx=e.clientX-press.x,dy=e.clientY-press.y;if(Math.hypot(dx,dy)>7)press.dragged=true;if(press.dragged&&boardZoom>1){const r=canvas.getBoundingClientRect();const span=camera.right-camera.left;pan.x=Math.max(-5,Math.min(5,press.pan.x-dx/r.width*span));pan.y=Math.max(-8,Math.min(8,press.pan.y+dy/r.height*(camera.top-camera.bottom)));fitCamera();}});
@@ -2443,12 +2452,8 @@ $('secondary').disabled=false;
 $('modal-levels').disabled=false;
 $('levels').disabled=false;
 requestAnimationFrame(frame);
-window.prototypeState=(options={})=>{
- const topDepth=Math.max(...[...groups.values()].map(group=>group.userData.depth??0));
- const board=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();
- const selectable=pickableGroups();
- const lime=usesLimeReference();
- const probeTypes=options.types&&new Set(options.types);
+function visiblePickPoint(group,selectable,board,ray,lime){
+ const type=group.userData.type;
  // Use the same whole CSS pixel for the probe ray and the reported touch coordinate.
  function aimAtPixel(point){
   const x=Math.round(board.left+(point.x+1)*board.width/2);
@@ -2457,35 +2462,43 @@ window.prototypeState=(options={})=>{
   point.y=1-(y-board.top)*2/board.height;
   ray.setFromCamera(new THREE.Vector2(point.x,point.y),camera);
  }
+ const scale=lime?group.scale.x:usesMarketStyle(state.level)?Math.min(1,group.scale.x):1;
+ const fineProbe=group.userData.hasPickAssist||state.level===37&&boardDefinition(type).sourceItemId===18;
+ const offsets=fineProbe?[0,-.09,.09,-.2,.2,-.32,.32,-.44,.44]:[0,-.2,.2,-.4,.4];
+ for(const dx of offsets)for(const dy of offsets){
+  const point=group.position.clone().add(new THREE.Vector3(dx*scale,dy*scale,0)).project(camera);
+  aimAtPixel(point);
+  let hit=hitBoardGroup(ray,selectable);
+  if(!hit&&state.config.layout?.chainStacks&&!coveredSurface(ray))hit=nearbyTouchTarget({clientX:board.left+(point.x+1)*board.width/2,clientY:board.top+(1-point.y)*board.height/2},board,selectable);
+  if(hit!==group)continue;
+  return point;
+ }
+ // A hollow frame can surround another item. Probe its projected rim as well as its centre.
+ if(state.config.layout?.chainStacks){
+  const bounds=new THREE.Box3().setFromObject(group,true);
+  const centre=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+  const rim=[-.42,.42,-.31,.31,-.2,.2,0];
+  for(const u of rim)for(const v of rim){
+   const point=centre.clone().add(new THREE.Vector3(u*size.x,v*size.y,0)).project(camera);
+   aimAtPixel(point);
+   if(hitBoardGroup(ray,selectable)!==group)continue;
+   return point;
+  }
+ }
+ return null;
+}
+window.prototypeState=(options={})=>{
+ const topDepth=Math.max(...[...groups.values()].map(group=>group.userData.depth??0));
+ const board=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();
+ const selectable=pickableGroups();
+ const lime=usesLimeReference();
+ const probeTypes=options.types&&new Set(options.types);
  const items=[...groups.values()].map(group=>{
   const {id,type,depth=0}=group.userData;
   let sample=group.position.clone().project(camera),clickable=false;
   if(selectable.includes(group)&&(!probeTypes||probeTypes.has(type))&&(!options.topOnly||depth===topDepth)){
-   const scale=lime?group.scale.x:usesMarketStyle(state.level)?Math.min(1,group.scale.x):1;
-   const fineProbe=group.userData.hasPickAssist||state.level===37&&boardDefinition(type).sourceItemId===18;
-   const offsets=fineProbe?[0,-.09,.09,-.2,.2,-.32,.32,-.44,.44]:[0,-.2,.2,-.4,.4];
-   findVisiblePoint:for(const dx of offsets)for(const dy of offsets){
-    const point=group.position.clone().add(new THREE.Vector3(dx*scale,dy*scale,0)).project(camera);
-    aimAtPixel(point);
-    let hit=hitBoardGroup(ray,selectable);
-    if(!hit&&state.config.layout?.chainStacks&&!coveredSurface(ray))hit=nearbyTouchTarget({clientX:board.left+(point.x+1)*board.width/2,clientY:board.top+(1-point.y)*board.height/2},board,selectable);
-    if(hit!==group)continue;
-    sample=point;
-    clickable=true;
-    break findVisiblePoint;
-   }
-   // A hollow frame can surround another item. Probe its projected rim as well as its centre.
-   if(!clickable&&state.config.layout?.chainStacks){
-    const bounds=new THREE.Box3().setFromObject(group,true);
-    const centre=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
-    const rim=[-.42,.42,-.31,.31,-.2,.2,0];
-    findRim:for(const u of rim)for(const v of rim){
-     const point=centre.clone().add(new THREE.Vector3(u*size.x,v*size.y,0)).project(camera);
-     aimAtPixel(point);
-     if(hitBoardGroup(ray,selectable)!==group)continue;
-     sample=point;clickable=true;break findRim;
-    }
-   }
+   const point=visiblePickPoint(group,selectable,board,ray,lime);
+   if(point){sample=point;clickable=true;}
   }
   return {id,type,assetRevision:group.userData.assetRevision,assetKind:group.userData.assetKind,featured:group.userData.featured??false,visualType:visualType(type),solid:group.children.length>0&&!group.userData.referenceModel,depth,clickable,x:Math.round(board.left+(sample.x+1)*board.width/2),y:Math.round(board.top+(1-sample.y)*board.height/2)};
  });

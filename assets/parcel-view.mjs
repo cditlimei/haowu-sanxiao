@@ -1,7 +1,7 @@
 import {availableHeads} from './stack-order.mjs?rev=rotating800a';
 import {closedParcels} from './parcel-orders.mjs?rev=marketPilot1';
 
-export function parcelView(field, icon, name, notify, project) {
+export function parcelView(field, icon, name, notify, project, pickPoint) {
  const layer = document.createElement('div');
  layer.className = 'parcel-layer';
  field.append(layer);
@@ -145,9 +145,18 @@ export function parcelView(field, icon, name, notify, project) {
   for (const [id, mark] of reveals) {
    const group = groups.get(id);
    if (!group) continue;
-   const point = project(group.position);
-   mark.style.visibility = 'visible';
-   mark.style.left = (point.x-rect.left)+'px'; mark.style.top = (point.y-rect.top)+'px';
+   const centre = project(group.position);
+   const cache = mark.pickAnchor;
+   if (!cache || cache.x !== centre.x || cache.y !== centre.y || cache.width !== rect.width ||
+       cache.height !== rect.height || cache.count !== state.items.length) {
+    mark.pickAnchor = {x:centre.x,y:centre.y,width:rect.width,height:rect.height,count:state.items.length,point:pickPoint(group)};
+   }
+   const point = mark.pickAnchor.point;
+   mark.style.visibility = point ? 'visible' : 'hidden';
+   if (point) {
+    const origin = layer.getBoundingClientRect();
+    mark.style.left = (point.x-origin.left)+'px'; mark.style.top = (point.y-origin.top)+'px';
+   }
   }
   for (const {card} of cards.values()) {
    const group = groups.get(Number(card.dataset.head));

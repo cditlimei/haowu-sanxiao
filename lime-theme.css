@@ -1231,6 +1231,5 @@ body.game-shell { gap: 0; }
 .retry-items img {width:27px;height:27px;object-fit:contain}
 .retry-items small {font-size:12px}
 
-#level-trial:not([hidden]) {display:grid;place-items:center;flex:none;min-height:44px;border:1px solid #c9c4a1;border-radius:12px;background:#fff8e7;color:#42583d;text-decoration:none;font-weight:700}
-
-#game #level-list:has(+ #level-trial:not([hidden])){flex:0 1 auto}
+#level-list .trial-choice{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0}
+#level-list .trial-choice a{display:grid;place-items:center;min-height:44px;border:1px solid #c9c4a1;border-radius:10px;background:#fff8e7;color:#42583d;text-decoration:none;font-weight:700}

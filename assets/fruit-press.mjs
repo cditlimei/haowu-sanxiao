@@ -1,3 +1,17 @@
+function leverPose(stroke){
+ const angle=-.23+stroke*.66;
+ return {angle,tipX:76+163*Math.cos(angle),tipY:54+163*Math.sin(angle),
+  gripX:76+128*Math.cos(angle),gripY:54+128*Math.sin(angle)};
+}
+function touchesLever(canvas,event,stroke){
+ const box=canvas.getBoundingClientRect();
+ const {tipX,tipY}=leverPose(stroke);
+ const x=box.left+76*box.width/400,y=box.top+54*box.height/275;
+ const dx=(tipX-76)*box.width/400,dy=(tipY-54)*box.height/275;
+ const px=event.clientX-x,py=event.clientY-y;
+ const along=Math.max(0,Math.min(1,(px*dx+py*dy)/(dx*dx+dy*dy)));
+ return Math.hypot(px-along*dx,py-along*dy)<=24;
+}
 // Draw the mechanism and the juice from the same stroke value as the handle.
 function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide){
  const c=ctx,{color,dark,light}=recipe;
@@ -99,9 +113,8 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
  rect(135,pressY-19,11,31,4,grad(135,0,148,0,[[0,'#6c8c7c'],[.38,'#fff7d9'],[1,'#6e8e80']]));
  ellipse(141,pressY+9,37,8,'#446451');fill(()=>{c.moveTo(104,pressY+8);c.bezierCurveTo(105,pressY-15,177,pressY-15,178,pressY+8);c.quadraticCurveTo(142,pressY+20,104,pressY+8);},grad(0,pressY-12,0,pressY+11,[[0,'#e5f0ce'],[.32,'#b9d2ad'],[1,'#739783']]));
  // Lever pivots at the fixed axle and drives the piston as the player's finger descends.
- const angle=-.23+stroke*.66,tipX=76+163*Math.cos(angle),tipY=54+163*Math.sin(angle);
+ const {angle,tipX,tipY,gripX,gripY}=leverPose(stroke);
  line([[77,55],[tipX,tipY]],12,'#3f5e51');line([[77,53],[tipX,tipY-2]],6,'#bdd2b9');
- const gripX=76+128*Math.cos(angle),gripY=54+128*Math.sin(angle);
  line([[gripX,gripY],[tipX+8,tipY+2]],17,'#805131');line([[gripX,gripY-2],[tipX+7,tipY]],11,'#bc8150');line([[gripX+2,gripY-5],[tipX+3,tipY-3]],2,'#e9b581');
  line([[106,54+30*Math.sin(angle)],[140,pressY-14]],7,'#829c89');ellipse(76,54,13,13,'#5a7862');ellipse(76,54,8,8,'#d8e1c6');ellipse(76,54,3,3,'#7e9982');
  // Place the prompt beside the actual grip, including after a partial stroke.
@@ -192,6 +205,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  let pointer=null,moved=false;
  const pressed=e=>{
   if(!order||finished||auto||!e.isPrimary||e.button!==0)return;
+  if(e.currentTarget===canvas&&!touchesLever(canvas,e,stroke))return;
   pointer=e.pointerId;moved=false;startY=e.clientY;startStroke=stroke;requestDraw();e.currentTarget.setPointerCapture(e.pointerId);
  };
  const dragged=e=>{

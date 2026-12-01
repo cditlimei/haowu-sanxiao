@@ -543,13 +543,15 @@ const shortRestLevels=new Set([
  17895,
 ]);
 // Number of non-goal triples kept in the opening route after an early challenge.
-const earlyRestExtras={6:1, 9:1, 15:1, 20:3, 27:2, 31:2, 36:3, 39:1, 46:2, 51:2, 57:3, 63:2, 67:2, 74:3, 79:1, 86:2, 91:1, 97:3, 101:1};
+const earlyRestExtras={6:1, 9:1, 15:1, 20:3, 27:2, 31:2, 36:3, 39:1, 46:2, 51:2, 57:3, 63:2, 67:2, 74:3, 79:1, 86:2, 91:1, 97:3, 101:1,
+ 109:3, 115:1, 118:2, 124:3, 131:2, 136:2, 143:1, 147:3, 152:2, 155:2, 162:3, 166:1, 171:2, 178:3, 183:1, 186:2, 192:2, 199:1, 201:1};
 export function hasShortRest(config){
  const earlyVariant=config.id===6||config.id===9?1:6;
  return config.variant===earlyVariant&&(Object.hasOwn(earlyRestExtras,config.id)||shortRestLevels.has(config.id));
 }
 // Optional top-layer distributions chosen after checking alternate player choices.
 const restShuffleOffsets={
+ 109:3, 178:2, 199:4,
  20:5, 27:1, 39:3, 57:6, 74:3, 101:2,
  311:1, 383:1, 398:5, 423:2, 767:6, 1505:1, 1602:4, 2029:1, 2052:3, 2253:1, 2295:2, 2356:1,
  2364:1, 2530:2, 2559:7, 2615:2, 2929:4, 3279:1, 3433:1, 3453:7, 3503:4, 3506:1, 3546:1, 3549:1,

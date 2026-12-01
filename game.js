@@ -6,7 +6,7 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=earlyRest';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=secondRest';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juicePalette';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fruitChoice';
@@ -2418,6 +2418,14 @@ window.prototypeState=(options={})=>{
  const selectable=pickableGroups();
  const lime=usesLimeReference();
  const probeTypes=options.types&&new Set(options.types);
+ // Use the same whole CSS pixel for the probe ray and the reported touch coordinate.
+ function aimAtPixel(point){
+  const x=Math.round(board.left+(point.x+1)*board.width/2);
+  const y=Math.round(board.top+(1-point.y)*board.height/2);
+  point.x=(x-board.left)*2/board.width-1;
+  point.y=1-(y-board.top)*2/board.height;
+  ray.setFromCamera(new THREE.Vector2(point.x,point.y),camera);
+ }
  const items=[...groups.values()].map(group=>{
   const {id,type,depth=0}=group.userData;
   let sample=group.position.clone().project(camera),clickable=false;
@@ -2427,7 +2435,7 @@ window.prototypeState=(options={})=>{
    const offsets=fineProbe?[0,-.09,.09,-.2,.2,-.32,.32,-.44,.44]:[0,-.2,.2,-.4,.4];
    findVisiblePoint:for(const dx of offsets)for(const dy of offsets){
     const point=group.position.clone().add(new THREE.Vector3(dx*scale,dy*scale,0)).project(camera);
-    ray.setFromCamera(new THREE.Vector2(point.x,point.y),camera);
+    aimAtPixel(point);
     let hit=hitBoardGroup(ray,selectable);
     if(!hit&&state.config.layout?.chainStacks&&!coveredSurface(ray))hit=nearbyTouchTarget({clientX:board.left+(point.x+1)*board.width/2,clientY:board.top+(1-point.y)*board.height/2},board,selectable);
     if(hit!==group)continue;
@@ -2442,13 +2450,13 @@ window.prototypeState=(options={})=>{
     const rim=[-.42,.42,-.31,.31,-.2,.2,0];
     findRim:for(const u of rim)for(const v of rim){
      const point=centre.clone().add(new THREE.Vector3(u*size.x,v*size.y,0)).project(camera);
-     ray.setFromCamera(new THREE.Vector2(point.x,point.y),camera);
+     aimAtPixel(point);
      if(hitBoardGroup(ray,selectable)!==group)continue;
      sample=point;clickable=true;break findRim;
     }
    }
   }
-  return {id,type,assetRevision:group.userData.assetRevision,assetKind:group.userData.assetKind,featured:group.userData.featured??false,visualType:visualType(type),solid:group.children.length>0&&!group.userData.referenceModel,depth,clickable,x:board.left+(sample.x+1)*board.width/2,y:board.top+(1-sample.y)*board.height/2};
+  return {id,type,assetRevision:group.userData.assetRevision,assetKind:group.userData.assetKind,featured:group.userData.featured??false,visualType:visualType(type),solid:group.children.length>0&&!group.userData.referenceModel,depth,clickable,x:Math.round(board.left+(sample.x+1)*board.width/2),y:Math.round(board.top+(1-sample.y)*board.height/2)};
  });
  return {level:state.level,variant:state.config.variant,...(state.config.layout?.juiceStand?{juicePours:[...state.juicePours],juiceCharges:juiceCharges(state),juiceBellUsed:Boolean(state.juiceBellUsed),juiceBellGroups:state.juiceBellGroups??0}:{}),layoutStatus:state.config.layoutStatus,zoom:boardZoom,
   title:state.config.title,frozen:state.frozen,source:state.config.source,status:state.status,remaining:state.remaining,

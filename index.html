@@ -108,13 +108,29 @@ async function prepareStyles(){
  panel.hidden=true;game.style.visibility='';game.inert=false;
 }
 await prepareStyles();
-import('./game.js?rev=serve569').catch(error=>{
+// A failed dependency stays in the document's module map. A fresh document
+// retries that dependency while preserving this history entry and the game save.
+const retryKey='retriedGameModules';
+function clearModuleRetry(){
+ if(!history.state?.[retryKey])return;
+ const entry={...history.state};delete entry[retryKey];history.replaceState(entry,'');
+}
+import('./game.js?rev=serve569').then(clearModuleRetry,error=>{
+ const fetchFailed=error instanceof TypeError&&/failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|load failed/i.test(error.message);
+ if(fetchFailed&&navigator.onLine&&!history.state?.[retryKey]){
+  try{
+   history.replaceState({...history.state,[retryKey]:true},'');
+   document.getElementById('modal-title').textContent='正在重新连接';
+   document.getElementById('modal-text').textContent='正在重试加载游戏资源…';
+   setTimeout(()=>location.reload(),700);return;
+  }catch{/* The manual reload remains available when history writes are restricted. */}
+ }
  console.error('Game startup failed',error);
  document.getElementById('modal').hidden=false;
  document.getElementById('modal-title').textContent='游戏未能启动';
  document.getElementById('modal-text').textContent=/WebGL.*context/i.test(String(error))
   ?'这个浏览器没有可用的 3D 画面，请在支持 WebGL 2 的浏览器中打开。'
   :navigator.onLine?'游戏资源未载入，请重新加载。':'网络已断开，重新连接后再试。';
- const retry=document.getElementById('primary');retry.disabled=false;retry.removeAttribute('aria-busy');retry.textContent='重新加载';retry.onclick=()=>location.reload();
+ const retry=document.getElementById('primary');retry.disabled=false;retry.removeAttribute('aria-busy');retry.textContent='重新加载';retry.onclick=()=>{clearModuleRetry();location.reload();};
 });
 </script></body></html>

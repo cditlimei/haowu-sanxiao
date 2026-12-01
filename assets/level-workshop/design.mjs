@@ -1,3 +1,4 @@
+import {recoveryDeals} from './recovery-deals.mjs?rev=recovery159';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';
@@ -547,7 +548,7 @@ const earlyRestExtras={6:1, 9:1, 15:1, 20:3, 27:2, 31:2, 36:3, 39:1, 46:2, 51:2,
  109:3, 115:1, 118:2, 124:3, 131:2, 136:2, 143:1, 147:3, 152:2, 155:2, 162:3, 166:1, 171:2, 178:3, 183:1, 186:2, 192:2, 199:1, 201:1};
 export function hasShortRest(config){
  const earlyVariant=config.id===6||config.id===9?1:6;
- return config.variant===earlyVariant&&(Object.hasOwn(earlyRestExtras,config.id)||shortRestLevels.has(config.id));
+ return config.variant===earlyVariant&&(Object.hasOwn(earlyRestExtras,config.id)||shortRestLevels.has(config.id)||Object.hasOwn(recoveryDeals,config.id));
 }
 // Optional top-layer distributions chosen after checking alternate player choices.
 const restShuffleOffsets={
@@ -574,7 +575,7 @@ const restShuffleOffsets={
 function shortRestPlan(plan,config){
  const remaining=new Map(plan.goals.map(g=>[g.type,g.count]));
  // The short breakfast tutorial keeps one extra triple after the preceding 14-pick challenge.
- const targetKinds=remaining.size+(earlyRestExtras[config.id]??2);
+ const targetKinds=remaining.size+(earlyRestExtras[config.id]??recoveryDeals[config.id]?.[0]??2);
  const stacks=plan.piles.map(stack=>[...stack]);
  const queue=plan.route.map(lane=>({lane,type:stacks[lane].pop()}));
  for(const {type} of queue){
@@ -587,7 +588,7 @@ function shortRestPlan(plan,config){
   if(count){upper.push(item);remaining.set(item.type,count-1);}
   else lower.push(item);
  }
- const offset=restShuffleOffsets[config.id];
+ const offset=recoveryDeals[config.id]?.[1]??restShuffleOffsets[config.id];
  if(offset){
   // Keep each stack's height, with more visible matching choices outside the authored route.
   const random=rng(config.seed+offset);

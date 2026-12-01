@@ -1229,11 +1229,14 @@ servingLid.id='serving-lid';
 servingLid.type='button';
 servingLid.hidden=true;
 servingLid.setAttribute('aria-label','查看餐罩下物件的取法');
-servingLid.onclick=()=>toast('先凑齐一组，餐罩就会移到下一盘');
+servingLid.onclick=()=>{
+ if(state.status!=='playing'||coveredHead===null)return;
+ toast(servingLid.getAttribute('aria-label'),'先消一组\n移开餐罩');
+};
 $('playfield').append(servingLid);
 const nextStation=document.createElement('span');
 nextStation.id='next-station';
-nextStation.textContent='下一站';
+nextStation.textContent='下次盖这里';
 nextStation.hidden=true;
 $('playfield').append(nextStation);
 let coveredHead=null,nextHead=null;
@@ -1263,6 +1266,10 @@ function update(){
  coveredHead=cover?.head??null;nextHead=cover?.nextHead??null;
  if(nextHead===null)nextStation.hidden=true;
  if(coveredHead===null)servingLid.hidden=true;
+ else {
+  const item=state.items.find(item=>item.id===coveredHead);
+  servingLid.setAttribute('aria-label',boardItemName(item.type)+'在餐罩下，先在其他盘凑齐一组');
+ }
  const balloons=state.config.layout?.balloons,windPanel=$('wind-counter');
  windPanel.hidden=!balloons;
  if(balloons){
@@ -1830,7 +1837,7 @@ const openingTips=new Map([
 ]);
 function showLevelTip(){
  if(state.config.layout?.duet){toast('先选主奏：两只拨浪鼓配一只沙锤，或反过来');return;}
- if(state.config.layout?.carousel){toast("每消一组，玻璃餐罩顺时针挪一盘");return;}
+ if(state.config.layout?.carousel){toast('每消一组，玻璃餐罩就顺时针移到下一盘','消一组\n餐罩移位');return;}
  if(state.config.layout?.juiceStand){
   if(state.config.layout.juiceStand.counterDesign)juiceBell.refresh(state);
   clearTimeout(toastTimer);$('toast').style.opacity=0;$('toast').textContent='';return;

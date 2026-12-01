@@ -4,6 +4,7 @@ const deals=new Map([
  [504, {"pace": "挑战", "offset": 3, "finish": "two-deep"}],
  [505, {"pace": "缓冲", "offset": 0}],
  [507, {"pace": "缓冲", "offset": 0}],
+ [509, {"pace": "拆堆", "offset": 82}],
  [510, {"pace": "拆堆", "offset": 1}],
  [511, {"pace": "拆堆", "offset": 7}],
  [512, {"pace": "挑战", "offset": 6, "finish": "three-stacks"}],

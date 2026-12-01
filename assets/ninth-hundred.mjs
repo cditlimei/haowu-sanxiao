@@ -20,6 +20,7 @@ const deals=new Map([
  [834, {"pace": "挑战", "offset": 7, "finish": "three-stacks"}],
  [835, {"pace": "缓冲", "offset": 0}],
  [839, {"pace": "缓冲", "offset": 3}],
+ [841, {"pace": "拆堆", "offset": 78}],
  [842, {"pace": "拆堆", "offset": 3}],
  [843, {"pace": "拆堆", "offset": 1}],
  [844, {"pace": "挑战", "offset": 0, "finish": "two-deep"}],

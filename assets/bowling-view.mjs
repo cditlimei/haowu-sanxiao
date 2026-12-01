@@ -4,7 +4,7 @@ import {tick} from '../rules.mjs?rev=music900a';
 import {accessible,ballCount,bowlingRound,collect,gates,roll} from './bowling-lanes.mjs?rev=lanes2';
 const $=id=>document.getElementById(id),types=[1,2,8,15,16,17,24,25,26,27,28];
 const key='goodthings-bowling-preview-v1';
-let state,opened,rolling=false,lastTime=performance.now(),savedAt=lastTime;
+let state,opened,paused=false,rolling=false,lastTime=performance.now(),savedAt=lastTime;
 const newRound=()=>bowlingRound();
 function load(){
  state=newRound();opened=[];
@@ -12,14 +12,14 @@ function load(){
   const data=JSON.parse(sessionStorage.getItem(key));
   if(data?.opened?.every(l=>gates.includes(l))&&new Set(data.opened).size===data.opened.length){
    const restored=restoreRound(data.round,1000,state.config.variant,()=>bowlingRound(data.round.seed));
-   if(restored){state=restored.state;opened=data.opened;}
+   if(restored){state=restored.state;opened=data.opened;paused=data.paused===true;}
   }
  }catch{}
  state.status='playing';
 }
 function save(){
  try{
-  if(state.status==='playing')sessionStorage.setItem(key,JSON.stringify({round:captureRound(state,state.items.map(i=>i.id)),opened}));
+  if(state.status==='playing')sessionStorage.setItem(key,JSON.stringify({round:captureRound(state,state.items.map(i=>i.id)),opened,paused}));
   else sessionStorage.removeItem(key);
  }catch{}
 }
@@ -56,7 +56,7 @@ const lanes=gates.map((gate,j)=>{
  const lane=el('section','lane');const h=el('h2','');h.textContent=names[j]+'道';lane.append(h);
  const piles=[gate,gate-1].map(index=>{
   const pile=el('button','pile');pile.dataset.lane=index;lane.append(pile);
-  pile.onclick=()=>{if(rolling)return;const id=Number(pile.dataset.item);
+  pile.onclick=()=>{if(rolling||paused)return;const id=Number(pile.dataset.item);
    const previousBalls=ballCount(state,opened),slot=state.tray.length;
    const action=collect(state,opened,id);if(!action)return;
    $('hint').textContent=action.matched?'收齐三个'+ITEMS[action.item.type].name:'接着找'+ITEMS[action.item.type].name;
@@ -66,8 +66,8 @@ const lanes=gates.map((gate,j)=>{
  });
  const shot=el('button','shot');shot.setAttribute('aria-label','向'+names[j]+'道投球');lane.append(shot);
  shot.onclick=async()=>{
-  if(rolling||!roll(state,opened,gate))return;
-  rolling=true;save();
+  if(rolling||paused||!roll(state,opened,gate))return;
+  rolling=true;$('pause').disabled=true;save();
   const ball=el('i','ball');lane.append(ball);
   const h=lane.clientHeight,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const duration=reduced?50:540;
@@ -81,6 +81,7 @@ const lanes=gates.map((gate,j)=>{
  $('lanes').append(lane);return {gate,piles,shot};
 });
 function render(){
+ $('pause').disabled=rolling||state.status!=='playing';
  const ids=new Map(state.items.map(it=>[it.id,it])),heads=accessible(state,opened);
  $('balls').textContent=opened.length===3?'三道全开':'投球机会 ×'+ballCount(state,opened);
  for(const {gate,piles,shot} of lanes){
@@ -99,12 +100,28 @@ function render(){
  if(!result.hidden){const won=state.status==='won';result.querySelector('h2').textContent=won?'三道全开，好球！':state.status==='timeout'?'时间到了':'收纳槽满了';result.querySelector('p').textContent=won?'三组目标球已收齐':'换条球道，先凑槽里的对子';result.querySelector('a').hidden=!won;}
 }
 $('restart').onclick=()=>{state=newRound();opened=[];state.status='playing';$('hint').textContent='选一条球道，击倒球瓶';lastTime=performance.now();render();save();};
-load();render();
+const sheet=$('pause-sheet');
+function showPause(){
+ if(rolling||state.status!=='playing'||sheet.open)return;
+ paused=true;
+ const seconds=Math.ceil(state.remaining);
+ $('pause-time').textContent='剩余 '+Math.floor(seconds/60)+' 分 '+seconds%60+' 秒';
+ sheet.showModal();save();
+}
+function resumeGame(){
+ if(!sheet.open)return;
+ sheet.close();paused=false;lastTime=performance.now();save();
+ $('pause').focus();
+}
+$('pause').onclick=showPause;
+$('resume').onclick=resumeGame;
+sheet.oncancel=event=>{event.preventDefault();resumeGame();};
+load();render();if(paused)showPause();
 if(opened.length)$('hint').textContent=opened.length<3&&ballCount(state,opened)>0?'选道投下一球':'接着收集目标球';
 document.addEventListener('visibilitychange',()=>{lastTime=performance.now();if(document.hidden)save();});
 window.addEventListener('pagehide',save);
 function frame(now){
- if(!document.hidden&&state.status==='playing'){tick(state,(now-lastTime)/1000);if(state.status!=='playing'){render();save();}else if(now-savedAt>3000){save();savedAt=now;}}
+ if(!document.hidden&&!paused&&state.status==='playing'){tick(state,(now-lastTime)/1000);if(state.status!=='playing'){render();save();}else if(now-savedAt>3000){save();savedAt=now;}}
  lastTime=now;const sec=Math.ceil(state.remaining);$('clock').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

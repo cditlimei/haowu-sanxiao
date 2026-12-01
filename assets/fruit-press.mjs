@@ -241,7 +241,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  }
  function restHint(){
   if(volume>=.84)return '快满了，再压一点就能出杯';
-  if(volume>=.5)return '已过半杯，继续向下压';
+  if(volume>=.5-Number.EPSILON)return '已过半杯，继续向下压';
   if(volume>0)return '还没到半杯，继续向下压';
   if(startY!==null&&!stroke)return '抓住把手，向下压';
   return stroke?'再往下压一点，压到果肉就出汁':'沿箭头向下压，或轻点把手';
@@ -278,6 +278,18 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   target.addEventListener('pointerup',release);target.addEventListener('pointercancel',release);
   target.addEventListener('lostpointercapture',release);
  }
+ handle.setAttribute('aria-keyshortcuts','ArrowDown Enter Space');
+ handle.addEventListener('keydown',event=>{
+  if(event.key!=='ArrowDown'||!order)return;
+  event.preventDefault();
+  if(event.repeat||finished||auto||startY!==null||stroke>=1)return;
+  // Cross the piston's free travel first, then extract a quarter cup per press.
+  stroke=Math.min(1,(Math.round(Math.max(.14,stroke)*10000)+2150)/10000);
+  order.strokes[order.side]=stroke;
+  dialog.dataset.phase=stroke===1?'press':'paused';
+  checkpoint();
+  requestDraw();
+ });
  // Physical taps are handled on release. Keyboard and assistive activation send a zero-detail click.
  handle.onclick=e=>{if(e.detail===0)squeeze();};
  function backToTable(){close();dismiss();}
@@ -290,7 +302,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   order={recipe,side,strokes};caller=returnTo;fruit=new Image();fruit.src=icon(recipe.type);stroke=strokes[side]??0;startY=null;auto=null;finished=0;
   dialog.hidden=false;dialog.dataset.recipe=side;dialog.dataset.phase=stroke?'paused':'loaded';dialog.style.setProperty('--juice-color',recipe.dark);
   volume=extractedVolume(stroke);
-  title.textContent=recipe.fruit+' → 鲜榨'+recipe.juice;status.textContent=restHint();handle.textContent='压下把手';handle.title='可向下拖动压杆，或轻点完成一压';handle.removeAttribute('aria-disabled');
+  title.textContent=recipe.fruit+' → 鲜榨'+recipe.juice;status.textContent=restHint();handle.textContent=matchMedia('(hover: hover) and (pointer: fine)').matches?'压下把手 · ↓ 分次压':'压下把手';handle.title='向下拖动压杆，或轻点压到底。键盘按 ↓ 压四分之一杯，空格压到底';handle.removeAttribute('aria-disabled');
   handle.setAttribute('aria-label','压下把手榨'+recipe.juice);handle.focus({preventScroll:true});
   flow=0;lastPaint=performance.now();opened=stroke?lastPaint-560:lastPaint;fruit.onload=requestDraw;requestDraw();
  }

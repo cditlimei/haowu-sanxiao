@@ -206,7 +206,7 @@ function render(id,record,group){
  if(r.parcelMode==='picnic')section(info,'怎么选第一包',node('p','点封签查看包内第一件物品，再点一次看还差几件。番茄包和鸡蛋包任选先手，先取露出的吐司。凑齐三片吐司打开主盒，再收青椒。'));
  if(r.juice){
   section(info,'怎么开盘',node('p','先挑一种水果收齐三颗。橘子配左边的橙汁杯，草莓配右边的草莓汁杯。空杯上有水果图和饮品名。'));
-  section(info,'怎么榨汁',node('p','沿箭头向下拖动把手，果肉受压后才会出汁。轻点可自动压到底，按住不动再松手会保留当前杯量。橙汁是金橙色细流，杯里能看见果粒。草莓汁流得更宽，液面会起粉色泡沫。中途松手可以看杯量，再压到满杯线就能出杯。装满的杯子会移到桌沿的榨汁机旁。左边放橙汁，右边放草莓汁。通关后，两杯会一起端上托盘。'));
+  section(info,'怎么榨汁',node('p','沿箭头向下拖动把手，果肉受压后才会出汁。轻点可自动压到底，按住不动再松手会保留当前杯量。键盘每按一次向下键可榨四分之一杯，空格可直接压到底。橙汁是金橙色细流，杯里能看见果粒。草莓汁流得更宽，液面会起粉色泡沫。中途松手可以看杯量，再压到满杯线就能出杯。装满的杯子会移到桌沿的榨汁机旁。左边放橙汁，右边放草莓汁。通关后，两杯会一起端上托盘。'));
   const servingPhoto=node('img');servingPhoto.alt='左列橙汁、右列草莓汁，上排出汁、下排满杯';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-pour-e08e02c071dc.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';const zoom=node('a');zoom.href=servingPhoto.src;zoom.append(servingPhoto);info.append(zoom);
   const film=node('details');film.append(node('summary','看两种水果榨汁实录 · 8 秒'));
   const video=node('video');video.controls=true;video.playsInline=true;video.preload='none';

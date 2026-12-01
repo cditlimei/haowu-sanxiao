@@ -160,6 +160,27 @@ try{
  }
 }catch{}
 let state=savedRound?.state??createCampaignState(progress.current,progress.variant,undefined,requestedPair);
+const observationKey=studyPrefix+'first-outcome-v2';
+let firstObservation=null;
+function studyingBasketOrders(){
+ return marketStudy&&window.parent!==window&&state.config.layout?.market?.kind==='choice';
+}
+function observeFirstOrder(outcome,type=null){
+ if(!studyingBasketOrders()||firstObservation)return;
+ firstObservation={kind:'market-observation',trial:marketTrial,pair:state.config.layout.market.pair,
+  outcome,first:outcome==='manual'?type:null,status:state.status};
+ if(outcome==='vacuum')firstObservation.assistedType=type;
+ try{sessionStorage.setItem(observationKey,JSON.stringify(firstObservation));}catch{}
+ parent.postMessage(firstObservation,location.origin);
+}
+if(studyingBasketOrders()){
+ try{
+  const stored=JSON.parse(sessionStorage.getItem(observationKey));
+  if(stored?.kind==='market-observation'&&stored.trial===marketTrial&&stored.pair===state.config.layout.market.pair)firstObservation=stored;
+ }catch{}
+ if(firstObservation)parent.postMessage(firstObservation,location.origin);
+ else if(savedRound&&state.config.layout.market.baskets.some(b=>state.collected[b.type]>=3))observeFirstOrder('unknown');
+}
 let groups=new Map(),sound=true,audio,lastTime=performance.now(),lastMatch=0,combo=0,toastTimer,level=progress.current;
 let shuffleCount=savedRound?.shuffleCount??0;
 let lastCheckpoint=0;
@@ -1008,12 +1029,6 @@ function positionOrders(){
  });
 }
 function update(){
- if(marketStudy&&window.parent!==window&&state.config.layout?.market?.kind==='choice'){
-  const orders=state.config.layout.market.baskets.filter(b=>state.collected[b.type]>=3);
-  if(orders.length||['lost','timeout'].includes(state.status)){
-   parent.postMessage({kind:'market-observation',first:orders[0]?.type??null,status:state.status,trial:marketTrial},location.origin);
-  }
- }
  const balloons=state.config.layout?.balloons,windPanel=$('wind-counter');
  windPanel.hidden=!balloons;
  if(balloons){
@@ -1192,7 +1207,10 @@ function select(id){
  const result=pick(state,id);
  if(!result)return;
  const deliveredBasket=result.matched&&state.config.layout?.market?.baskets.some(b=>b.type===result.item.type&&state.collected[b.type]===3);
- if(deliveredBasket)$('combo').classList.remove('show');
+ if(deliveredBasket){
+  observeFirstOrder('manual',result.item.type);
+  $('combo').classList.remove('show');
+ }else if(state.status==='lost')observeFirstOrder('lost');
  const arrival=result.served?Promise.all(result.fromBoard.map(i=>removeToTray(i,0,$('breakfast').firstElementChild))):removeToTray(result.item,slot);
  layout();
  pileInstances.rebuild(groups.values());
@@ -1535,6 +1553,7 @@ $('undo').onclick=()=>{
 $('hint').onclick=()=>{
  const result=vacuum(state);
  if(!result)return;
+ if(state.config.layout?.market?.baskets.some(b=>b.type===result.type&&state.collected[b.type]===3))observeFirstOrder('vacuum',result.type);
  const feedback=Promise.all(result.fromBoard.map((item,index)=>removeToTray(item,index,result.served?$('breakfast').firstElementChild:traySlots[index])));
  layout();
  pileInstances.rebuild(groups.values());
@@ -1657,7 +1676,7 @@ $('level-next').onclick=()=>{levelPage++;renderLevelList();};
 $('level-menu').addEventListener('keydown',event=>{
  if(event.key==='Escape')closeLevels();
 });
-function frame(now){if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty){if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
+function frame(now){if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty){if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
 $('secondary').disabled=true;
 await prepareRoundAssets();
 localizedIcons.clear();

@@ -14,25 +14,51 @@ const write=()=>sessionStorage.setItem(key,JSON.stringify(run));
 function card(title,body,action,fn){frame.hidden=true;main.hidden=false;$('h1').textContent=title;$('p').textContent=body;note.textContent='';field.hidden=true;button.textContent=action;button.onclick=fn;}
 function play(fresh){
  const i=run.rows.length;run.phase='play';write();
- if(fresh){for(const name of ['goodthings-round-v1','goodthings-progress-v2'])sessionStorage.removeItem('market-study-'+(i+1)+'-'+name);}
- frame.src='./?level=5&study=market&trial='+(i+1)+'&pair='+run.order[i]+'&rev=marketPilot1';frame.hidden=false;main.hidden=true;
+ if(fresh){for(const name of ['goodthings-round-v1','goodthings-progress-v2','first-outcome-v2'])sessionStorage.removeItem('market-study-'+(i+1)+'-'+name);}
+ frame.src='./?level=5&study=market&trial='+(i+1)+'&pair='+run.order[i]+'&rev=marketStudy2';frame.hidden=false;main.hidden=true;
 }
+const typeNames={6:'草莓',4:'小鸭'};
+const prompts={
+ manual:['你刚才想先拿到什么？','是什么让你先选了那一边？'],
+ vacuum:['刚才为什么用了吸尘器？','可以说说当时盘面上发生了什么。'],
+ lost:['这局卡在哪里？','收纳槽先满了。可以说说最后想拿什么。'],
+ timeout:['这局卡在哪里？','时间到了。可以说说当时正在找什么。'],
+ unknown:['刚才玩起来怎么样？','可以用自己的话补充，也可以跳过。']
+};
 function question(){
- card('你刚才想先拿到什么？','用自己的话说说，是什么让你先选了那一边。',run.rows.length?'看我的试玩记录':'进入第二局',()=>{
-  run.rows.push({initialPair:run.order[run.rows.length],firstOrder:run.first,reason:field.value.trim()});delete run.first;delete run.draft;
+ const [title,description]=prompts[run.outcome]||prompts.unknown;
+ card(title,description,run.rows.length?'看我的试玩记录':'进入第二局',()=>{
+  run.rows.push({initialPair:run.order[run.rows.length],firstOrder:run.first,outcome:run.outcome||'unknown',assistedOrder:run.assisted,reason:field.value.trim()});
+  delete run.first;delete run.outcome;delete run.assisted;delete run.draft;
   if(run.rows.length===2){run.phase='done';write();done();}else play(true);
  });
- field.hidden=false;field.value=run.draft||'';field.oninput=()=>{run.draft=field.value;write();};field.placeholder='可以跳过';frame.src='about:blank';
+ field.hidden=false;field.readOnly=false;field.value=run.draft||'';field.oninput=()=>{run.draft=field.value;write();};field.placeholder='可以跳过';frame.src='about:blank';
+}
+function choiceText(row){
+ switch(row.outcome){
+  case 'manual':return '首单 '+row.firstOrder+'（手动交货）';
+  case 'vacuum':return '吸尘器代交 '+row.assistedOrder;
+  case 'lost':return '收纳槽满，本局未交货';
+  case 'timeout':return '时间到，本局未交货';
+  default:return '交货方式未核实'+(row.firstOrder?'（原记录 '+row.firstOrder+'）':'');
+ }
 }
 function done(){
- const text=run.rows.map((r,i)=>'第 '+(i+1)+' 局　'+(r.initialPair==='cup'?'杯子对子':'橘子对子')+'　首单 '+r.firstOrder+'　理由 '+(r.reason||'未填写')).join('\n');
- card('两局试玩完成','把记录发给邀请你试玩的人，就能一起看两次选择。','复制试玩记录',async()=>{try{await navigator.clipboard.writeText(text);button.textContent='已复制';}catch{field.focus();field.select();}});
+ const text=run.rows.map((r,i)=>'第 '+(i+1)+' 局　'+(r.initialPair==='cup'?'杯子对子':'橘子对子')+'　'+choiceText(r)+'　理由 '+(r.reason||'未填写')).join('\n');
+ card('两局试玩完成','两局的记录在下面，可以复制给邀请你试玩的人。','复制试玩记录',async()=>{try{await navigator.clipboard.writeText(text);button.textContent='已复制';}catch{field.focus();field.select();}});
  field.hidden=false;field.readOnly=true;field.value=text;
 }
 window.addEventListener('message',e=>{
- if(e.origin!==location.origin||e.source!==frame.contentWindow||run.phase!=='play'||e.data?.kind!=='market-observation'||String(run.rows.length+1)!==e.data.trial)return;
- const ids={6:'草莓',4:'小鸭'}; if(e.data.first!==null&&!(e.data.first in ids))return;
- run.first=ids[e.data.first]||'本局未交货';run.phase='question';write();setTimeout(question,850);
+ const m=e.data;
+ if(e.origin!==location.origin||e.source!==frame.contentWindow||run.phase!=='play'||m?.kind!=='market-observation'||String(run.rows.length+1)!==m.trial)return;
+ const outcome=m.outcome??'unknown';
+ if(!Object.hasOwn(prompts,outcome))return;
+ if(outcome==='manual'&&!Object.hasOwn(typeNames,m.first))return;
+ if(outcome==='vacuum'&&!Object.hasOwn(typeNames,m.assistedType))return;
+ run.outcome=outcome;
+ run.first=outcome==='manual'?typeNames[m.first]:outcome==='vacuum'?'无手动首单':outcome==='unknown'?typeNames[m.first]:'本局未交货';
+ if(outcome==='vacuum')run.assisted=typeNames[m.assistedType];
+ run.phase='question';write();setTimeout(question,850);
 });
 if(run.phase==='done')done();else if(run.phase==='question')question();else if(run.phase==='play')play(false);else{
  card('赶集开摊 · 两次试玩','两局各交一张货单。照平时的习惯选，交单后会问一个问题。','开始第一局',()=>play(true));

@@ -1197,3 +1197,21 @@ body.game-shell { gap: 0; }
 #duet-score img.held{background:#facc73;outline:1px solid #bc833a}
 #duet-score strong{color:#285b36;font-size:16px}
 #duet-score .played{background:#d9e8c7;border-radius:8px}
+
+/* The two-row portrait HUD has an unused cell to the left of the clock. */
+#game.game-table .game-hud > #toast {
+  grid-area: 2 / 1;
+  position: static;
+  align-self: center;
+  justify-self: center;
+  transform: none;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: #5d4528;
+  font: 650 clamp(11px, 3.5vw, 14px)/1.3 system-ui, sans-serif;
+  text-align: center;
+  white-space: pre;
+}

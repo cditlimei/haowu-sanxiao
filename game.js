@@ -1276,7 +1276,29 @@ function update(){
  $('source-link').textContent=usesMarketStyle(state.level)?'查看玩法参考 ↗':'查看本关配置来源 ↗';
  $('level-quality').textContent=state.config.referenceOnly?'亮釉立体盘面 · 录像目标数量':usesPileLayout()?state.config.accuracy:usesMarketStyle(state.level)?state.config.title:'盘面数量与布局仍在校准';
 }
-function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,2600);}
+const compactHud=matchMedia('(orientation:portrait) and (max-width:420px), (orientation:portrait) and (max-width:760px) and (min-height:700px)');
+const toastHome=document.createComment('board messages');
+$('toast').before(toastHome);
+let currentNotice=null;
+function placeNotice(){
+ if(!currentNotice)return;
+ const notice=$('toast');
+ if(compactHud.matches&&currentNotice.compact){
+  document.querySelector('.game-hud').append(notice);
+  notice.textContent=currentNotice.compact;
+ }else{
+  toastHome.after(notice);
+  notice.textContent=currentNotice.text;
+ }
+}
+compactHud.addEventListener('change',placeNotice);
+function toast(text,compact){
+ currentNotice={text,compact};
+ placeNotice();
+ $('toast').style.opacity=1;
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>$('toast').style.opacity=0,2600);
+}
 function beep(match=false){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();[0,...(match?[.09,.18]:[])].forEach((delay,i)=>{const o=audio.createOscillator(),gain=audio.createGain();o.type='sine';o.frequency.value=(match?660:440)*[1,1.25,1.5][i];gain.gain.setValueAtTime(.07,audio.currentTime+delay);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+delay+.18);o.connect(gain);gain.connect(audio.destination);o.start(audio.currentTime+delay);o.stop(audio.currentTime+delay+.19);});}catch{}}
 function pressSound(){
  if(!sound)return;
@@ -1666,7 +1688,11 @@ function showLevelTip(){
  }
  const tip=openingTips.get(state.level);
  if(tip?.seed===state.config.seed&&state.config.variant===6){toast(tip.text);return;}
- if(state.config.layout?.chainStacks)toast(state.config.boosters.star?'先取堆顶，消 '+(state.config.layout.starAfter??2)+' 组可用连消':'先取堆顶，三个同款消一组');
+ if(state.config.layout?.chainStacks){
+  const count=state.config.layout.starAfter??2;
+  if(state.config.boosters.star)toast('先取堆顶，消 '+count+' 组可用连消','先取堆顶\n消'+count+'组开连消');
+  else toast('先取堆顶，三个同款消一组','先取堆顶\n同款三消');
+ }
  else if(state.level===2)toast(state.config.variant===0?'收齐橘子就能过关':'收齐小鸭和草莓，每三件消一组');
  else if(state.level===3)toast('吸尘器已解锁，可收走一组目标');
  else if(state.level===4)toast(state.config.introSequence?'这一关多了热水瓶':'红苹果和黄苹果各收齐 9 个');

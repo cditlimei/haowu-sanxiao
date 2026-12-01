@@ -1891,7 +1891,29 @@ $('hint').onclick=()=>{
 $('shuffle').onclick=()=>{if(state.status!=='playing'||state.uses.shuffle===0)return;cancelFlights();state.uses.shuffle--;shuffleCount++;groups=new Map(shuffled([...groups]));layout();update();saveRound();
  if(contactPile){state.status='loading';startDrop();}
  else toast('翻好啦，换个位置再找找');};
-$('sound').onclick=()=>{sound=!sound;$('sound').setAttribute('aria-pressed',String(sound));$('sound').querySelector('small').textContent=sound?'已开启':'已关闭';};
+// Sound belongs to the browser, including when a trial uses an isolated round save.
+const soundPreferenceKey='goodthings-sound-enabled';
+function applySoundPreference(enabled){
+ sound=enabled;
+ if(!sound&&audio){
+  pressSound(0);
+  audio.close().catch(()=>{});
+  audio=null;
+ }
+ $('sound').setAttribute('aria-pressed',String(sound));
+ $('sound').querySelector('small').textContent=sound?'已开启':'已关闭';
+}
+function readSoundPreference(){
+ try{applySoundPreference(localStorage.getItem(soundPreferenceKey)!=='false');}catch{}
+}
+readSoundPreference();
+window.addEventListener('storage',event=>{
+ if(event.key===soundPreferenceKey||event.key===null)readSoundPreference();
+});
+$('sound').onclick=()=>{
+ applySoundPreference(!sound);
+ try{localStorage.setItem(soundPreferenceKey,String(sound));}catch{}
+};
 $('freeze').onclick=()=>{if(state.status!=='playing'||state.uses.freeze<=0)return;state.uses.freeze--;state.frozen+=10;update();saveRound();toast('倒计时冻结 10 秒');};
 const levelsPerPage=24;
 let levelPage=0;

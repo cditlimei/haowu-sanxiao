@@ -3,7 +3,7 @@ import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
 import {juiceGuide} from './juice-stand-guide.mjs?rev=fresh569c';
 import * as THREE from 'three';
 import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=fresh569c';
-import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=fruitFlow2';
+import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=juicePair569';
 
 function makeModels(counterDesign,trays){
  const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});
@@ -37,7 +37,7 @@ function makeModels(counterDesign,trays){
  };
  const pipe=(p,mat,points,r=.04)=>node(p,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(a=>new THREE.Vector3(...a))),20,r,7,false),mat);
  const shell=(p,profile,mat)=>node(p,new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),40),mat);
- function glassware(jug){
+ function glassware(jug,strawMaterial=coral){
   const g=new THREE.Group();
   shell(g,[[.01,0],[.31,0],[.35,.06],[.45,.87],[.43,.94],[.40,.90],[.32,.10],[.01,.10]],glass);
   lip(g,.427,.031,edge,.92);lip(g,.31,.035,edge,.024);
@@ -49,7 +49,7 @@ function makeModels(counterDesign,trays){
    pipe(g,mint,[[.37,.78,-.08],[.71,.8,-.07],[.74,.43,.01],[.39,.22,.04]],.072);
    const spout=node(g,new THREE.ConeGeometry(.14,.29,3),edge,-.40,.83,0);spout.rotation.z=.98;
   }else{
-   const straw=cylinder(g,.043,.043,.87,coral,.17,.93,-.06);straw.rotation.z=-.22;
+   const straw=cylinder(g,.043,.043,.87,strawMaterial,.17,.93,-.06);straw.rotation.z=-.22;
    for(let i=0;i<3;i++){const band=cylinder(g,.045,.045,.09,cream,.20+.046*i,1.07+.17*i,-.06);band.rotation.z=-.22;}
   }
   return g;
@@ -63,7 +63,7 @@ function makeModels(counterDesign,trays){
   lip(bowl,1.20,counterDesign?.035:.046,counterDesign?coating:pith,.18);
   if(counterDesign)lip(bowl,1.07,.018,coating,.12);
   bowl.scale.set(counterDesign?1.05:1.24,1,.88);bowl.rotation.x=.61;
-  const cup=glassware(false);cup.name='cup';cup.position.set(-.11,.04,.13);cup.scale.setScalar(counterDesign?1.30:1.18);cup.rotation.x=.30;g.add(cup);
+  const cup=glassware(false,recipe?coating:coral);cup.name='cup';cup.position.set(-.11,.04,.13);cup.scale.setScalar(counterDesign?1.30:1.18);cup.rotation.x=.30;g.add(cup);
   if(recipe){
    const liquid=cup.getObjectByName('liquid');
    liquid.children[0].material=paint(recipe.color,.2,{emissive:recipe.color,emissiveIntensity:.16});

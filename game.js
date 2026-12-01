@@ -142,7 +142,7 @@ const juiceStandEntry=requested.get('stand');
 const juicePreview=!marketStudy&&['juice','juice-bell','juice-counter'].includes(juiceStandEntry);
 const gameStorage=marketStudy||marketPreview||juicePreview?'sessionStorage':'localStorage';
 const studyPrefix=marketStudy?(studyDeal==='v1'?'market-study-':'market-study-v2-')+marketTrial+'-':
- marketPreview?'market-preview-'+requestedDeal+'-'+requestedPair+'-':juicePreview?(juiceStandEntry==='juice-counter'?'juice-counter-preview-':juiceStandEntry==='juice-bell'?'juice-bell-preview-':'juice-stand-preview-'):'';
+ marketPreview?'market-preview-'+requestedDeal+'-'+requestedPair+'-':juicePreview?(juiceStandEntry==='juice-counter'?(requested.get('rev')==='fresh569c'?'juice-press-preview-':'juice-counter-preview-'):juiceStandEntry==='juice-bell'?'juice-bell-preview-':'juice-stand-preview-'):'';
 const progressKey=studyPrefix+'goodthings-progress-v2';
 let progress={current:1,completed:[]};try{const p=JSON.parse(window[gameStorage].getItem(progressKey));if(p&&LEVELS.some(l=>l.id===p.current)){progress={current:p.current,variant:getLevelVariants(p.current).some(v=>v.variant===p.variant)?p.variant:undefined,completed:Array.isArray(p.completed)?p.completed.filter(n=>LEVELS.some(l=>l.id===n)):[]};}}catch{}
 const requestedLevel=Number(requested.get('level'));if(requested.has('level')&&LEVELS.some(l=>l.id===requestedLevel)){progress.current=requestedLevel;const variant=Number(requested.get('variant'));progress.variant=requested.has('variant')&&getLevelVariants(requestedLevel).some(v=>v.variant===variant)?variant:undefined;}

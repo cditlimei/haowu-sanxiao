@@ -3,7 +3,7 @@ import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
 import {juiceGuide} from './juice-stand-guide.mjs?rev=fresh569c';
 import * as THREE from 'three';
 import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=fresh569c';
-import {fruitPress} from './fruit-press.mjs?rev=fresh569c';
+import {fruitPress} from './fruit-press.mjs?rev=fillmark';
 
 function makeModels(counterDesign=false,matched=false){
  const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});

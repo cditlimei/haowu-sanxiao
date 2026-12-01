@@ -146,6 +146,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const views=new Map(),point=new THREE.Vector3(),jugHome=new THREE.Vector3();
  const modelSets=new Map();
+ const servedCups=new Map();
  let round,models,station,reservoir;
  const tip=new THREE.Vector3(),mouth=new THREE.Vector3(),delta=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
  function discard(view){scene.remove(view.model);view.button.remove();if(view.pouring)scene.remove(view.pouring,view.stream);}
@@ -153,6 +154,8 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   for(const view of views.values())discard(view);
   press.close();announced.clear();views.clear();cues.clear();focus.hidden=true;guide=null;guided=false;toggle.textContent='看提示';toggle.setAttribute('aria-pressed','false');
   if(station)scene.remove(station,reservoir);
+  for(const cup of servedCups.values())scene.remove(cup);
+  servedCups.clear();
   station=null;reservoir=null;layer.hidden=true;status.hidden=true;
  }
  function openPress(tray,button){
@@ -258,6 +261,12 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   models=modelSets.get(key);
   if(!station){station=models.station.clone();reservoir=models.jug.clone();scene.add(station,reservoir);}
   const charges=juiceCharges(state),pours=state.juicePours;
+  for(const tray of stand.trays){
+   if(!tray.recipe||servedCups.has(tray.side)||!pours.includes(tray.side))continue;
+   const cup=models[tray.side].getObjectByName('cup').clone();
+   cup.name='served-'+tray.recipe;
+   servedCups.set(tray.side,cup);scene.add(cup);
+  }
   updateStatus(state,stand);
   for(const tray of stand.trays){
    let view=views.get(tray.side);
@@ -266,6 +275,10 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
      view.liquid.visible=true;view.start=performance.now();view.origin.copy(view.model.position);view.button.remove();
      if(tray.recipe){
       view.liquid.scale.y=.985;
+      const cup=view.model.getObjectByName('cup');
+      view.cupOrigin=cup.getWorldPosition(new THREE.Vector3());
+      view.cupScale=cup.getWorldScale(new THREE.Vector3()).x;
+      cup.visible=false;
      }else{
       view.pouring=models.jug.clone();view.stream=models.stream.clone();view.stream.visible=false;scene.add(view.pouring,view.stream);
      }
@@ -352,6 +365,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     const t=THREE.MathUtils.clamp((now-v.start)/(reduced.matches?1:recipe?920:1540),0,1);
     const side=tray.side==='left'?'左':'右';
     if(recipe){
+     v.cupTravel=THREE.MathUtils.smoothstep(t,.12,.94);
      slideTray(v,side,THREE.MathUtils.smoothstep(t,.28,1));
      setHint('carrying',recipe.juice+'已出杯，'+side+'盘下是'+shortName(tray));
     }else pourFromJug(v,side,t);
@@ -373,7 +387,20 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
    v.button.style.setProperty('--tray-w',Math.round(unit*3.15*trayScale)+'px');
   }
   const still=!moving();
-  reservoir.visible=active&&still;
+  reservoir.visible=active&&still&&servedCups.size===0;
+  for(const [side,cup] of servedCups){
+   const delivery=views.get(side);
+   cup.visible=active;
+   cup.position.copy(station.position);
+   cup.position.x+=(side==='left'?-1.45:1.45)*scale;
+   cup.position.y-=.20*scale;cup.position.z+=.3;
+   const travel=delivery?.cupTravel??1;
+   if(delivery?.cupOrigin){
+    cup.position.lerp(delivery.cupOrigin,1-travel);
+    cup.position.y+=Math.sin(Math.PI*travel)*.75*scale;
+   }
+   cup.scale.setScalar(THREE.MathUtils.lerp(delivery?.cupScale??1.32*scale,1.32*scale,travel));
+  }
   const revealed=active&&still&&readyItemId!=null?groups.get(readyItemId):null;
   focus.hidden=!revealed;
   if(revealed){

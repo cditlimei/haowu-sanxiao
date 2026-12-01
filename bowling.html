@@ -11,11 +11,15 @@ a.guide,.result a.guide{display:inline-flex;align-items:center;min-height:28px;c
 .clock-tools{display:flex;align-items:center;gap:6px}.clock-tools button{width:44px;height:44px;border:1px solid #e9d29c;border-radius:50%;background:#264b3d;color:#ffe7af;font-weight:bold;font-size:19px}
 #pause-sheet{color:#314338;background:#fff0ce;border:2px solid #e7ba73;border-radius:24px;padding:24px;text-align:center;max-width:calc(100% - 40px);box-shadow:0 12px 48px #17291c55}
 #pause-sheet::backdrop{background:#0a251ecc}#pause-sheet h2{margin:0}#pause-sheet p{margin:10px 0 18px}#resume{min-height:44px;border:0;border-radius:22px;padding:9px 28px;background:#98402e;color:white;font:inherit;font-weight:700}
+
+button.pile{-webkit-tap-highlight-color:transparent}.return-track{min-height:30px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:650;color:#fff1c8}
+.lamps{display:inline-flex;gap:5px}.lamps i{width:10px;height:10px;border-radius:50%;border:1px solid #c1c8a5;background:#25463d}.lamps i.on{background:#ffda78;border-color:#fff0b2;box-shadow:0 0 5px #ffcf6a77}.return-track.completed .lamps{display:none}
+@media(prefers-reduced-motion:no-preference){.shot.earned{animation:earn .55s ease-out}@keyframes earn{45%{transform:scale(1.06);box-shadow:0 0 0 4px #f7d790a8}}}
 </style></head><body><main>
 <header><div><small><a class="guide" href="./handbook/?level=1000">第 1000 关手册 ›</a></small><h1>千关保龄球</h1></div><div class="clock-tools"><time id="clock">03:00</time><button type="button" id="pause" aria-label="暂停游戏">Ⅱ</button></div></header>
 <ul class="score" id="goals" aria-label="收集目标"></ul>
 <div class="status"><b id="balls">投球机会 ×1</b><p id="hint" role="status">选一条球道，击倒球瓶</p></div>
 <section class="lanes" id="lanes" aria-label="三条球道"></section>
-<div class="tray" id="tray" aria-label="收纳槽"></div><footer>三个同款消一组，每消两组获得一次投球</footer>
+<div class="tray" id="tray" aria-label="收纳槽"></div><footer class="return-track"><span class="lamps" aria-hidden="true"><i></i><i></i></span><span id="return-note" role="status"></span></footer>
 <section class="result" hidden id="result"><h2></h2><p></p><a href="./?level=1001&amp;play=handbook">去第1001关轻松收集</a><button id="restart">再玩一次</button><a class="guide" href="./handbook/?level=1000">返回本关手册</a></section>
-</main><dialog id="pause-sheet" aria-labelledby="pause-title"><h2 id="pause-title">中场休息</h2><p id="pause-time"></p><button id="resume" autofocus>继续游戏</button></dialog><script type="module" src="assets/bowling-view.mjs?rev=campaign1"></script></body></html>
+</main><dialog id="pause-sheet" aria-labelledby="pause-title"><h2 id="pause-title">中场休息</h2><p id="pause-time"></p><button id="resume" autofocus>继续游戏</button></dialog><script type="module" src="assets/bowling-view.mjs?rev=return2"></script></body></html>

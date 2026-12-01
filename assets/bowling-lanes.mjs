@@ -13,8 +13,11 @@ export function bowlingRound(savedSeed){
  return state;
 }
 export const gates=[1,3,5];
+export function matchedSets(state){
+ return state.config.inventory.reduce((n,item)=>n+state.collected[item.type],0)/3;
+}
 export function ballCount(state,opened){
- const sets=state.config.inventory.reduce((n,item)=>n+state.collected[item.type],0)/3;
+ const sets=matchedSets(state);
  return Math.max(0,1+Math.floor(sets/2)-opened.length);
 }
 export function accessible(state,opened){

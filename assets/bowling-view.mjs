@@ -1,7 +1,7 @@
 import {ITEMS} from '../data/levels.mjs';
 import {captureRound,restoreRound} from '../round-save.mjs?rev=music900a';
 import {tick} from '../rules.mjs?rev=music900a';
-import {accessible,ballCount,bowlingRound,collect,gates,roll} from './bowling-lanes.mjs?rev=lanes2';
+import {accessible,ballCount,bowlingRound,collect,gates,matchedSets,roll} from './bowling-lanes.mjs?rev=return2';
 const $=id=>document.getElementById(id),types=[1,2,8,15,16,17,24,25,26,27,28];
 const host=window.parent!==window&&new URLSearchParams(location.search).get('play')==='campaign'
  ?window.parent.connectBowling?.(window):null;
@@ -70,18 +70,23 @@ const lanes=gates.map((gate,j)=>{
    const previousBalls=ballCount(state,opened),slot=state.tray.length;
    const action=collect(state,opened,id);if(!action)return;
    $('hint').textContent=action.matched?'收齐三个'+ITEMS[action.item.type].name:'接着找'+ITEMS[action.item.type].name;
-   if(ballCount(state,opened)>previousBalls&&opened.length<3)$('hint').textContent='获得一球！选道投球';
+   const earned=ballCount(state,opened)>previousBalls&&opened.length<3;
+   if(earned)$('hint').textContent='获得一球！选道投球';
    flyToTray(pile,action.item.type,slot);render();save();
+   if(earned)for(const {shot} of lanes)if(!shot.disabled)shot.classList.add('earned');
   };return pile;
  });
  const shot=el('button','shot');shot.setAttribute('aria-label','向'+names[j]+'道投球');lane.append(shot);
+ shot.onanimationend=()=>shot.classList.remove('earned');
  shot.onclick=async()=>{
   if(rolling||paused||!roll(state,opened,gate))return;
   rolling=true;$('pause').disabled=true;save();
   const ball=el('i','ball');lane.append(ball);
-  const h=lane.clientHeight,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const origin=ball.getBoundingClientRect(),pin=piles[0].querySelector('.pin:nth-child(2)').getBoundingClientRect();
+  const dx=pin.left+pin.width/2-origin.left-origin.width/2,dy=pin.top+pin.height*.75-origin.top-origin.height/2;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const duration=reduced?50:540;
-  const animation=ball.animate([{transform:'translateY(0) rotate(0)'},{transform:'translateY(-'+h*.59+'px) scale(.72) rotate(330deg)'}],{duration,easing:'cubic-bezier(.45,0,.75,1)',fill:'forwards'});
+  const animation=ball.animate([{transform:'translateY(0) rotate(0)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.72) rotate(330deg)'}],{duration,easing:'cubic-bezier(.45,0,.75,1)',fill:'forwards'});
   await animation.finished.catch(()=>{});
   strikeSound();
   const pins=[...piles[0].querySelectorAll('.pin')];
@@ -94,6 +99,14 @@ function render(){
  $('pause').disabled=rolling||state.status!=='playing';
  const ids=new Map(state.items.map(it=>[it.id,it])),heads=accessible(state,opened);
  $('balls').textContent=opened.length===3?'三道全开':'投球机会 ×'+ballCount(state,opened);
+ const sets=matchedSets(state),balls=ballCount(state,opened),remaining=gates.length-opened.length;
+ const note=$('return-note'),lamps=note.parentElement.querySelectorAll('.lamps i');
+ const enough=balls>=remaining;
+ const ready=balls>0&&opened.length>0&&sets%2===0;
+ const message=remaining===0?'收齐上方三种目标球':enough?'球已够用，选剩下的球道投球':ready?'球已就位，选一条球道':sets%2?'再消 1 组同款，获得一球':'消 2 组同款，获得一球';
+ if(note.textContent!==message)note.textContent=message;
+ note.parentElement.classList.toggle('completed',remaining===0);
+ lamps[0].classList.toggle('on',enough||ready||sets%2===1);lamps[1].classList.toggle('on',enough||ready);
  for(const {gate,piles,shot} of lanes){
   const closed=!opened.includes(gate);shot.disabled=!closed||ballCount(state,opened)<1||state.status!=='playing';shot.textContent=closed?'投球':'已开道';
   for(const p of piles){

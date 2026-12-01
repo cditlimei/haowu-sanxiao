@@ -11,7 +11,7 @@ import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {pressPreview} from './assets/fruit-press.mjs?rev=fruitFlow2';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fruitFlow2';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
-import {parcelView} from './assets/parcel-view.mjs?rev=sealPeek1';
+import {parcelView} from './assets/parcel-view.mjs?rev=reveal7184';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=rotating800a';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';

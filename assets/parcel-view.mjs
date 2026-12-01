@@ -5,12 +5,14 @@ export function parcelView(field, icon, name, notify, project) {
  layer.className = 'parcel-layer';
  field.append(layer);
  const cards = new Map();
+ const reveals = new Map();
  let previousRound;
  let inspecting = null;
 
  function clear() {
   inspecting = null;
   cards.clear();
+  reveals.clear();
   layer.replaceChildren();
  }
  function makeCard(parcel) {
@@ -46,6 +48,10 @@ export function parcelView(field, icon, name, notify, project) {
   if (state !== previousRound) { clear(); previousRound = state; }
   if (!state.config.layout?.parcels) return;
   const closed = closedParcels(state);
+  for (const [id, mark] of reveals) {
+   if (state.items.some(item => item.id === id)) continue;
+   mark.remove(); reveals.delete(id);
+  }
   for (const [parcel, {card}] of cards) {
    if (closed.includes(parcel)) continue;
    if (inspecting === parcel) inspecting = null;
@@ -58,7 +64,20 @@ export function parcelView(field, icon, name, notify, project) {
     if (state.config.layout.parcelMode === 'picnic') {
      const next = closed.length===2?'再开另一份，凑齐吐司':closed.length===1?'收齐吐司，打开野餐盒':'收好青椒就出发';
      notify(name(parcel.type)+'收齐！'+next);
-    } else notify(name(parcel.type) + '收齐，包裹拆开了！');
+    } else {
+     const head = state.items.find(item => item.id === Number(card.dataset.head));
+     if (head && !card.hidden && state.config.layout.parcelMode === 'choice') {
+      notify(name(parcel.type) + '收齐，露出了' + name(head.type));
+      const mark = document.createElement('span');
+      mark.className = 'parcel-reveal'; mark.setAttribute('aria-hidden','true');
+      mark.style.left = card.style.left; mark.style.top = card.style.top;
+      reveals.set(head.id, mark); layer.append(mark);
+      const frames = reduce ? [{opacity:1},{opacity:1}] : [{opacity:1,scale:1.12},{opacity:1,scale:1,offset:.3},{opacity:0,scale:1}];
+      mark.animate(frames,{duration:1050}).finished.then(() => {
+       mark.remove(); if (reveals.get(head.id) === mark) reveals.delete(head.id);
+      });
+     } else notify(name(parcel.type) + '收齐，包裹拆开了！');
+    }
    }
   }
   const live = new Set(state.items.map(item => item.id));
@@ -95,8 +114,14 @@ export function parcelView(field, icon, name, notify, project) {
  }
  function position(state,groups) {
   layer.hidden = state.status !== 'playing';
-  if (layer.hidden || !cards.size) return;
+  if (layer.hidden || (!cards.size && !reveals.size)) return;
   const rect = field.getBoundingClientRect();
+  for (const [id, mark] of reveals) {
+   const group = groups.get(id);
+   if (!group) continue;
+   const point = project(group.position);
+   mark.style.left = (point.x-rect.left)+'px'; mark.style.top = (point.y-rect.top)+'px';
+  }
   for (const {card} of cards.values()) {
    const group = groups.get(Number(card.dataset.head));
    if (!group || card.hidden) continue;

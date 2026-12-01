@@ -916,6 +916,7 @@ body.game-shell { gap: 0; }
 #game .dialog:has(.pause-title) #modal-levels { left:67%; }
 #game .dialog:has(.pause-title) #primary { bottom:calc(max(2.6%,env(safe-area-inset-bottom)) + 55px); }
 .parcel-layer{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.parcel-reveal{position:absolute;translate:-50% -50%;width:clamp(48px,15vw,76px);aspect-ratio:1;border:2px solid #fff4bf;border-radius:50%;box-shadow:0 0 0 2px #638454,0 0 10px #fff0a6;pointer-events:none}
 .parcel-layer[hidden],.sealed-parcel[hidden]{display:none}
 #game .sealed-parcel{position:absolute;transform:translate(-50%,-50%) rotate(-5deg);width:clamp(63px,18vw,86px);height:clamp(52px,14vw,66px);padding:0;min-height:0;pointer-events:auto;touch-action:manipulation;cursor:pointer;border:1px solid #965f31;border-radius:7px 8px 10px 8px;background:linear-gradient(90deg,transparent 16%,#216559 16.5%,#3f8b76 25%,#205b4c 26%,transparent 26.5%),linear-gradient(168deg,#fae6ac 0%,#dfb773 62%,#c19555 63%,#c99d61 88%,#af7f45);box-shadow:inset 0 2px 1px #fff3c9,inset -2px -4px 1px #af8149,0 4px 7px #523b2855}
 #game .sealed-parcel:focus-visible{outline:3px solid #155951;outline-offset:2px}

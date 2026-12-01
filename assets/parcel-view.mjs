@@ -1,4 +1,4 @@
-import {closedParcels} from './parcel-orders.mjs';
+import {closedParcels} from './parcel-orders.mjs?rev=marketPilot1';
 
 export function parcelView(field, icon, name, notify, project) {
  const layer = document.createElement('div');

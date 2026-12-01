@@ -1,10 +1,12 @@
+import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=wind700v1';
-import {parcelView} from './assets/parcel-view.mjs?rev=century1';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=marketPilot1';
+import {marketBasketView} from './assets/market-basket-view.mjs';
+import {parcelView} from './assets/parcel-view.mjs?rev=marketPilot1';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=wind700v1';
+import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=marketPilot1';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
 import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-surfaces/individual-finish.mjs';
 import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
@@ -13,7 +15,7 @@ import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
-import {captureRound,restoreRound} from './round-save.mjs?rev=wind700v1';
+import {captureRound,restoreRound} from './round-save.mjs?rev=marketPilot1';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
@@ -24,11 +26,11 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-layout.mjs?rev=wind700v1';
+import {buildPile,settlePile} from './pile-layout.mjs?rev=marketPilot1';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs?rev=opening25';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,undo,vacuum,clearStarStack,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=wind700v1';
+import {createState,pick,undo,vacuum,clearStarStack,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=marketPilot1';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -126,9 +128,15 @@ function renderItemIcon(item){
  iconScene.remove(item);
  return iconR.domElement.toDataURL();
 }
-let progress={current:1,completed:[]};try{const p=JSON.parse(localStorage.getItem('goodthings-progress-v2'));if(p&&LEVELS.some(l=>l.id===p.current)){progress={current:p.current,variant:getLevelVariants(p.current).some(v=>v.variant===p.variant)?p.variant:undefined,completed:Array.isArray(p.completed)?p.completed.filter(n=>LEVELS.some(l=>l.id===n)):[]};}}catch{}
+const marketStudy=new URLSearchParams(location.search).get('study')==='market';
+const marketTrial=new URLSearchParams(location.search).get('trial')==='2'?'2':'1';
+const gameStorage=marketStudy?'sessionStorage':'localStorage';
+const studyPrefix=marketStudy?'market-study-'+marketTrial+'-':'';
+const progressKey=studyPrefix+'goodthings-progress-v2';
+let progress={current:1,completed:[]};try{const p=JSON.parse(window[gameStorage].getItem(progressKey));if(p&&LEVELS.some(l=>l.id===p.current)){progress={current:p.current,variant:getLevelVariants(p.current).some(v=>v.variant===p.variant)?p.variant:undefined,completed:Array.isArray(p.completed)?p.completed.filter(n=>LEVELS.some(l=>l.id===n)):[]};}}catch{}
 const requested=new URLSearchParams(location.search);const requestedLevel=Number(requested.get('level'));if(requested.has('level')&&LEVELS.some(l=>l.id===requestedLevel)){progress.current=requestedLevel;const variant=Number(requested.get('variant'));progress.variant=requested.has('variant')&&getLevelVariants(requestedLevel).some(v=>v.variant===variant)?variant:undefined;}
-function saveProgress(){try{localStorage.setItem('goodthings-progress-v2',JSON.stringify(progress));}catch{}}
+const requestedPair=['cup','orange'].includes(requested.get('pair'))?requested.get('pair'):undefined;
+function saveProgress(){try{window[gameStorage].setItem(progressKey,JSON.stringify(progress));}catch{}}
 function updateLevelAddress(id,variant){
  const url=new URL(location.href);
  url.searchParams.set('level',id);
@@ -136,21 +144,22 @@ function updateLevelAddress(id,variant){
  else url.searchParams.set('variant',variant);
  history.replaceState(history.state,'',url);
 }
-const roundSaveKey='goodthings-round-v1';
+const roundSaveKey=studyPrefix+'goodthings-round-v1';
 let knownSave=null;
 let savedRound=null;
 try{
- knownSave=localStorage.getItem(roundSaveKey);
+ knownSave=window[gameStorage].getItem(roundSaveKey);
  if(knownSave){
   const checkpoint=JSON.parse(knownSave);
   savedRound=restoreRound(checkpoint,progress.current,progress.variant,(id,v)=>createCampaignState(id,v,checkpoint.seed))??restoreRound(checkpoint,progress.current,progress.variant);
+  if(savedRound&&progress.current===5&&requestedPair&&savedRound.state.config.layout?.market?.pair!==requestedPair)savedRound=null;
   if(!savedRound&&progress.variant===undefined&&!requested.has('level')&&getLevelVariants(progress.current).some(config=>config.introSequence)){
    savedRound=restoreRound(checkpoint,progress.current,0);
    if(savedRound)progress.variant=0;
   }
  }
 }catch{}
-let state=savedRound?.state??createCampaignState(progress.current,progress.variant);
+let state=savedRound?.state??createCampaignState(progress.current,progress.variant,undefined,requestedPair);
 let groups=new Map(),sound=true,audio,lastTime=performance.now(),lastMatch=0,combo=0,toastTimer,level=progress.current;
 let shuffleCount=savedRound?.shuffleCount??0;
 let lastCheckpoint=0;
@@ -160,17 +169,17 @@ function saveRound(claim=false,boardOrder=[...groups.keys()]){
  if(!['loading','playing','paused'].includes(state.status))return;
  lastCheckpoint=performance.now();
  try{
-  if(!claim&&localStorage.getItem(roundSaveKey)!==knownSave)return;
+  if(!claim&&window[gameStorage].getItem(roundSaveKey)!==knownSave)return;
   const value=JSON.stringify({...captureRound(state,boardOrder),writer:saveWriter});
-  localStorage.setItem(roundSaveKey,value);
+  window[gameStorage].setItem(roundSaveKey,value);
   knownSave=value;
  }catch{}
 }
 
 function clearRound(){
  try{
-  if(localStorage.getItem(roundSaveKey)!==knownSave)return false;
-  localStorage.removeItem(roundSaveKey);
+  if(window[gameStorage].getItem(roundSaveKey)!==knownSave)return false;
+  window[gameStorage].removeItem(roundSaveKey);
   knownSave=null;
   return true;
  }catch{return true;}
@@ -304,6 +313,7 @@ function boardItemIcon(type){
  return localizedIcons.get(key);
 }
 const parcels=parcelView($('playfield'),boardItemIcon,boardItemName,toast,boardPoint);
+const marketBaskets=marketBasketView(scene,$('playfield'),boardItemIcon,boardItemName,toast,boardPoint,()=>{renderDirty=true;});
 const pileInstances=createPileInstances(scene);
 let halfH=5,pile=null,pileKey=null,boardZoom=1,pan={x:0,y:0};
 let contactPile=null,drop=null,lastDrop=null,contactMoving=false,contactImpacts=0;
@@ -657,16 +667,21 @@ function layout(){
   const positions=heights?pile.positions:settlePile(pile.positions,groups.keys());
   const limeReference=usesLimeReference();
   const useGroundContacts=state.config.vinyl||limeReference||state.level===719&&state.config.variant===1;
+  const insideBaskets=new Set();
+  for(const basket of state.config.layout?.market?.baskets??[]){
+   if(state.collected[basket.type]>=3)continue;
+   for(const id of basket.ids)if(id!==basket.previewId)insideBaskets.add(id);
+  }
   for(const g of groups.values()){
    const id=g.userData.id,p=positions.get(id);
    g.userData.baseScale=p.scale;
-   g.scale.setScalar(p.scale);
+   g.scale.setScalar(insideBaskets.has(id)?0:p.scale);
    g.userData.target=new THREE.Vector3(p.x,p.y,heights?.get(id)??p.z);
    const solid=g.userData.solid||hasSolidModel(g.userData.type);
    g.rotation.set(solid?p.tiltX:0,solid?p.tiltY:0,p.rotation);
    g.userData.depth=p.depth;
    g.userData.featured=Boolean(p.featured);
-   if(useGroundContacts&&(state.config.vinyl||(limeReference?p.depth<10:p.referenceAnchor))&&!g.userData.returning){
+   if(!insideBaskets.has(id)&&useGroundContacts&&(state.config.vinyl||(limeReference?p.depth<10:p.referenceAnchor))&&!g.userData.returning){
     shadowPose.position.set(p.x+p.scale*.025,p.y-p.scale*.074,limeReference?-1.02:-.83);
     shadowPose.rotation.z=p.rotation;
     shadowPose.scale.set(p.scale*1.27,p.scale*1.14,1);
@@ -993,6 +1008,12 @@ function positionOrders(){
  });
 }
 function update(){
+ if(marketStudy&&window.parent!==window&&state.config.layout?.market?.kind==='choice'){
+  const orders=state.config.layout.market.baskets.filter(b=>state.collected[b.type]>=3);
+  if(orders.length||['lost','timeout'].includes(state.status)){
+   parent.postMessage({kind:'market-observation',first:orders[0]?.type??null,status:state.status,trial:marketTrial},location.origin);
+  }
+ }
  const balloons=state.config.layout?.balloons,windPanel=$('wind-counter');
  windPanel.hidden=!balloons;
  if(balloons){
@@ -1033,6 +1054,7 @@ function update(){
  updateGoals();
  updateTray();
  updateStarterGuide();
+ marketBaskets.refresh(state,groups);
  parcels.refresh(state);
  $('capacity').textContent=`收纳槽 ${state.tray.length} / ${shelfCapacity(state.config.layout?.shelfKeys,state.collected,state.config.capacity)}`;
  for(const [key,unlock] of Object.entries({hint:3,undo:5,shuffle:7,freeze:9})){
@@ -1104,6 +1126,7 @@ function removeToTray(item,index,destination=traySlots[index]){
   ()=>trayIcons.get(item.id)?.classList.remove('in-transit'));
 }
 
+let stallReceipt=null;
 function finishAction(feedback){
  update();
  if(state.status==='playing'){
@@ -1112,6 +1135,7 @@ function finishAction(feedback){
  }
  const ownsSave=clearRound();
  if(state.status==='won'){
+  stallReceipt=marketStallReceipt(state,boardItemIcon,gameStorage,studyPrefix);
   if(!progress.completed.includes(level))progress.completed.push(level);
   progress.current=nextLevelId(level)??level;
   progress.variant=undefined;
@@ -1167,6 +1191,8 @@ function select(id){
  const slot=state.tray.length;
  const result=pick(state,id);
  if(!result)return;
+ const deliveredBasket=result.matched&&state.config.layout?.market?.baskets.some(b=>b.type===result.item.type&&state.collected[b.type]===3);
+ if(deliveredBasket)$('combo').classList.remove('show');
  const arrival=result.served?Promise.all(result.fromBoard.map(i=>removeToTray(i,0,$('breakfast').firstElementChild))):removeToTray(result.item,slot);
  layout();
  pileInstances.rebuild(groups.values());
@@ -1177,6 +1203,7 @@ function select(id){
   beep(true);
   combo=performance.now()-lastMatch<5000?combo+1:1;
   lastMatch=performance.now();
+  if(deliveredBasket)return;
   $('combo').textContent=result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
   $('combo').classList.remove('show');
   void $('combo').offsetWidth;
@@ -1283,7 +1310,7 @@ function updateConfiguration(){
  setBoardTools(false);
 }
 
-function modal(title,text,primary,fn,secondary=false){$('modal').classList.remove('victory');setBoardTools(false);$('pause-configuration').hidden=!(secondary&&state.config.introSequence);$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
+function modal(title,text,primary,fn,secondary=false){$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('pause-configuration').hidden=!(secondary&&state.config.introSequence);$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
 let loadingEpoch=0;
 async function start(l=1,variant){
  const epoch=++loadingEpoch;
@@ -1296,7 +1323,7 @@ async function start(l=1,variant){
  contactPile=null;
  setDropCamera(0);
  level=l;
- state=createCampaignState(l,variant);
+ state=createCampaignState(l,variant,undefined,requestedPair??(l===state.level?state.config.layout?.market?.pair:undefined));
  starArmed=false;
  shuffleCount=0;
  pileKey=null;
@@ -1351,6 +1378,12 @@ function showLevelTip(){
  }
  if(state.config.layout?.ballKit){toast('网球、橄榄球、足球各收一个得一分。其余同款三消');return;}
  if(state.config.layout?.stageRelay){toast('取亮台堆顶，凑三换台。槽里的对子会留下');return;}
+ const market=state.config.layout?.market;
+ if(market){
+  if(market.kind==='tutorial')toast('收齐货签上的三件货，竹筐就会提起');
+  if(market.kind==='choice'&&!marketStudy)toast('看筐底露出的物件，选先交哪单');
+  return;
+ }
  const orders=state.config.layout?.parcels;
  if(orders){
   const names=orders.map(p=>boardItemName(p.type));
@@ -1398,6 +1431,7 @@ function resume(){
  savedRound=null;
  state.status='playing';
  renderDirty=true;
+ marketBaskets.refresh(state,groups);
  parcels.refresh(state);
  parcels.position(state,groups);
  lastTime=performance.now();
@@ -1433,6 +1467,7 @@ function showResult(){
    img.style.setProperty('--entry-delay',i*75+'ms');return img;
   });
   $('victory-items').replaceChildren(...figures);
+  showMarketStall(stallReceipt,$('modal'),$('tray').getBoundingClientRect());
  }else{
   applyCoverTitle();
  }
@@ -1622,7 +1657,7 @@ $('level-next').onclick=()=>{levelPage++;renderLevelList();};
 $('level-menu').addEventListener('keydown',event=>{
  if(event.key==='Escape')closeLevels();
 });
-function frame(now){if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty){if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
+function frame(now){if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty){if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
 $('secondary').disabled=true;
 await prepareRoundAssets();
 localizedIcons.clear();

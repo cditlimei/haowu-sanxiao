@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>赶集开摊 · 两次试玩</title><style>
+*{box-sizing:border-box}body{margin:0;color:#4b351f;background:#f6e9d5;font:17px/1.55 system-ui,sans-serif}main{min-height:100dvh;display:grid;place-items:center;padding:22px}article{width:min(100%,400px);background:#fff9e9;padding:26px;border:1px solid #d7bd94;border-radius:18px}h1{font-size:25px;line-height:1.25;margin:0 0 15px}p{margin:0 0 16px}button,textarea{font:inherit;width:100%;border-radius:9px}button{padding:10px;background:#415f44;color:white;border:0;cursor:pointer}textarea{padding:9px;border:1px solid #ab9674;margin-bottom:12px;color:inherit;background:white}iframe{border:0;position:fixed;inset:0;width:100%;height:100dvh}small{display:block;color:#6d5a43;line-height:1.5;margin-bottom:16px}[hidden]{display:none!important}
+</style></head><body><main><article><h1></h1><p></p><small></small><textarea hidden rows="4" maxlength="500" aria-label="试玩回答"></textarea><button></button></article></main><iframe title="货单试玩" hidden></iframe>
+<script type="module">
+const $=s=>document.querySelector(s),main=$('main'),frame=$('iframe'),field=$('textarea'),button=$('button'),note=$('small');
+const key='market-study-observation-v1';
+let run;
+try{run=JSON.parse(sessionStorage.getItem(key));}catch{}
+if(!run || !Array.isArray(run.order)||!['intro','play','question','done'].includes(run.phase)){
+ const flipped=(crypto.getRandomValues(new Uint8Array(1))[0]&1)===1;
+ run={order:flipped?['orange','cup']:['cup','orange'],rows:[],phase:'intro'};
+}
+const write=()=>sessionStorage.setItem(key,JSON.stringify(run));
+function card(title,body,action,fn){frame.hidden=true;main.hidden=false;$('h1').textContent=title;$('p').textContent=body;note.textContent='';field.hidden=true;button.textContent=action;button.onclick=fn;}
+function play(fresh){
+ const i=run.rows.length;run.phase='play';write();
+ if(fresh){for(const name of ['goodthings-round-v1','goodthings-progress-v2'])sessionStorage.removeItem('market-study-'+(i+1)+'-'+name);}
+ frame.src='./?level=5&study=market&trial='+(i+1)+'&pair='+run.order[i]+'&rev=marketPilot1';frame.hidden=false;main.hidden=true;
+}
+function question(){
+ card('你刚才想先拿到什么？','用自己的话说说，是什么让你先选了那一边。',run.rows.length?'看我的试玩记录':'进入第二局',()=>{
+  run.rows.push({initialPair:run.order[run.rows.length],firstOrder:run.first,reason:field.value.trim()});delete run.first;delete run.draft;
+  if(run.rows.length===2){run.phase='done';write();done();}else play(true);
+ });
+ field.hidden=false;field.value=run.draft||'';field.oninput=()=>{run.draft=field.value;write();};field.placeholder='可以跳过';frame.src='about:blank';
+}
+function done(){
+ const text=run.rows.map((r,i)=>'第 '+(i+1)+' 局　'+(r.initialPair==='cup'?'杯子对子':'橘子对子')+'　首单 '+r.firstOrder+'　理由 '+(r.reason||'未填写')).join('\n');
+ card('两局试玩完成','把记录发给邀请你试玩的人，就能一起看两次选择。','复制试玩记录',async()=>{try{await navigator.clipboard.writeText(text);button.textContent='已复制';}catch{field.focus();field.select();}});
+ field.hidden=false;field.readOnly=true;field.value=text;
+}
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==frame.contentWindow||run.phase!=='play'||e.data?.kind!=='market-observation'||String(run.rows.length+1)!==e.data.trial)return;
+ const ids={6:'草莓',4:'小鸭'}; if(e.data.first!==null&&!(e.data.first in ids))return;
+ run.first=ids[e.data.first]||'本局未交货';run.phase='question';write();setTimeout(question,850);
+});
+if(run.phase==='done')done();else if(run.phase==='question')question();else if(run.phase==='play')play(false);else{
+ card('赶集开摊 · 两次试玩','两局各交一张货单。照平时的习惯选，交单后会问一个问题。','开始第一局',()=>play(true));
+ note.textContent='选择和回答只保存在当前标签页。结束后可自行复制分享。';
+}
+</script></body></html>

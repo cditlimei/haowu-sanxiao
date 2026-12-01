@@ -1,12 +1,12 @@
 import {hasAnchorPair} from './balloon-wind.mjs';
 import {counterHeads,oppositeLane} from './breakfast-counter.mjs';
 import {stageByLane,stageForState} from './stage-relay.mjs';
-import {sealedIds} from './parcel-orders.mjs';
+import {sealedIds} from './parcel-orders.mjs?rev=marketPilot1';
 export function tapeFlipped(layout,collected){
  return layout?.tapeTrigger!==undefined&&collected[layout.tapeTrigger]>=3;
 }
 export function stackOrder(layout,shuffle,flipped=false){
- return (Boolean(shuffle%2&&!layout.parcels)!==flipped)?layout.fans.map(fan=>[...fan].reverse()):layout.fans;
+ return (Boolean(shuffle%2&&!layout.parcels&&!layout.market?.baskets.length)!==flipped)?layout.fans.map(fan=>[...fan].reverse()):layout.fans;
 }
 export function breakfastBoard(state){
  const layout=state.config.layout,byId=new Map(state.items.map(item=>[item.id,item]));
@@ -25,7 +25,7 @@ export function availableHeads(state){
  if(!layout?.chainStacks)return null;
  if(layout.breakfast)return breakfastBoard(state).available;
  const ids=new Set(state.items.map(item=>item.id));
- const sealed=layout.parcels?sealedIds(state):null;
+ const sealed=layout.parcels||layout.market?.baskets.length?sealedIds(state):null;
  const stage=layout.stageRelay?stageForState(state):null;
  const heads=new Set(stackOrder(layout,state.config.boosters.shuffle-state.uses.shuffle,tapeFlipped(layout,state.collected))
   .map((fan,i)=>stage===null||stageByLane[i]===stage?fan.findLast(id=>ids.has(id)):undefined).filter(id=>id!==undefined&&!sealed?.has(id)));

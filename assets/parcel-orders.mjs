@@ -38,7 +38,7 @@ export function withParcelPlan(config, plan) {
 }
 
 export function closedParcels(state) {
- return state.config.layout?.parcels?.filter(parcel => state.collected[parcel.type] < 3) ?? [];
+ return (state.config.layout?.market?.baskets??state.config.layout?.parcels)?.filter(parcel => state.collected[parcel.type] < 3) ?? [];
 }
 
 export function sealedIds(state) {

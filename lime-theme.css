@@ -999,3 +999,45 @@ body.game-shell { gap: 0; }
 #wind-counter[data-open="true"] i{background:#327755}
 
 #game #tray .slot.wind-pair{outline:2px solid #478762;outline-offset:-2px;background:linear-gradient(#dceacc,#f5f7d9)}
+
+#market-baskets{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#market-baskets[hidden]{display:none}
+#game .market-basket{position:absolute;width:var(--basket-w,92px);height:calc(var(--basket-w,92px)*1.09);min-height:0;overflow:visible;transform:translate(-50%,-40%);pointer-events:auto;touch-action:manipulation;padding:0;color:#492e1f;background:none;border:none;border-radius:40%;box-shadow:none;cursor:help}
+#game .market-basket:focus-visible{outline:2px solid #306e58}
+#game .market-ticket{position:absolute;display:grid;grid-template-columns:1.5em 1fr;grid-template-rows:auto auto;align-items:center;left:50%;top:37%;transform:translate(-50%,-50%) rotate(-6deg);width:max-content;max-width:94%;padding:3px 6px 3px 3px;border:1px solid #bc955d;border-radius:3px 5px 4px 4px;background:linear-gradient(140deg,#fff9df,#ffecbc);box-shadow:1px 2px 3px #65442b77;font:750 clamp(12px,3vw,14px)/1.08 system-ui}
+#game .market-ticket img{grid-row:1/3;width:1.6em;height:1.7em;object-fit:contain}
+#game .market-ticket b{font-size:inherit;white-space:nowrap}
+#game .market-ticket small{font-size:11px;color:#795334;font-variant-numeric:tabular-nums}
+#game .market-basket.lifting{pointer-events:none;opacity:0;transition:opacity .15s}
+
+/* The settlement mounts stock over an empty counter at its photographed aspect. */
+#market-stall {display:none}
+#game #modal.market-victory .dialog {container-type:size;background:linear-gradient(#f9e8d3,#f8e6ca 64%,#eed7ad)}
+#game #modal.market-victory #victory-items {display:none}
+#game #modal.market-victory #market-stall {
+ display:block;position:absolute;left:50%;top:49%;width:min(100%,64cqh);aspect-ratio:2 / 3;
+ transform:translate(-50%,-50%);isolation:isolate;pointer-events:none;
+ background:center / 100% 100% no-repeat url('assets/glazed-objects/breakfast-stall.webp');
+ mask-image:linear-gradient(to bottom,transparent,#000 9%,#000 85%,transparent);
+}
+#game #modal.market-victory #modal-title {top:4%;color:#59341c;font-size:clamp(26px,min(9cqw,6cqh),45px);text-shadow:0 2px #fff1d6}
+#game #modal.market-victory #modal-text {top:11%;color:#704727;font-size:clamp(13px,min(4.3cqw,3cqh),21px);letter-spacing:0}
+#game #modal.market-victory #primary {top:auto;bottom:9%;height:8%;min-height:44px;left:14%;width:72%}
+#game #modal.market-victory #modal-levels {bottom:1.3%;min-height:40px}
+#market-stall .stall-item {position:absolute;object-fit:contain;filter:drop-shadow(2px 3px 1.5px #4b381c58)}
+#market-stall .stall-fruit-plate {position:absolute;left:19%;top:57.3%;width:24%;height:2.2%;border-radius:50%;background:radial-gradient(ellipse at 50% 2%,#f4f7db 0 36%,#c1d5b0 65%,#f6f6de 83%);box-shadow:0 2px 1px #77947d,2px 4px 3px #4b351c56}
+#market-stall .stall-fruit {left:29.3%;bottom:40.25%;width:11.6%;height:8%}
+#market-stall .stall-fruit-back {left:24.5%;bottom:41.65%;width:11%;height:7.4%;transform:rotate(9deg)}
+#market-stall .stall-fruit-left {left:19.5%;bottom:40.45%;transform:rotate(-13deg)}
+#market-stall .stall-cup {left:43%;bottom:40.6%;width:17%;height:12%}
+#market-stall .stall-flask {left:58%;bottom:38%;width:24%;height:22%}
+#market-stall .stall-sign {
+ position:absolute;left:25%;top:64%;width:50%;color:#fff2d5;text-shadow:0 1px #6b351d;
+ background:linear-gradient(105deg,#aa4835,#bd5b40 60%,#a54934);border:2px solid #efd4a5;border-radius:3px;
+ text-align:center;font:bold clamp(15px,5.5cqw,26px)/1.65 serif;letter-spacing:.18em;padding-left:.18em;box-shadow:1px 3px 3px #59381c5e;transform:rotate(-1deg)
+}
+
+#market-stall .stall-table {position:absolute;left:48%;top:64%;width:52%;height:29.167%;background:center / 100% 100% no-repeat url('assets/glazed-objects/breakfast-table.webp');mask-image:linear-gradient(to right,transparent,#000 6%);z-index:-1}
+#market-stall:has(.stall-flask)::before,#market-stall:has(.stall-cup)::after {content:'';position:absolute;top:57.8%;width:12%;height:1.2%;border-radius:50%;background:#61462942;filter:blur(2px);z-index:-1}
+#market-stall:has(.stall-flask)::before{left:62.5%}
+#market-stall:has(.stall-cup)::after{left:44.8%;top:58.2%;width:10%}

@@ -2,14 +2,18 @@ import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {kitMembers} from './assets/ball-kit.mjs';
 import {relayItems} from './assets/stage-relay.mjs';
-import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=wind700v1';
+import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=marketPilot1';
 import {getLevel,ITEMS} from './data/levels.mjs';
-import {closedParcels,sealedIds} from './assets/parcel-orders.mjs';
+import {closedParcels,sealedIds} from './assets/parcel-orders.mjs?rev=marketPilot1';
 function windStalled(s){return s.config.layout?.balloons&&availableHeads(s).size===0;}
 function complete(s){return s.goals.every(g=>s.collected[g.type]>=g.count)&&!closedParcels(s).length;}
 export function createState(level=1,variant,config=getLevel(level,variant)){
- let id=0;const items=config.inventory.flatMap(({type,count})=>Array.from({length:count},()=>({id:id++,type})));
- return {level,config,items,tray:[],collected:Array(ITEMS.length).fill(0),goals:config.goals.map(g=>({...g})),status:'ready',remaining:config.seconds,frozen:0,uses:{...config.boosters},last:null};
+ const carried=config.layout?.market?.initialTray??[];
+ let id=0;
+ const items=config.inventory.flatMap(({type,count})=>
+  Array.from({length:count-carried.filter(t=>t===type).length},()=>({id:id++,type})));
+ const tray=carried.map(type=>({id:id++,type}));
+ return {level,config,items,tray,collected:Array(ITEMS.length).fill(0),goals:config.goals.map(g=>({...g})),status:'ready',remaining:config.seconds,frozen:0,uses:{...config.boosters},last:null};
 }
 export function settledGoalRemaining(s,type){
  const goal=s.goals.find(goal=>goal.type===type);
@@ -58,14 +62,14 @@ export function vacuum(s){
  if(s.status!=='playing'||s.uses.hint<=0)return null;
  const openGoals=s.goals.filter(goal=>s.collected[goal.type]<goal.count);
  const goal=openGoals.find(({type})=>remainingGoal(s,type)>=3)??openGoals[0];
- if(!goal&&!s.config.layout?.parcels)return null;
+ if(!goal&&!closedParcels(s).length)return null;
 
  const targets=new Set([goal?.type,...openGoals.map(g=>g.type),...closedParcels(s).map(p=>p.type)]);
  let result=null;
  for(const type of targets){
   if(type===undefined)continue;
   result=collectTriple(s,type);
-  if(result||(!s.config.layout?.balloons&&!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast))break;
+  if(result||(!s.config.layout?.market?.baskets.length&&!s.config.layout?.balloons&&!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast))break;
  }
  if(result)s.uses.hint--;
  return result;
@@ -99,7 +103,7 @@ function collectTriple(s,type,preferredId){
   return {type,fromBoard,kitScored:true};
  }
  const fromTray=s.tray.filter(item=>item.type===type);
- const sealed=s.config.layout?.parcels?sealedIds(s):null;
+ const sealed=s.config.layout?.parcels||s.config.layout?.market?.baskets.length?sealedIds(s):null;
  const active=s.config.layout?.stageRelay?relayItems(s):null;
  const candidates=s.items.filter(item=>item.type===type&&!sealed?.has(item.id)&&(!active||active.has(item.id)));
  if(preferredId!==undefined)candidates.sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));

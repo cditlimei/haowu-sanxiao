@@ -1,6 +1,6 @@
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {createState} from './rules.mjs?rev=wind700v1';
+import {createState} from './rules.mjs?rev=marketPilot1';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={
@@ -102,7 +102,7 @@ export function captureRound(state,boardOrder){
 }
 
 export function restoreRound(saved,level,variant,makeState=createState){
- const state=makeState(level,variant);
+ const state=makeState===createState?createState(level,variant):makeState(level,variant,saved?.seed);
  const config=state.config;
  if(config.legacySequence&&config.variant===0&&saved?.variant===undefined&&saved?.level===level){
   saved={...saved,variant:0};
@@ -121,7 +121,7 @@ export function restoreRound(saved,level,variant,makeState=createState){
    ||!Number.isFinite(saved.remaining)||saved.remaining<=0||saved.remaining>config.seconds
    ||!Number.isFinite(saved.frozen)||saved.frozen<0)return null;
 
- const items=state.items;
+ const items=[...state.items,...state.tray];
  const activeIds=[...saved.boardOrder,...saved.tray];
  if(activeIds.some(id=>!Number.isInteger(id)||!items[id])||new Set(activeIds).size!==activeIds.length)return null;
  const countByType=new Map();
@@ -139,7 +139,7 @@ export function restoreRound(saved,level,variant,makeState=createState){
   countByType.delete(type);
  }
  if([...countByType.values()].some(count=>count!==0)
-   ||state.goals.every(goal=>state.collected[goal.type]>=goal.count)&&!state.config.layout?.parcels?.some(p=>state.collected[p.type]<3))return null;
+   ||state.goals.every(goal=>state.collected[goal.type]>=goal.count)&&!(state.config.layout?.market?.baskets??state.config.layout?.parcels)?.some(p=>state.collected[p.type]<3))return null;
 
  if(saved.tray.length>=shelfCapacity(config.layout?.shelfKeys,state.collected,config.capacity))return null;
  const tray=saved.tray.map(id=>items[id]);
@@ -162,6 +162,7 @@ export function restoreRound(saved,level,variant,makeState=createState){
  if(saved.frozen>10*(config.boosters.freeze-state.uses.freeze))return null;
 
  const onBoard=new Set(saved.boardOrder);
+ if(config.layout?.market?.baskets.some(b=>state.collected[b.type]<3&&b.ids.some(id=>!onBoard.has(id))))return null;
  if(saved.itemOrder.length!==onBoard.size||new Set(saved.itemOrder).size!==onBoard.size
    ||saved.itemOrder.some(id=>!onBoard.has(id)))return null;
  state.items=saved.itemOrder.map(id=>items[id]);

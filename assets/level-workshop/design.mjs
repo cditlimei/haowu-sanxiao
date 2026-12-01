@@ -1,6 +1,7 @@
 import {hasAnchorPair} from '../balloon-wind.mjs';
 import {shelfCapacity} from '../gift-shelf.mjs';
 import {canServe,counterHeads,oppositeLane} from '../breakfast-counter.mjs';
+import {marketEdition,marketPlan,basketPreviewsMatch} from '../market-stalls.mjs';
 import {seventhHundredDeal,festival} from '../seventh-hundred.mjs';
 import {sixthHundredDeal,shelf} from '../sixth-hundred.mjs';
 import {fifthHundredDeal,cafe} from '../fifth-hundred.mjs';
@@ -9,7 +10,7 @@ import {thirdHundredDeal,sportsCup} from '../third-hundred.mjs';
 import {secondHundredDeal,marketStage} from '../second-hundred.mjs';
 import {stageByLane,relayStage} from '../stage-relay.mjs';
 import {firstHundredDeal,picnic} from '../front-century.mjs';
-import {withParcelPlan} from '../parcel-orders.mjs?rev=century1';
+import {withParcelPlan} from '../parcel-orders.mjs?rev=marketPilot1';
 import {curveOffset} from './curve-offsets.mjs?rev=opening25';
 import {LEVELS} from '../../data/levels.mjs?rev=opening25';
 import {challengeDeals} from './challenge-deals.mjs';
@@ -495,6 +496,7 @@ export function design(config,...options){
   else if(config.id===500)plan={...plan,breakfast:cafe.breakfast,pace:edition.pace,piles:cafe.piles.map(p=>[...p]),route:[...cafe.route],alternateRoute:[...cafe.alternateRoute]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
+ if(marketEdition(config)&&(!options.length||options[9]))plan=marketPlan(plan,config,options[10]);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
  return options.length?plan:withParcelPlan(config,plan);
 }
@@ -562,11 +564,12 @@ function standardDesign(config,tuned){
  return {id,goals,variant:config.variant??0,piles:pools.map(p=>p.reverse()),route,capacity:7,starAfter:tier>=2?2:0,
   pace:recovery?'缓冲':challenge?'挑战':['入门','熟悉','拆堆','交错','策略','进阶'][tier]};
 }
-export function createPlay(d){return {piles:d.piles.map(s=>[...s]),tray:[],sets:0,collected:{},used:false,status:'playing'};}
+export function createPlay(d){return {piles:d.piles.map(s=>[...s]),tray:[...(d.initialTray??[])],sets:0,collected:{},used:false,status:'playing'};}
 function sealedCount(p,d,i){
  if(d.stageRelay && stageByLane[i]!==relayStage(p.sets,p.piles.map(pile=>pile.length>0)))return p.piles[i].length;
- const parcel=d.parcels?.find(order=>order.lane===i&&(p.collected[order.type]??0)<3);
- return parcel?.protectedCount??0;
+ const orders=d.market?.baskets??d.parcels;
+ const parcel=orders?.find(order=>order.lane===i&&(p.collected[order.type]??0)<3);
+ return parcel ? (d.market?p.piles[i].length:parcel.protectedCount) : 0;
 }
 export function playableHeads(p,d){
  const heads=p.piles.map((pile,i)=>pile.length>sealedCount(p,d,i)?pile.at(-1):undefined);
@@ -621,17 +624,19 @@ export function move(p,d,i,star=false){
  }
  if(canFlip&&p.collected[t]>=3)for(const stack of p.piles)stack.reverse();
  if(p.tray.length>=shelfCapacity(d.shelfKeys,p.collected,d.capacity)||d.parcels&&!playableHeads(p,d).some(t=>t!==undefined)&&d.parcels.some(q=>(p.collected[q.type]??0)<3))p.status='lost';
- else if(d.goals?.length?d.goals.every(g=>(p.collected[g.type]??0)>=g.count)&&!d.parcels?.some(q=>(p.collected[q.type]??0)<3):!p.tray.length&&p.piles.every(s=>!s.length))p.status='won';
+ else if(d.goals?.length?d.goals.every(g=>(p.collected[g.type]??0)>=g.count)&&!(d.market?.baskets??d.parcels)?.some(q=>(p.collected[q.type]??0)<3):!p.tray.length&&p.piles.every(s=>!s.length))p.status='won';
  else if(d.balloons&&!playableHeads(p,d).some(t=>t!==undefined))p.status='lost';
  return true;
 }
 export function certify(d){
+ if(!basketPreviewsMatch(d))return null;
  const p=createPlay(d);let peak=0;
  for(const i of d.route){if(p.status==='won')break;if(!move(p,d,i))return null;peak=Math.max(peak,p.tray.length);}
  return p.status==='won'?{peak,steps:d.route.length}:null;
 }
 // Search edited stacks without spending the star. Heights uniquely determine the tray counts.
 export function solve(d){
+ if(!basketPreviewsMatch(d))return null;
  if(certify(d))return d.route;
  const seen=new Set(),path=[];
  function search(p){

@@ -1,4 +1,4 @@
-import {stackOrder} from './assets/stack-order.mjs?rev=wind700v1';
+import {stackOrder} from './assets/stack-order.mjs?rev=marketPilot1';
 import {level94Layout} from './level-94-layout.mjs';
 import {level56Layout} from './level-56-layout.mjs';
 import {level499Layout} from './level-499-layout.mjs';
@@ -21,7 +21,7 @@ import {level719Layout} from './level-719-layout.mjs';
 // The envelope comes from the reference image; per-object positions remain an approximation.
 export function random(seed){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 export function buildPile(items,config,shuffle=0,presentation={}){
- const rand=random(config.seed+shuffle),layout=config.layout,aspect=layout.aspect||.675;
+ const rand=random((config.layout?.market?.dealSeed??config.seed)+shuffle),layout=config.layout,aspect=layout.aspect||.675;
  const width=10,height=width/aspect,[left,top,right,bottom]=layout.bounds;
  const x0=(left-.5)*width,x1=(right-.5)*width,y0=(.5-bottom)*height,y1=(.5-top)*height;
  if(layout.chainStacks){

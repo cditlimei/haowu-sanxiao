@@ -1,11 +1,11 @@
-import {juiceBellView} from './assets/juice-bell-view.mjs?rev=juiceBell1';
+import {juiceBellView} from './assets/juice-bell-view.mjs?rev=counter569a';
 import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=juiceBell1';
 import {marketBasketView} from './assets/market-basket-view.mjs';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceBell1';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=counter569a';
 import {juiceCharges,pourJuice} from './assets/juice-stand.mjs';
 import {parcelView} from './assets/parcel-view.mjs?rev=marketPilot1';
 import {counterRows} from './assets/breakfast-counter.mjs';
@@ -29,7 +29,7 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-layout.mjs?rev=juice569a';
+import {buildPile,settlePile} from './pile-layout.mjs?rev=counter569a';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs?rev=opening25';
 import * as THREE from './node_modules/three/build/three.module.js';
@@ -139,10 +139,10 @@ const requestedDeal=['v1','v2'].includes(requested.get('deal'))?requested.get('d
 const studyDeal=requestedDeal??(marketStudy?'v1':undefined);
 const marketPreview=!marketStudy&&requestedDeal&&requestedPair;
 const juiceStandEntry=requested.get('stand');
-const juicePreview=!marketStudy&&['juice','juice-bell'].includes(juiceStandEntry);
+const juicePreview=!marketStudy&&['juice','juice-bell','juice-counter'].includes(juiceStandEntry);
 const gameStorage=marketStudy||marketPreview||juicePreview?'sessionStorage':'localStorage';
 const studyPrefix=marketStudy?(studyDeal==='v1'?'market-study-':'market-study-v2-')+marketTrial+'-':
- marketPreview?'market-preview-'+requestedDeal+'-'+requestedPair+'-':juicePreview?(juiceStandEntry==='juice-bell'?'juice-bell-preview-':'juice-stand-preview-'):'';
+ marketPreview?'market-preview-'+requestedDeal+'-'+requestedPair+'-':juicePreview?(juiceStandEntry==='juice-counter'?'juice-counter-preview-':juiceStandEntry==='juice-bell'?'juice-bell-preview-':'juice-stand-preview-'):'';
 const progressKey=studyPrefix+'goodthings-progress-v2';
 let progress={current:1,completed:[]};try{const p=JSON.parse(window[gameStorage].getItem(progressKey));if(p&&LEVELS.some(l=>l.id===p.current)){progress={current:p.current,variant:getLevelVariants(p.current).some(v=>v.variant===p.variant)?p.variant:undefined,completed:Array.isArray(p.completed)?p.completed.filter(n=>LEVELS.some(l=>l.id===n)):[]};}}catch{}
 const requestedLevel=Number(requested.get('level'));if(requested.has('level')&&LEVELS.some(l=>l.id===requestedLevel)){progress.current=requestedLevel;const variant=Number(requested.get('variant'));progress.variant=requested.has('variant')&&getLevelVariants(requestedLevel).some(v=>v.variant===variant)?variant:undefined;}
@@ -154,6 +154,14 @@ function updateLevelAddress(id,variant){
  if(variant===undefined)url.searchParams.delete('variant');
  else url.searchParams.set('variant',variant);
  history.replaceState(history.state,'',url);
+}
+// The visual review has its own session save. Never mutate the cached campaign config.
+function applyCounterDesign(round){
+ const layout=round.config.layout;
+ const active=juicePreview&&juiceStandEntry==='juice-counter'&&Boolean(layout?.juiceStand);
+ $('game').classList.toggle('juice-counter',active);
+ if(active)round.config={...round.config,layout:{...layout,juiceStand:{...layout.juiceStand,counterDesign:true}}};
+ return round;
 }
 const roundSaveKey=studyPrefix+'goodthings-round-v1';
 let knownSave=null;
@@ -173,7 +181,7 @@ try{
   }
  }
 }catch{}
-let state=savedRound?.state??createCampaignState(progress.current,progress.variant,undefined,requestedPair,studyDeal);
+let state=applyCounterDesign(savedRound?.state??createCampaignState(progress.current,progress.variant,undefined,requestedPair,studyDeal));
 const observationKey=studyPrefix+'first-outcome-v2';
 let firstObservation=null;
 function studyingBasketOrders(){
@@ -394,8 +402,8 @@ const usesLimeReference=()=>state.config.limeCampaign||state.config.referenceOnl
 const usesPileLayout=()=>state.config.layout?.chainStacks||state.config.vinyl||state.config.detailed||usesLimeReference();
 const hasContactPile=()=>usesMarketStyle(state.level)||usesPileLayout();
 
-function createBoardContacts(items,positions){
- const dimensions=new Map(),boundsById=new Map(),sphereRadii=new Map(),compoundShapes=new Map();
+function createBoardContacts(items,positions,dimensions=new Map()){
+ const boundsById=new Map(),sphereRadii=new Map(),compoundShapes=new Map();
  for(const {id,type} of items){
   if(!dimensions.has(type)){const model=makeBoardItem(type);dimensions.set(type,{bounds:new THREE.Box3().setFromObject(model),parts:model.userData.collisionParts});}
   boundsById.set(id,dimensions.get(type).bounds);
@@ -458,7 +466,7 @@ function advanceContacts(dt){
   }
  }
 }
-function resize(){const r=canvas.getBoundingClientRect();if(r.width<=0||r.height<=0)return;renderer.setPixelRatio(boardPixelRatio(r.width,r.height));renderer.setSize(r.width,r.height,false);fitCamera();if(!usesPileLayout()&&state.status!=='loading')layout();}new ResizeObserver(resize).observe($('playfield'));
+function resize(){const r=canvas.getBoundingClientRect();if(r.width<=0||r.height<=0)return;renderer.setPixelRatio(boardPixelRatio(r.width,r.height));renderer.setSize(r.width,r.height,false);fitCamera();if((!usesPileLayout()||state.config.layout?.juiceStand?.counterDesign)&&state.status!=='loading')layout();}new ResizeObserver(resize).observe($('playfield'));
 function fitCamera(){
  renderDirty=true;
  const view=canvas.getBoundingClientRect();
@@ -703,11 +711,31 @@ function settlePanelPoses(items,positions){
   readablePose(id,guitar?lessonGuitarFace:faces.get(type),positions.get(id),guitar);
  }
 }
+// Keep the active piece and the next one visible on each shelf. All deeper
+// stock retains its ID and stack order and comes forward when a piece is taken.
+function exposedCounterPieces(layout,positions,sealed){
+ const exposed=new Map(),closed=new Set(layout.juiceStand.trays.filter(t=>!state.juicePours.includes(t.side)).map(t=>t.previewId));
+ const width=(camera.right-camera.left)*boardZoom,height=halfH*2;
+ const rowFromTop=[.164,.495,.755],centerY=(camera.top+camera.bottom)/2-pan.y;
+ const span=Math.min(width,height*1.12),size=Math.min(span*.265,height*.241)/2.98;
+ for(const fan of layout.fans){
+  const remaining=fan.filter(id=>groups.has(id)&&!sealed.has(id)).slice(-2);
+  remaining.forEach((id,index)=>{
+   const pose=positions.get(id),front=index===remaining.length-1;
+   const side=pose.x<0?-1:1,isPreview=closed.has(id);
+   const x=side*span*.235,y=centerY+height*(.5-rowFromTop[pose.counterRow]);
+   exposed.set(id,{...pose,front,counterSize:size,x:x+side*(isPreview?.23:front?0:.68)*size,
+    y:y+(isPreview?-.26:front?0:.35)*size,scale:pose.scale*size*(isPreview?.79:front?1:.79)});
+  });
+ }
+ return exposed;
+}
 function layout(){
  prepareContactShadows(groups.size);
  if(usesPileLayout()){
   const flipped=tapeFlipped(state.config.layout,state.collected);
-  const key=state.level+':'+state.config.variant+':'+shuffleCount+':'+flipped;
+  const counterDesign=state.config.layout?.juiceStand?.counterDesign;
+  const key=state.level+':'+state.config.variant+':'+shuffleCount+':'+flipped+(counterDesign?':counter':'');
   if(pileKey!==key){
    const opening=createState(state.level,state.config.variant,state.config).items;
    const geometryConfig=state.config.referenceOnly&&!state.config.layout?.chainStacks?{...state.config,layout:referenceTableLayout,openingGoalSets:2}:state.config;
@@ -733,13 +761,12 @@ function layout(){
      pose.scale=(state.config.layout.chainStacks?2.98:state.config.vinyl?2.82:2.48)/Math.max(size.x,size.y,.01);
     }
    }
-   contactPile=createBoardContacts(opening,pile.positions);
+   if(counterDesign)pile.counterDimensions=new Map();
+   else contactPile=createBoardContacts(opening,pile.positions);
    pileKey=key;
   }
-  const heights=contactPile?.settle(groups.keys());
-  const positions=heights?pile.positions:settlePile(pile.positions,groups.keys());
   const limeReference=usesLimeReference();
-  const useGroundContacts=state.config.vinyl||limeReference||state.level===719&&state.config.variant===1;
+  const useGroundContacts=counterDesign||state.config.vinyl||limeReference||state.level===719&&state.config.variant===1;
   const insideBaskets=new Set();
   for(const basket of state.config.layout?.market?.baskets??[]){
    if(state.collected[basket.type]>=3)continue;
@@ -749,25 +776,32 @@ function layout(){
    if(state.juicePours.includes(tray.side))continue;
    for(const id of tray.ids)if(id!==tray.previewId)insideBaskets.add(id);
   }
+  const exposed=counterDesign?exposedCounterPieces(state.config.layout,pile.positions,insideBaskets):null;
+  if(exposed)contactPile=createBoardContacts(Array.from(exposed.keys(),id=>groups.get(id).userData),exposed,pile.counterDimensions);
+  const heights=contactPile?.settle(groups.keys());
+  const positions=heights?pile.positions:settlePile(pile.positions,groups.keys());
   for(const g of groups.values()){
-   const id=g.userData.id,p=positions.get(id);
+   const id=g.userData.id,p=exposed?.get(id)??positions.get(id);
+   const visible=exposed?exposed.has(id):!insideBaskets.has(id);
    g.userData.baseScale=p.scale;
-   g.scale.setScalar(insideBaskets.has(id)?0:p.scale);
+   g.scale.setScalar(visible?p.scale:0);
    g.userData.target=new THREE.Vector3(p.x,p.y,heights?.get(id)??p.z);
+   if(counterDesign){g.position.x=p.x;g.position.y=p.y;g.userData.counterSize=p.counterSize;}
    const solid=g.userData.solid||hasSolidModel(g.userData.type);
    g.rotation.set(solid?p.tiltX:0,solid?p.tiltY:0,p.rotation);
    g.userData.depth=p.depth;
    g.userData.featured=Boolean(p.featured);
-   if(!insideBaskets.has(id)&&useGroundContacts&&(state.config.vinyl||(limeReference?p.depth<10:p.referenceAnchor))&&!g.userData.returning){
+   if(visible&&useGroundContacts&&(exposed?p.front:state.config.vinyl||(limeReference?p.depth<10:p.referenceAnchor))&&!g.userData.returning){
     shadowPose.position.set(p.x+p.scale*.025,p.y-p.scale*.074,limeReference?-1.02:-.83);
     shadowPose.rotation.z=p.rotation;
     shadowPose.scale.set(p.scale*1.27,p.scale*1.14,1);
+    if(exposed)shadowPose.scale.set(3.45*p.counterSize,2.68*p.counterSize,1);
     shadowPose.updateMatrix();
     contactShadows.setMatrixAt(contactShadows.count++,shadowPose.matrix);
    }
   }
   if(useGroundContacts)contactShadows.instanceMatrix.needsUpdate=true;
-  shadeCoveredPieces(groups.values());
+  shadeCoveredPieces(exposed?Array.from(exposed.keys(),id=>groups.get(id)):groups.values());
   contactMoving=Boolean(contactPile);
   return;
  }
@@ -978,7 +1012,7 @@ function updateGoals(){
  const container=$('targets');
  const kit=state.config.layout?.ballKit;
  container.parentElement.classList.toggle('sports-score',Boolean(kit));
- const heading=kit?'三种目标球各收一个得一分':'收集目标';
+ const heading=kit?'三种目标球各收一个得一分':state.config.layout?.juiceStand?.counterDesign?'点单':'收集目标';
  if($('target-heading').textContent!==heading)$('target-heading').textContent=heading;
  container.classList.toggle('compact',state.goals.length>3);
  container.classList.toggle('many-targets',state.goals.length>=5);
@@ -1118,7 +1152,13 @@ function update(){
  const seals=state.config.layout?.parcels;
  $('level').textContent=state.config.layout?.parcelMode==='picnic'
   ?'第100关 · 野餐盒 '+seals.filter(p=>state.collected[p.type]>=3).length+'/3':state.config.layout?.breakfast?'第500关 · 街角早餐铺':state.config.layout?.balloons?'第700关 · 气球游园会':state.config.layout?.shelfKeys?'第600关 · 礼物包装台':tape!==undefined?'第400关 · 双面录音带':state.config.layout?.ballKit?'三球全能赛 · '+state.collected[state.goals[0].type]+'/3 分':relay?'第200关 · 庙会换台':`第${state.level}关`;
- if(state.config.layout?.juiceStand)$('level').textContent='第569关 · 鲜榨果汁摊';
+ if(state.config.layout?.juiceStand?.counterDesign){
+  const levelNumber=document.createElement('small');
+  levelNumber.textContent='第 '+state.level+' 关';
+  const title=document.createElement('span');
+  title.textContent='鲜榨果汁摊';
+  $('level').replaceChildren(levelNumber,title);
+ }else if(state.config.layout?.juiceStand)$('level').textContent='第569关 · 鲜榨果汁摊';
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
  $('game').classList.toggle('vinyl-lesson',Boolean(state.config.vinyl));
  $('game').classList.toggle('starter-scene',state.level===1);
@@ -1421,7 +1461,7 @@ async function start(l=1,variant){
  setDropCamera(0);
  level=l;
  const priorDeal=l===state.level?state.config.layout?.market:undefined;
- state=createCampaignState(l,variant,undefined,requestedPair??priorDeal?.pair,studyDeal??priorDeal?.edition);
+ state=applyCounterDesign(createCampaignState(l,variant,undefined,requestedPair??priorDeal?.pair,studyDeal??priorDeal?.edition));
  starArmed=false;
  shuffleCount=0;
  pileKey=null;
@@ -1468,7 +1508,10 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
- if(state.config.layout?.juiceStand){clearTimeout(toastTimer);$('toast').style.opacity=0;$('toast').textContent='';return;}
+ if(state.config.layout?.juiceStand){
+  if(state.config.layout.juiceStand.counterDesign)juiceBell.refresh(state);
+  clearTimeout(toastTimer);$('toast').style.opacity=0;$('toast').textContent='';return;
+ }
  if(state.config.layout?.balloons){toast('先留一对普通物件，再取气球');return;}
  if(state.config.layout?.shelfKeys){toast('先收三只同色礼盒，为包装台打开新槽位');return;}
  if(state.config.layout?.breakfast){toast('先清开同排另一侧，让咖啡和甜甜圈一起露出来');return;}
@@ -1579,6 +1622,10 @@ function showResult(){
  }
 
 }
+if(state.config.layout?.juiceStand?.counterDesign){
+ document.querySelector('#modal-title .opening-title').textContent='鲜榨果汁摊';
+ $('modal-text').textContent='三个橘子榨一杯汁，你来选先倒哪杯';
+}
 $('primary').textContent=`开始第 ${progress.current} 关`;
 $('primary').onclick=()=>start(progress.current,progress.variant);
 if(savedRound){
@@ -1592,7 +1639,8 @@ $('pause').onclick=()=>{
  state.status='paused';
  saveRound();
  updateTimer();
- modal('游戏暂停','第 '+level+' 关 · 剩余 '+$('timer').textContent,'继续游戏',resume,true);
+ const counter=state.config.layout?.juiceStand?.counterDesign;
+ modal(counter?'鲜榨果汁摊':'游戏暂停',(counter?'已暂停 · ':'第 '+level+' 关 · ')+'剩余 '+$('timer').textContent,'继续游戏',resume,true);
  applyCoverTitle(true);
 };
 document.addEventListener('visibilitychange',()=>{

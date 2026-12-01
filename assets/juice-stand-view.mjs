@@ -3,7 +3,7 @@ import {juiceGuide} from './juice-stand-guide.mjs?rev=juiceHint1';
 import * as THREE from 'three';
 import {juiceCharges} from './juice-stand.mjs';
 
-function makeModels(){
+function makeModels(counterDesign=false){
  const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});
  const mint=paint(0x68ab91),dark=paint(0x285747),cream=paint(0xffe6b8),chrome=paint(0xdbe1d9,.21,{metalness:.63});
  const coral=paint(0xc75b3c),wood=paint(0x9d5734),yellow=paint(0xffaa20,.22),pith=paint(0xffec9e);
@@ -11,6 +11,17 @@ function makeModels(){
  const edge=paint(0x83b8b3,.23,{transparent:true,opacity:.85,depthWrite:false});
  const juice=paint(0xff8111,.23);
  const spec=paint(0xfffbda,.18,{transparent:true,opacity:.80,depthWrite:false});
+ let shadowMap;
+ function contact(parent,x,y,z,w,h,opacity){
+  if(!shadowMap){
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+   const c=canvas.getContext('2d'),fade=c.createRadialGradient(32,32,1,32,32,31);
+   fade.addColorStop(0,'rgba(70,46,23,.95)');fade.addColorStop(.48,'rgba(70,46,23,.48)');fade.addColorStop(1,'rgba(70,46,23,0)');
+   c.fillStyle=fade;c.fillRect(0,0,64,64);shadowMap=new THREE.CanvasTexture(canvas);shadowMap.colorSpace=THREE.SRGBColorSpace;
+  }
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:shadowMap,transparent:true,opacity,depthWrite:false}));
+  m.position.set(x,y,z);parent.add(m);
+ }
  const node=(parent,geometry,material,x=0,y=0,z=0)=>{
   const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);
   mesh.castShadow=!material.transparent;mesh.receiveShadow=!material.transparent;parent.add(mesh);return mesh;
@@ -44,11 +55,22 @@ function makeModels(){
  function plate(side){
   const g=new THREE.Group(),bowl=new THREE.Group();g.add(bowl);
   const coating=side==='left'?mint:coral;
-  shell(bowl,[[0,-.14],[.88,-.14],[1.12,-.06],[1.22,.14],[1.18,.23],[1.10,.14],[.88,.035],[0,.035]],coating);
+  shell(bowl,[[0,-.14],[.88,-.14],[1.12,-.06],[1.22,.14],[1.18,.23],[1.10,.14],[.88,.035],[0,.035]],counterDesign?cream:coating);
   cylinder(bowl,.98,.89,.065,cream,0,.045);
-  lip(bowl,1.20,.046,pith,.18);
-  bowl.scale.set(1.24,1,.88);bowl.rotation.x=.61;
-  const cup=glassware(false);cup.name='cup';cup.position.set(-.11,.04,.13);cup.scale.setScalar(1.18);cup.rotation.x=.30;g.add(cup);
+  lip(bowl,1.20,counterDesign?.035:.046,counterDesign?coating:pith,.18);
+  if(counterDesign)lip(bowl,1.07,.018,coating,.12);
+  bowl.scale.set(counterDesign?1.05:1.24,1,.88);bowl.rotation.x=.61;
+  const cup=glassware(false);cup.name='cup';cup.position.set(-.11,.04,.13);cup.scale.setScalar(counterDesign?1.30:1.18);cup.rotation.x=.30;g.add(cup);
+  if(counterDesign){
+   contact(g,.02,-.28,-.12,2.64,.92,.49);
+   contact(g,-.08,-.012,.38,1.12,.46,.67);
+   // A small citrus wheel on the serving glass keeps its silhouette distinct
+   // from the squat takeaway coffee that can be collected underneath.
+   const garnish=new THREE.Group();garnish.position.set(-.34,.95,.03);garnish.rotation.set(.17,-.25,-.34);cup.add(garnish);
+   const wheel=(r,d,material,z)=>{const disk=cylinder(garnish,r,r,d,material,0,0,z);disk.rotation.x=Math.PI/2;};
+   wheel(.23,.072,yellow,0);wheel(.203,.014,pith,.04);wheel(.174,.010,juice,.049);
+   for(let i=0;i<6;i++){const a=i*Math.PI/3;pipe(garnish,pith,[[0,0,.06],[.09*Math.cos(a),.09*Math.sin(a),.061],[.17*Math.cos(a),.17*Math.sin(a),.061]],.009);}
+  }
   return g;
  }
  function press(){
@@ -97,6 +119,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  };
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const views=new Map(),point=new THREE.Vector3(),jugHome=new THREE.Vector3();
+ const modelSets=new Map();
  let round,models,station,reservoir;
  const tip=new THREE.Vector3(),mouth=new THREE.Vector3(),delta=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
  function discard(view){scene.remove(view.model);view.button.remove();if(view.pouring)scene.remove(view.pouring,view.stream);}
@@ -148,7 +171,9 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   if(state!==round){cleanup();round=state;}
   const stand=state.config.layout?.juiceStand;
   if(!stand)return;
-  models??=makeModels();
+  const counterDesign=Boolean(stand.counterDesign);
+  if(!modelSets.has(counterDesign))modelSets.set(counterDesign,makeModels(counterDesign));
+  models=modelSets.get(counterDesign);
   if(!station){station=models.station.clone();reservoir=models.jug.clone();scene.add(station,reservoir);}
   const charges=juiceCharges(state),pours=state.juicePours;
   updateStatus(state,stand);
@@ -179,8 +204,8 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   const rect=field.getBoundingClientRect();
   // The juicer sits on the unused front rim, below the last two pickable stacks.
   const pixelsPerUnit=rect.width/(camera.right-camera.left);
-  const scale=Math.min(1.48,35/pixelsPerUnit);
-  station.position.set((camera.left+camera.right)/2-.42*scale,camera.bottom+(camera.top-camera.bottom)*.085,4.2);
+  const scale=Math.min(1.48,35/pixelsPerUnit)*(stand.counterDesign?.81:1);
+  station.position.set((camera.left+camera.right)/2-.42*scale,camera.bottom+(camera.top-camera.bottom)*(stand.counterDesign?.054:.085),4.2);
   station.scale.setScalar(scale);
   jugHome.copy(station.position);jugHome.x+=1.02*scale;jugHome.y-=.08;jugHome.z+=.3;
   reservoir.position.copy(jugHome);reservoir.rotation.x=.30;reservoir.scale.setScalar(.87*scale);
@@ -207,17 +232,23 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     }
     v.liquid.scale.y=.045+Math.max(0,Math.min(1,(t-.32)/.23))*.91;
     v.model.position.copy(v.origin);v.model.position.x+=(tray.side==='left'?-1:1)*out*1.38;v.model.position.y+=out*.86;v.model.position.z+=out;
-    v.model.scale.setScalar(1-out*out);v.model.rotation.z=out*(tray.side==='left'?.12:-.12);
+    v.model.scale.setScalar((v.restScale??1)*(1-out*out));v.model.rotation.z=out*(tray.side==='left'?.12:-.12);
     if(t>=1){discard(v);views.delete(tray.side);if(!moving())updateStatus(state,stand);}
     invalidate();continue;
    }
    if(!item){v.model.visible=false;continue;}
    v.model.position.copy(item.position);
-   v.model.position.x-=.17;v.model.position.y+=.69;v.model.position.z+=2.35;
+   const trayScale=stand.counterDesign?item.userData.counterSize??1:1;
+   if(stand.counterDesign){
+    v.restScale=trayScale;v.model.scale.setScalar(trayScale);
+    v.model.position.x+=(tray.side==='left'?.44:-.44)*trayScale;
+    v.model.position.y+=.58*trayScale;v.model.position.z+=1.34*trayScale;
+   }else{v.model.position.x-=.17;v.model.position.y+=.69;}
+   if(!stand.counterDesign)v.model.position.z+=2.35;
    const p=project(v.model.position);point.copy(v.model.position);point.x+=1;
    const unit=project(point).x-p.x;
    v.button.style.left=p.x-rect.left+'px';v.button.style.top=p.y-rect.top+'px';
-   v.button.style.setProperty('--tray-w',Math.round(unit*3.15)+'px');
+   v.button.style.setProperty('--tray-w',Math.round(unit*3.15*trayScale)+'px');
   }
   const still=!moving();
   reservoir.visible=active&&still;

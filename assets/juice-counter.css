@@ -1,0 +1,479 @@
+/* The citrus stand has its own counter, printed docket and service till. */
+body:has(#game.juice-counter) {
+  background: radial-gradient(ellipse at 47% 35%, #fcf9f2, #e6dfd0);
+}
+#game.game-table.juice-counter {
+  --ink: #26483b;
+  --counter-gutter: clamp(10px, 3.7cqw, 21px);
+  --citrus: #cd5c27;
+  --paper: #fffaf0;
+  --line: #bdbca4;
+  display: flex;
+  flex-direction: column;
+  height: min(940px, 98dvh);
+  width: min(calc(100% - 24px), clamp(410px, 65dvh, 580px));
+  min-height: 0;
+  color: var(--ink);
+  border: 1px solid #d6ccb9;
+  border-radius: 25px;
+  background: #f7f1e5 url('./native-details/counter-ivory.webp') center / cover no-repeat;
+  box-shadow: 0 20px 70px #75634535, 0 1px 2px #78623e30;
+}
+#game.juice-counter::before {
+  content: "";
+  flex: 0 0 6px;
+  background: repeating-linear-gradient(90deg, #486751 0 17px, #eae2cd 17px 33px);
+  border-bottom: 1px solid #9c9c78;
+}
+#game.game-table.juice-counter .game-hud {
+  position: relative;
+  display: grid;
+  grid-template: "mark title clock controls" auto / auto minmax(0,1fr) auto auto;
+  gap: clamp(4px, 1.5cqw, 9px);
+  min-height: 0;
+  margin: 0 var(--counter-gutter);
+  padding: clamp(7px, 1.4dvh, 13px) 0;
+  color: var(--ink);
+}
+#game.juice-counter .game-hud::before {
+  content: "";
+  grid-area: mark;
+  width: clamp(29px, 9.2cqw, 47px);
+  aspect-ratio: 1;
+  border: 2px solid #d46b29;
+  outline: 1px solid #edb16b;
+  outline-offset: 1px;
+  border-radius: 50% 48% 50% 45%;
+  background: radial-gradient(circle, #fff5d7 0 8%, transparent 10% 58%, #fff0c9 60% 64%, #e57d31 66%),
+    repeating-conic-gradient(from 12deg, #ed8e3e 0deg 19deg, #ec8735 20deg 35deg, #fff0c9 36deg 43deg, #f7aa56 44deg 45deg);
+  transform: rotate(-12deg);
+}
+#game.game-table.juice-counter .game-hud #level {
+  grid-area: title;
+  display: grid;
+  gap: 3px;
+  justify-self: start;
+  padding: 0 0 0 2px;
+  color: var(--ink);
+  text-shadow: none;
+  font: 800 clamp(18px, 5.7cqw, 31px)/1.05 "Songti SC", "Noto Serif CJK SC", "STSong", serif;
+  letter-spacing: .035em;
+}
+#game.juice-counter #level small {
+  font: 650 clamp(10px, 2.6cqw, 12px)/1.1 "PingFang SC", system-ui, sans-serif;
+  color: #886043;
+  letter-spacing: .13em;
+}
+#game.game-table.juice-counter .clock,
+#game.game-table.juice-counter .clock:has(#timer.frozen) {
+  grid-area: clock;
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  justify-content: center;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
+  padding: 0 2px 0 0;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#game.game-table.juice-counter #timer {
+  color: var(--ink);
+  font: 700 clamp(18px, 4.8cqw, 25px)/1.2 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.06em;
+  padding: 0;
+}
+#game.game-table.juice-counter #timer.urgent {color: #a63920}
+#game.game-table.juice-counter #timer.frozen {color: #31657b}
+#game.juice-counter .hud-actions {
+  grid-area: controls;
+  gap: 0;
+  border-left: 1px solid #c6bda7;
+  padding-left: 2px;
+}
+#game.game-table.juice-counter .game-hud .round {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 0;
+}
+#game.juice-counter #pause::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 16px;
+  border-inline: 4px solid currentColor;
+  border-radius: 1px;
+}
+#game.juice-counter #levels::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 14px;
+  background: radial-gradient(circle closest-side, currentColor 90%, transparent) 0 0 / 3px 5px repeat-y,
+    repeating-linear-gradient(to bottom, transparent 0 1.5px, currentColor 1.5px 3.5px, transparent 3.5px 5px) right / 11px 100% no-repeat;
+}
+#game.game-table.juice-counter .targets {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+  margin: 0 var(--counter-gutter);
+  padding: 4px 8px 5px;
+  min-height: 0;
+  background: linear-gradient(90deg,#f6efdf,#fffdf6 27%,#fffaf0);
+  border: 1px solid #d9d0ba;
+  border-left: 4px solid #d07741;
+  border-radius: 2px;
+  box-shadow: 0 3px 4px -2px #705c3b4d;
+}
+#game.game-table.juice-counter #target-heading {
+  position: static;
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  clip-path: none;
+  overflow: visible;
+  white-space: nowrap;
+  font: 650 clamp(11px, 2.9cqw, 13px)/1.25 system-ui, sans-serif;
+  color: #556347;
+  letter-spacing: .1em;
+}
+#game.game-table.juice-counter .targets #targets {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  grid-auto-flow: row;
+  gap: 0;
+  padding-inline-start: 3px;
+  border-left: 1px solid #cbc6b2;
+}
+#game.game-table.juice-counter .targets #targets .target {
+  display: flex;
+  min-width: 0;
+  min-height: 34px;
+  gap: 2px;
+  padding: 0 2px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#game.game-table.juice-counter .targets #targets .target img {
+  flex: 0 1 auto;
+  width: clamp(27px, 8.6cqw, 42px);
+  height: clamp(29px, 8.4cqw, 40px);
+  filter: drop-shadow(0 1px 1px #705b4536);
+}
+#game.game-table.juice-counter .targets #targets .target b {
+  min-width: 0;
+  padding: 0;
+  color: var(--ink);
+  font: 750 clamp(16px,4.05cqw,21px)/1 system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#game.game-table.juice-counter #targets .target:not(.done) b::before {
+  padding-right: 1px;
+  font-weight: 450;
+  color: #82816a;
+  font-size: .76em;
+}
+#game.game-table.juice-counter .targets #targets .target.done {opacity: .62}
+#game.game-table.juice-counter #juice-status:not([hidden]) {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  align-self: stretch;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 0;
+  max-width: none;
+  margin: 0 var(--counter-gutter);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#game.juice-counter #juice-status b {
+  font: 700 clamp(12px,3.3cqw,15px)/1.25 system-ui,sans-serif;
+  color: var(--ink);
+}
+#game.juice-counter #juice-status[data-ready="true"] b {color:#a7471e}
+#game.juice-counter #juice-status .juice-progress img {
+  width: 13px; height: 13px; border: 0; background: none; opacity: .42;
+}
+#game.juice-counter #juice-status .juice-progress .filled {opacity:1}
+#game.game-table.juice-counter #bell-guide-toggle {
+  margin-inline-start: auto;
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 2px 0 6px;
+  background: transparent;
+  color: #596952;
+  border: 0;
+  border-radius: 0;
+  font: 650 12px/1.2 system-ui,sans-serif;
+}
+#game.juice-counter #bell-guide-toggle::after { content: "›"; margin-left: .3em; font-size: 1.25em; }
+#game.game-table.juice-counter #playfield {
+  margin: 0 max(4px,calc(var(--counter-gutter) - 7px));
+  min-height: 0;
+  border: 3px solid #bfcaa1;
+  border-image: none;
+  border-radius: clamp(20px,6cqw,32px);
+  background: radial-gradient(ellipse at 25% 13%, #f6f5d9 2%, #eff2d4 56%, #e3e8c3);
+  box-shadow: inset 1px 2px 1px #ffffe9, inset 0 0 0 4px #d7dfb9, inset 0 5px 12px #a2af7c66, 0 2px 1px #869064, 0 4px 7px #71644030;
+  filter: none;
+}
+#game.game-table.juice-counter #board-tools-toggle {
+  color: #53654a;
+  background: #f5f6e5ec;
+  border: 1px solid #bbc6a6;
+  border-radius: 6px;
+  box-shadow: none;
+}
+#game.game-table.juice-counter .bell-rail:not([hidden]) {
+  display: flex;
+  gap: 9px;
+  margin: 7px var(--counter-gutter) 0;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+#game.game-table.juice-counter .service-bell {
+  height: 44px;
+  gap: 6px;
+  padding: 2px 9px 2px 5px;
+  border: 1px solid #b6b99f;
+  border-radius: 9px;
+  background: #e5e5d2;
+  box-shadow: none;
+  color: #3c5747;
+}
+#game.game-table.juice-counter .service-bell:not(:disabled) {
+  color: #fff9e8;
+  background: linear-gradient(140deg,#466e54,#2a513e);
+  border-color: #2e543e;
+  box-shadow: 0 2px 3px #7685624d;
+}
+#game.juice-counter .bell-label small {color: #5a6858}
+#game.juice-counter .service-bell:not(:disabled) .bell-label small {color: #e0e6cd}
+#game.juice-counter .bell-model {transform: scale(.9);transform-origin:center}
+#game.juice-counter .bell-words {color:var(--ink)}
+#game.juice-counter .bell-words b {font-size:clamp(12px,3.5cqw,16px)}
+#game.juice-counter .bell-words small {color:#6a6555}
+#game.juice-counter .bell-ticket {
+  width: clamp(14px,4.3cqw,22px);
+  height: clamp(19px,5.1cqw,26px);
+  border-radius: 2px;
+  border: 1px dashed #a7ac8e;
+  background: transparent;
+}
+#game.juice-counter .bell-ticket::before {width:3px;height:3px;background:#929f81}
+#game.juice-counter .bell-ticket.filled {background:#fff9e6;border:1px solid #a19e7c;box-shadow:none}
+#game.game-table.juice-counter .tray-wrap {
+  margin: 6px var(--counter-gutter) 0;
+}
+#game.game-table.juice-counter #tray {
+  max-width: none;
+  height: auto;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid #bcb8a1;
+  border-radius: 10px;
+  background: #dfdfce;
+  box-shadow: inset 0 1px 0 #fffdf1, 0 1px 2px #716a4b40;
+}
+#game.game-table.juice-counter #tray .slot {
+  height: clamp(27px,4.7dvh,43px);
+  border: 0;
+  border-radius: 5px;
+  background: linear-gradient(160deg,#dadcc8,#f7f5e8);
+  box-shadow: inset 0 1px 3px #70735345;
+}
+#game.game-table.juice-counter #tray.near-capacity .slot:empty {
+  border-color: #c9753c;
+  background: #f3d2b0;
+}
+#game.game-table.juice-counter footer {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  align-items: stretch;
+  gap: 0;
+  width: calc(100% - 2 * var(--counter-gutter));
+  margin: 5px auto max(5px,env(safe-area-inset-bottom));
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+#game.game-table.juice-counter footer button {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-content: center;
+  align-items: center;
+  column-gap: 3px;
+  row-gap: 0;
+  min-height: 46px;
+  min-width: 44px;
+  padding: 1px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#game.game-table.juice-counter footer button > span[aria-hidden] {
+  grid-column: 1/-1;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 30px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+#game.game-table.juice-counter footer .tool-icon {
+  width: 29px;
+  height: 29px;
+}
+#game.game-table.juice-counter footer .booster-name {
+  display: block;
+  margin: 0;
+  color: #3f5447;
+  font: 650 clamp(11px,2.8cqw,13px)/1.2 system-ui,sans-serif;
+}
+#game.game-table.juice-counter footer small {
+  position: static;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #766d5a;
+  box-shadow: none;
+  text-shadow: none;
+  font: 650 11px/1.2 system-ui,sans-serif;
+}
+#game.juice-counter footer button > small:not(:empty)::before {content:"·";margin-inline-end:2px}
+#game.juice-counter button:focus-visible {outline: 2px solid #24533d;outline-offset: 1px}
+@media (max-width:760px) and (orientation:portrait) {
+  #game.game-table.juice-counter {width: 100%; height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border:0; border-radius:0; box-shadow:none}
+}
+@media (max-width:345px) {
+  #game.game-table.juice-counter {--counter-gutter:9px}
+  #game.juice-counter .game-hud::before {width:26px}
+  #game.game-table.juice-counter .game-hud {gap:4px}
+  #game.game-table.juice-counter .game-hud #level {font-size:18px}
+  #game.game-table.juice-counter .bell-rail {gap:6px}
+  #game.game-table.juice-counter .service-bell {gap:2px;padding-inline:2px 6px}
+}
+@media (orientation:landscape) and (max-height:550px) {
+  #game.game-table.juice-counter {display:grid; width:min(100%,900px);height:100dvh;border-radius:0;grid-template-columns:minmax(220px,34%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:0}
+  #game.juice-counter::before {display:none}
+  #game.game-table.juice-counter .game-hud {grid-area:1/1/2/3;padding-block:2px}
+  #game.game-table.juice-counter .targets {grid-area:2/1;margin:0 6px 0 var(--counter-gutter)}
+  #game.game-table.juice-counter #juice-status:not([hidden]) {grid-area:3/1;align-self:start;flex-wrap:wrap}
+  #game.game-table.juice-counter #playfield {grid-area:2/2/6/3;margin:0 5px 5px 2px}
+  #game.game-table.juice-counter .bell-rail:not([hidden]) {grid-area:4/1;flex-wrap:wrap;margin:0 5px 1px}
+  #game.game-table.juice-counter .bell-tickets {display:none}
+  #game.game-table.juice-counter .tray-wrap {grid-area:5/1;margin:0 5px 2px}
+  #game.game-table.juice-counter footer {grid-area:6/1/7/3;margin-block:0}
+}
+
+/* This stylesheet is loaded only by the counter review URL. Hide the rail as its component leaves. */
+#game .bell-rail[hidden] {display: none}
+#game.game-table.juice-counter .bell-rail[data-groups="0"][data-used="false"] .bell-label small,
+#game.game-table.juice-counter .bell-rail[data-groups="0"][data-used="false"] .bell-words small,
+#game.game-table.juice-counter .bell-rail[data-groups="0"][data-used="false"] .bell-tickets {display:none}
+#game.game-table.juice-counter .bell-rail[data-groups="0"][data-used="false"] .service-bell {
+  padding-inline:0 4px; border:0; background:transparent;
+}
+#game.game-table.juice-counter .bell-rail[data-groups="0"][data-used="false"] .bell-words b {
+  padding-left:10px; border-left:1px solid #bcb6a2; color:#646a59; font:550 12px/1.2 system-ui,sans-serif;
+}
+#game.game-table.juice-counter button.juice-tray span {
+  max-width:none; top:85%; padding:2px 5px;
+  font:700 clamp(10px,2.85cqw,13px)/1.15 system-ui,sans-serif;
+  border:1px solid #bcc2ac; border-radius:3px; background:#f8f5e8; color:#345847;
+  box-shadow:0 1px 2px #615b3a28;
+}
+#game.game-table.juice-counter button.juice-tray[data-ready="true"] span {
+  border-color:#3c614b; background:#315b45; color:#fff9e5;
+}
+@media (max-width:345px) {
+  #game.game-table.juice-counter button.juice-tray span {padding-inline:4px;font-size:10px}
+}
+#game.game-table.juice-counter #modal:has(.opening-title),
+#game.game-table.juice-counter #modal.victory {background:#eee5d4}
+#game.game-table.juice-counter #modal:has(.opening-title) .dialog,
+#game.game-table.juice-counter #modal.victory .dialog {
+  color:var(--ink);
+  background-color:#f6f0e4;
+  background-image:linear-gradient(to bottom,#fcf5e9d9 0%,#fbf5e750 22%,transparent 35% 66%,#f6eedfd4 83%,#f4ecdf 100%),url('./native-details/counter-cover.webp'),url('./native-details/counter-ivory.webp');
+  background-position:center; background-size:cover; background-repeat:no-repeat;
+  border-radius:0; box-shadow:none;
+}
+#game.game-table.juice-counter .dialog:has(.opening-title)::before,
+#game.game-table.juice-counter #modal.victory .dialog::before {
+  content:""; position:absolute; top:0;left:0;right:0;height:8px;
+  border-bottom:1px solid #aaa381;
+  background:repeating-linear-gradient(90deg,#55705a 0 22px,#eee7d4 22px 44px);
+}
+#game.game-table.juice-counter .dialog:has(.opening-title) #modal-title,
+#game.game-table.juice-counter #modal.victory #modal-title {
+  top:8%;left:5%;width:90%;color:#284d3d;text-align:center;
+  font:800 clamp(28px,min(10cqw,7cqh),58px)/1.14 "Songti SC","Noto Serif CJK SC","STSong",serif;
+  text-shadow:0 1px 2px #fff6e8;letter-spacing:.06em;
+}
+#game.game-table.juice-counter .dialog:has(.opening-title) #modal-text,
+#game.game-table.juice-counter #modal.victory #modal-text {
+  top:17%;left:4%;width:92%;color:#63583f;text-align:center;
+  font:650 clamp(12px,min(3.8cqw,2.4cqh),17px)/1.45 system-ui,sans-serif;letter-spacing:.035em;
+}
+#game.game-table.juice-counter .dialog:has(.opening-title) #primary,
+#game.game-table.juice-counter #modal.victory #primary {
+  top:auto;bottom:calc(max(3%,env(safe-area-inset-bottom)) + 49px);left:12%;width:76%;min-height:48px;height:clamp(48px,7cqh,65px);
+  padding:0;border-radius:11px;border:1px solid #3a5b43;
+  background:linear-gradient(155deg,#486a4c,#2f533d);color:#fffaea;
+  box-shadow:inset 0 1px 0 #91a184,0 3px 0 #254431,0 6px 13px #504b3030;
+}
+#game.game-table.juice-counter .dialog:has(.opening-title) #modal-levels,
+#game.game-table.juice-counter #modal.victory #modal-levels {color:#425746}
+#game.game-table.juice-counter .dialog:has(.pause-title) :is(#secondary,#sound,#modal-levels) {
+  color:#3e5546; background:#faf5e4db; border:1px solid #d6ceb9; border-radius:8px;
+}
+#game.game-table.juice-counter #modal.victory #victory-items {
+  top:auto;bottom:calc(12% + 83px);height:11%;padding:4px 10px 8px;
+  border-bottom:1px solid #d6c8ac;
+  background:linear-gradient(0deg,#fff5e2d6,transparent);
+}

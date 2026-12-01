@@ -38,6 +38,18 @@ export function buildPile(items,config,shuffle=0,presentation={}){
    }
   }else if(shuffle)for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}
   const fans=stackOrder(layout,shuffle,presentation.tapeFlipped);
+  if(layout.juiceStand?.counterDesign){
+   const rows=[.15,.50,.82];
+   fans.forEach((ids,lane)=>{
+    const slot=slots[lane],column=slot%2,row=Math.floor(slot/2);
+    const x=x0+(x1-x0)*(column?.746:.254),y=y1-(y1-y0)*rows[row];
+    ids.forEach((id,depth)=>{
+     const cant=(column?1:-1)*(depth%2?.09:.19);
+     positions.set(items[id].id,{x,y,z:0,scale:1.8,rotation:cant+(rand()-.5)*.07,tiltX:.22,tiltY:column?.07:-.07,depth,counterRow:row});
+    });
+   });
+   return {positions,width,height,depth:Math.max(...fans.map(fan=>fan.length))};
+  }
   fans.forEach((ids,i)=>ids.forEach((id,layer)=>{
    const slot=slots[i],x=x0+(x1-x0)*(.26+.48*(slot%2));
    const y=y1-(y1-y0)*(.18+.32*Math.floor(slot/2));

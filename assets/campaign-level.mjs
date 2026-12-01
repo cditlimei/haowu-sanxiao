@@ -1,3 +1,4 @@
+import {tenthHundredDeal} from './tenth-hundred.mjs';
 import {ninthHundredDeal} from './ninth-hundred.mjs';
 import {eighthHundredDeal} from './eighth-hundred.mjs?rev=rotating800a';
 import {isJuiceDeal,juiceSeed} from './juice-stand.mjs?rev=fresh569c';
@@ -34,8 +35,8 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const edition=saved?.edition??(level===5&&studyEdition==='v1'?'v1':'v2');
  pair=saved?.pair??(pair==='orange'?'orange':'cup');
  const useMarket=marketBoard&&(savedSeed===undefined||savedSeed===marketSeed(base,pair,edition));
- const ninth=ninthHundredDeal(base),eighth=eighthHundredDeal(base),seventh=seventhHundredDeal(base),sixth=sixthHundredDeal(base),fifth=fifthHundredDeal(base),fourth=fourthHundredDeal(base),third=thirdHundredDeal(base),second=secondHundredDeal(base),front=ninth??eighth??seventh??sixth??fifth??fourth??third??second??firstHundredDeal(base);
- const frontSeed=base.seed+(ninth?35019000:eighth?35018000:seventh?35017000:sixth?35016000:fifth?35015000:fourth?35014000:third?35013000:second?35012000:35011000);
+ const tenth=tenthHundredDeal(base),ninth=ninthHundredDeal(base),eighth=eighthHundredDeal(base),seventh=seventhHundredDeal(base),sixth=sixthHundredDeal(base),fifth=fifthHundredDeal(base),fourth=fourthHundredDeal(base),third=thirdHundredDeal(base),second=secondHundredDeal(base),front=tenth??ninth??eighth??seventh??sixth??fifth??fourth??third??second??firstHundredDeal(base);
+ const frontSeed=base.seed+(tenth?35022000:ninth?35019000:eighth?35018000:seventh?35017000:sixth?35016000:fifth?35015000:fourth?35014000:third?35013000:second?35012000:35011000);
  const useFront=Boolean(front&&(useMarket||savedSeed===undefined||savedSeed===frontSeed));
  const priorSeed=useFront||useMarket?undefined:savedSeed;
  const hasCurve=curveOffset(base)!==undefined;

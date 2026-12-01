@@ -1174,14 +1174,21 @@ function updateTray(){
 
 function updateStarterGuide(){
  const guide=$('starter-guide');
- guide.hidden=state.level!==1||state.status!=='playing'||state.collected.some(count=>count>0);
+ guide.hidden=state.level!==1||state.status!=='playing';
  if(guide.hidden)return;
+ const remaining=state.goals.filter(goal=>settledGoalRemaining(state,goal.type)>0);
  const counts=new Map();
  for(const item of state.tray)counts.set(item.type,(counts.get(item.type)??0)+1);
  const pair=state.tray.findLast(item=>counts.get(item.type)===2);
- const target=pair??state.tray.at(-1);
- const unit=target&&({4:'只',6:'颗',7:'把'}[target.type]??'个');
- const text=target?`再找 ${3-counts.get(target.type)} ${unit}${boardItemName(target.type)}`:'找出桌上 3 件一样的物品';
+ const target=pair??state.tray.at(-1)??(remaining.length===1?remaining[0]:null);
+ let text='找出桌上 3 件一样的物品';
+ if(target){
+  const unit={4:'只',6:'颗',7:'把'}[target.type]??'个';
+  text=`再找 ${3-(counts.get(target.type)??0)} ${unit}${boardItemName(target.type)}`;
+ }else if(remaining.length===state.goals.length-1){
+  const done=state.goals.find(goal=>settledGoalRemaining(state,goal.type)===0);
+  text=boardItemName(done.type)+'收齐了，还剩 '+remaining.length+' 种';
+ }
  if(guide.textContent!==text)guide.textContent=text;
 }
 
@@ -1623,10 +1630,12 @@ function select(id){
   combo=performance.now()-lastMatch<5000?combo+1:1;
   lastMatch=performance.now();
   if(deliveredBasket||pressedFruit)return;
-  $('combo').textContent=result.phrase?(result.phrase[0]===state.config.layout.duet[0]?'咚 · 咚 · 沙':'沙 · 沙 · 咚'):result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
-  $('combo').classList.remove('show');
-  void $('combo').offsetWidth;
-  $('combo').classList.add('show');
+  if(round.level!==1){
+   $('combo').textContent=result.phrase?(result.phrase[0]===state.config.layout.duet[0]?'咚 · 咚 · 沙':'沙 · 沙 · 咚'):result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
+   $('combo').classList.remove('show');
+   void $('combo').offsetWidth;
+   $('combo').classList.add('show');
+  }
   if(trio)return trio;
   if(!result.served&&!reduceMotion.matches&&!document.hidden){
    const animation=traySlots[slot].animate([

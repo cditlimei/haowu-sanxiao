@@ -1,3 +1,4 @@
+import {availableHeads} from './stack-order.mjs?rev=juice569a';
 import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
 import {juiceGuide} from './juice-stand-guide.mjs?rev=fresh569c';
 import * as THREE from 'three';
@@ -126,6 +127,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  const focus=document.createElement('i');focus.className='juice-item-focus';focus.hidden=true;focus.setAttribute('aria-hidden','true');layer.append(focus);
  const toggle=document.createElement('button');toggle.id='bell-guide-toggle';toggle.type='button';
  toggle.textContent='看提示';toggle.setAttribute('aria-pressed','false');status.append(toggle);
+ const revealedLabel=document.createElement('span');revealedLabel.className='revealed-item-label';focus.append(revealedLabel);
  let guide=null,guided=false,lastGroups=null,readyItemId=null;
  toggle.onclick=()=>{
   if(!round?.config.layout?.juiceStand||round.status!=='playing')return;
@@ -155,7 +157,10 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   label.className='juice-serving-label';
   const contents=document.createElement('small');contents.textContent='盘下是'+shortName(tray);
   const action=document.createElement('strong'),recipe=recipes[tray.recipe];
-  if(recipe){action.textContent=recipe.cup+' · '+recipe.juice;button.style.setProperty('--recipe',recipe.dark);}
+  if(recipe){
+   const preview=document.createElement('img');preview.alt='';preview.src=icon(tray.revealType);
+   contents.className='covered-item-preview';contents.replaceChildren(preview,'盘下的'+shortName(tray));
+   action.textContent=recipe.cup+' · '+recipe.juice;button.style.setProperty('--recipe',recipe.dark);}
   else action.textContent=tray.side==='left'?'端走左盘':'端走右盘';
   label.append(action,contents);
   button.className='juice-tray';scene.add(model);layer.append(button);
@@ -198,6 +203,18 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
    if(ready.length===2)message='两杯都能榨，选你想先做的口味';
    else if(ready.length===1)message='点'+recipes[ready[0].recipe].cup+'，压一杯'+recipes[ready[0].recipe].juice;
    else if(!guided&&['orange','uncover'].includes(guide.kind))message='收 3 个同种水果，压一杯汁';
+  }
+  revealedLabel.hidden=true;
+  if(stand.trays[0].recipe&&state.juicePours.length){
+   const heads=availableHeads(state);
+   const uncovered=state.juicePours.map(side=>stand.trays.find(t=>t.side===side)).findLast(t=>heads.has(t.previewId));
+   if(uncovered&&guide.kind!=='space'&&(!guided||guide.kind==='pick')){
+    readyItemId=uncovered.previewId;
+    revealedLabel.hidden=false;revealedLabel.textContent='取'+shortName(uncovered);
+    if(!readyJuiceTrays(state,stand).length){
+     message=(uncovered.side==='left'?'左盘':'右盘')+'已移开，点桌上的'+shortName(uncovered);
+    }
+   }
   }
   setHint(guide.kind,message);
   const showProgress=!stand.trays[0].recipe&&(guide.kind==='orange'||guide.kind==='uncover');
@@ -312,7 +329,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     const recipe=recipes[tray.recipe];
     const t=THREE.MathUtils.clamp((now-v.start)/(reduced.matches?1:recipe?920:1540),0,1);
     carryTray(v,tray.side==='left'?'左':'右',recipe ? .56+.44*t:t);
-    if(recipe){v.pouring.visible=false;setHint('carrying',recipe.cup+'已满，端走整盘');}
+    if(recipe){v.pouring.visible=false;setHint('carrying',recipe.juice+'已出杯，移开'+(tray.side==='left'?'左盘':'右盘'));}
     if(t>=1){discard(v);views.delete(tray.side);updateStatus(state,stand);}
     invalidate();continue;
    }

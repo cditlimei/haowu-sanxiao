@@ -45,7 +45,10 @@ function marketPlay(pair){
 function render(id,record,group){
  fillParcelRange(1+Math.floor((id-1)/span)*span);
  parcelSelect.value=record.main&&record.parcelMode?String(id):'';
- const r=record,name=i=>r.visual[i]??group.names[i],top=node('div','第 '+id+' 关');top.className='eyebrow';
+ const bowling=id===1000&&record.main;
+ const r=bowling?{...record,title:'千关保龄球',intent:'先选要打开的后堆，留意另外两道的球瓶后压着什么。',route:'投左 右前 左前 左后 中前 中前 中前 左后 投中 中后 中后 左前 中后 左前 投右 右后 右前 中前 中前 中前 左前 中后 左前 中后 右前 中后 左后 左后 右前 右后 右后 右后 右前 右后 左后'.split(' '),first:6,peak:6,wins:null,alternateRoute:null,seed:2061143607,piles:record.piles.map(p=>[...p])}:record;
+ if(bowling)[r.piles[0][0],r.piles[0][1]]=[r.piles[0][1],r.piles[0][0]];
+ const name=i=>r.visual[i]??group.names[i],top=node('div','第 '+id+' 关');top.className='eyebrow';
  card.replaceChildren(top,node('h2',r.title));const nav=node('nav');
  const prev=button('上一关',()=>gotoLevel(id-1)),next=button('下一关',()=>gotoLevel(id+1));prev.disabled=id<=1;next.disabled=id>=max;
  const play=node('a','试玩第 '+id+' 关');play.className='play';play.href=r.juice?game+'?level=569&stand=juice-counter&rev=fresh569c&play=handbook':r.market==='choice'?marketPlay('cup'):game+'?level='+id+'&play=handbook'+(r.main?'':'&variant='+r.v);nav.append(play,prev,next);card.append(nav);
@@ -55,8 +58,8 @@ function render(id,record,group){
  if(r.intent)info.append(node('p',r.intent));
  if(id===1000&&r.main){
   const preview=node('section');preview.className='bowling-trial';info.append(preview);
-  preview.append(node('h3','独立样盘 · 千关保龄球'),node('p','开局有一球。左道球瓶后是篮球，中道是足球，右道是甜甜圈。选道投球，击倒球瓶就能取后堆。每消两组同款再得一球。'));
-  const launch=node('a','试玩千关保龄球');launch.href=new URL('../bowling.html',location.href);launch.className='play';preview.append(launch);
+  preview.append(node('h3','千关挑战 · 保龄球'),node('p','开局有一球。左道球瓶后是篮球，中道是足球，右道是甜甜圈。选道投球，击倒球瓶就能取后堆。每消两组同款再得一球。'));
+  const launch=node('a','试玩千关保龄球');launch.href=new URL('../?level=1000&play=handbook',location.href);launch.className='play';preview.append(launch);
   const details=node('details');details.append(node('summary','看投球实录和三种开局走法'));preview.append(details);
   const video=node('video');video.controls=true;video.playsInline=true;video.preload='none';video.poster='shots/play/1000-bowling-cb1a72e529df.png';video.src='shots/play/1000-bowling-ee647c1668be.mp4';video.setAttribute('aria-label','首球击倒左道球瓶，收集物件后再投中道');details.append(video);
   const table=node('table');table.className='curve';const head=table.createTHead().insertRow();
@@ -109,7 +112,7 @@ function render(id,record,group){
   const body=table.createTBody();
   for(const [n,pace,first,peak,wins] of group.adjacent){
    const tr=body.insertRow();if(n===id)tr.className='current';
-   for(const value of [n,pace,first+'步',peak+'格',wins===null?'—':wins+'/32'])tr.insertCell().textContent=value;
+   for(const value of n===1000?[n,'千关保龄球','6步','6格','见本关三种先手']:[n,pace,first+'步',peak+'格',wins===null?'—':wins+'/32'])tr.insertCell().textContent=value;
   }
   section(info,'相邻关难度',table);
  }
@@ -122,7 +125,7 @@ function render(id,record,group){
   inventory('默认开局收纳槽（'+r.initialTray.length+' 件）',[...held],'');
  }else inventory('盘面物件',r.inv,'');
  const fig=node('figure');layout.append(fig);
- if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url='shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+(r.juice?'fresh569c':version);
+ if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url=bowling?'shots/play/1000-bowling-cb1a72e529df.png':'shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+(r.juice?'fresh569c':version);
  const a=node('a');a.href=url;a.setAttribute('aria-label','查看第 '+id+' 关开局原图');const img=node('img');img.width=390;img.height=844;img.alt='第 '+id+' 关手机开局实跑图';a.append(img);const cap=node('figcaption','开局实跑 · 390 × 844');img.onerror=()=>{cap.textContent='截图加载失败，点此打开原图。'};fig.append(a,cap);img.src=url;
  if(r.market==='choice'){
   const options=node('p','新版第 5 关 · 选择收纳槽里的起手对子');
@@ -139,9 +142,9 @@ function render(id,record,group){
  function more(title,content){const d=node('details');d.append(node('summary',title),content);card.append(d)}
  const detail=node('div');detail.append(node('p',r.piles.length?'开局可直接凑三：'+(r.ready.map(name).join('、')||'无'):'自由取物盘面。'));
  if(r.wins!==null)detail.append(node('p','固定策略模拟通关 '+r.wins+' / 32 次。'));
- const tools=[['hint','吸尘器',3],['undo','撤回',5],['shuffle','重排',7],['freeze','冰冻',9]].map(([k,n,l])=>n+' '+(id<l?'未解锁':(r.boost[k]??0)+' 次'));if(r.boost.star)tools.push('连消星 '+r.boost.star+' 次，先消 '+r.star+' 组');detail.append(node('p',tools.join(' · ')),node('p','种子 '+r.seed));more('难度指标与道具',detail);
+ const tools=[['hint','吸尘器',3],['undo','撤回',5],['shuffle','重排',7],['freeze','冰冻',9]].map(([k,n,l])=>n+' '+(id<l?'未解锁':(r.boost[k]??0)+' 次'));if(r.boost.star)tools.push('连消星 '+r.boost.star+' 次，先消 '+r.star+' 组');detail.append(node('p',bowling?'本关使用投球开道；每消两组再得一球。':tools.join(' · ')),node('p','种子 '+r.seed));more('难度指标与道具',detail);
  if(r.piles.length){const ol=node('ol');for(const p of r.piles)ol.append(node('li',p.map(name).join(' → ')));more('逐堆物件（从底到顶）',ol)}
- const route=node('p',r.route.join(' → '));route.className='route';more(r.juice?'先倒左盘的无道具解（堆号与倒汁）':r.piles.length?'无道具解（堆号）':'无道具解（实例编号）',route);
+ const route=node('p',r.route.join(' → '));route.className='route';more(bowling?'无道具解（投球方向与取物位置）':r.juice?'先倒左盘的无道具解（堆号与倒汁）':r.piles.length?'无道具解（堆号）':'无道具解（实例编号）',route);
  if(r.alternateRoute){const alt=node('p',r.alternateRoute.join(' → '));alt.className='route';more(r.juice?'先倒右盘的无道具解（堆号与倒汁）':r.technique==='鼓沙合奏'?'沙锤领奏的无道具解（堆号）':r.technique==='礼物包装台'?'先开绿盒的无道具解（堆号）':r.technique==='街角早餐铺'?'换一排先出餐的无道具解':r.technique==='双面录音带'?'晚翻面无道具解（堆号）':'先开另一包的无道具解（堆号）',alt)}
  card.hidden=false;document.title='第 '+id+' 关 · 好物三消逐关手册';
 }

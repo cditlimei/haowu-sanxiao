@@ -217,11 +217,12 @@ function applyCounterDesign(round){
 }
 const roundSaveKey=studyPrefix+'goodthings-round-v1';
 let knownSave=null;
-let savedRound=null;
+let savedRound=null,savedBowling=null;
 try{
  knownSave=window[gameStorage].getItem(roundSaveKey);
  if(knownSave){
   const checkpoint=JSON.parse(knownSave);
+  if(progress.current===1000&&(progress.variant??6)===6&&checkpoint?.level===1000)savedBowling=checkpoint.bowling??null;
   savedRound=restoreRound(checkpoint,progress.current,progress.variant,(id,v)=>createCampaignState(id,v,checkpoint.seed))??restoreRound(checkpoint,progress.current,progress.variant);
   if(savedRound&&progress.current===5){
    const market=savedRound.state.config.layout?.market;
@@ -1624,9 +1625,47 @@ function finishOpening(){
  }else state.status='playing';
  saveRound();
 }
+let bowlingFrame;
+function enterBowling(){
+ const initial=savedBowling;
+ const frame=document.createElement('iframe');
+ frame.title='第1000关 · 千关保龄球';
+ frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10000;background:#14382f';
+ bowlingFrame=frame;
+ state.status='bowling';
+ $('game').inert=true;
+ let terminal=false;
+ window.connectBowling=child=>{
+  if(child!==frame.contentWindow||frame!==bowlingFrame)return null;
+  return {
+   checkpoint:initial,
+   save(data,status){
+    if(frame!==bowlingFrame||terminal)return;
+    if(status==='won'){
+     terminal=true;
+     const owns=clearRound();
+     markCompleted(1000);
+     if(owns){progress.current=1001;progress.variant=undefined;saveProgress();updateLevelAddress(1001);}
+    }else if(status==='playing'){
+     try{
+      const storage=window[gameStorage];
+      if(storage.getItem(roundSaveKey)!==knownSave)return;
+      const value=JSON.stringify({bowling:data,level:1000,variant:6,writer:saveWriter});
+      storage.setItem(roundSaveKey,value);knownSave=value;
+     }catch{}
+    }else clearRound();
+   },
+   next(){if(terminal)start(1001);},
+   home(){location.reload();}
+  };
+ };
+ frame.src='./bowling.html?play=campaign';
+ document.body.append(frame);frame.focus();
+}
 let loadingEpoch=0;
 async function start(l=1,variant){
  const epoch=++loadingEpoch;
+ if(bowlingFrame){bowlingFrame.remove();bowlingFrame=null;delete window.connectBowling;$('game').inert=false;}
  pendingResult=null;
  savedRound=null;
  saveWriter=crypto.getRandomValues(new Uint32Array(4)).join('-');
@@ -1652,6 +1691,10 @@ async function start(l=1,variant){
  saveProgress();
  updateLevelAddress(l,progress.variant);
  $('level-menu').hidden=true;
+ if(l===1000&&state.config.variant===6){
+  $('modal').hidden=true;enterBowling();savedBowling=null;return;
+ }
+ savedBowling=null;
  state.status='loading';
  saveRound(true,shuffled([...state.items]).map(item=>item.id));
  $('modal').hidden=true;
@@ -1775,6 +1818,7 @@ function applyCoverTitle(paused=false){
 }
 function nextRoundLabel(next){
  if(next===null)return '查看我的关卡';
+ if(next===1000)return '第 1000 关 · 千关保龄球';
  const config=campaignConfig(next);
  const pace=config.accuracy?.split(' · ')[0];
  const challenge=['挑战','深堆挑战','交错深堆','压轴收集'].includes(pace);
@@ -1821,6 +1865,10 @@ if(state.config.layout?.juiceStand?.counterDesign){
 if(state.config.layout?.duet){
  document.querySelector('#modal-title .opening-title').textContent='鼓沙合奏';
  $('modal-text').textContent='两鼓一沙，两沙一鼓。先奏哪一句由你选。';
+}
+if(level===1000&&state.config.variant===6&&!savedRound){
+ document.querySelector('#modal-title .opening-title').textContent='千关保龄球';
+ $('modal-text').textContent=savedBowling?'接着收集，已开的球道和收纳槽都会保留。':'先投一球打开后堆。每消两组同款，再得一次投球。';
 }
 if(savedRound)$('modal-text').textContent='第 '+level+' 关 · 接着收集';
 $('pause').onclick=()=>{
@@ -1989,7 +2037,7 @@ function renderLevelList(){
   const named=targetNames.filter(name=>/[\u3400-\u9fff]/u.test(name));
   const goalSummary=named.length===targetNames.length?named.join('、'):`收集 ${goals.length} 类物件`;
   const heading=document.createElement('strong');
-  heading.textContent=detailed||referenceOnly?goalSummary:title;
+  heading.textContent=id===1000&&config.variant===6?'千关保龄球':detailed||referenceOnly?goalSummary:title;
   const total=goals.reduce((sum,goal)=>sum+goal.count,0);
   targets.textContent=detailed||referenceOnly?`${time} · ${total} 件目标`:goalSummary;
   marker.textContent=current?'当前':completed.has(id)?'已过关':'›';
@@ -2053,7 +2101,7 @@ const graphicsRecovery=watchGraphics([canvas,iconR.domElement],{
  },
  onReturn(){lastTime=performance.now();}
 });
-function frame(now){if(graphicsRecovery.active){requestAnimationFrame(frame);return;}if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty||juiceStand.moving)juiceStand.frame(state,groups,now);if(renderDirty){if(coveredHead!==null||nextHead!==null)positionLid();if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
+function frame(now){if(bowlingFrame){lastTime=now;requestAnimationFrame(frame);return;}if(graphicsRecovery.active){requestAnimationFrame(frame);return;}if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty||juiceStand.moving)juiceStand.frame(state,groups,now);if(renderDirty){if(coveredHead!==null||nextHead!==null)positionLid();if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
 $('secondary').disabled=true;
 await prepareRoundAssets();
 if(graphicsRecovery.active)await graphicsRecovery.waiting;
@@ -2061,7 +2109,7 @@ localizedIcons.clear();
 updateConfiguration();
 lastTime=performance.now();
 rebuild(false,savedRound?.boardOrder);
-$('primary').textContent=savedRound?'继续上次游戏':`开始第 ${progress.current} 关`;
+$('primary').textContent=savedRound||savedBowling?'继续上次游戏':`开始第 ${progress.current} 关`;
 $('primary').onclick=savedRound?resume:()=>start(progress.current,progress.variant);
 $('primary').removeAttribute('aria-busy');
 $('primary').disabled=false;

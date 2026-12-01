@@ -3,13 +3,21 @@ import {captureRound,restoreRound} from '../round-save.mjs?rev=music900a';
 import {tick} from '../rules.mjs?rev=music900a';
 import {accessible,ballCount,bowlingRound,collect,gates,roll} from './bowling-lanes.mjs?rev=lanes2';
 const $=id=>document.getElementById(id),types=[1,2,8,15,16,17,24,25,26,27,28];
+const host=window.parent!==window&&new URLSearchParams(location.search).get('play')==='campaign'
+ ?window.parent.connectBowling?.(window):null;
 const key='goodthings-bowling-preview-v1';
+if(host){
+ const home=document.querySelector('header .guide');
+ home.textContent='第 1000 关 · 返回封面';home.onclick=e=>{e.preventDefault();host.home();};
+ const next=$('result').querySelector('a');next.onclick=e=>{e.preventDefault();host.next();};
+ $('result').querySelector('.guide').remove();
+}
 let state,opened,paused=false,rolling=false,lastTime=performance.now(),savedAt=lastTime;
 const newRound=()=>bowlingRound();
 function load(){
  state=newRound();opened=[];
  try{
-  const data=JSON.parse(sessionStorage.getItem(key));
+  const data=host?host.checkpoint:JSON.parse(sessionStorage.getItem(key));
   if(data?.opened?.every(l=>gates.includes(l))&&new Set(data.opened).size===data.opened.length){
    const restored=restoreRound(data.round,1000,state.config.variant,()=>bowlingRound(data.round.seed));
    if(restored){state=restored.state;opened=data.opened;paused=data.paused===true;}
@@ -19,7 +27,9 @@ function load(){
 }
 function save(){
  try{
-  if(state.status==='playing')sessionStorage.setItem(key,JSON.stringify({round:captureRound(state,state.items.map(i=>i.id)),opened,paused}));
+  const data=state.status==='playing'?{round:captureRound(state,state.items.map(i=>i.id)),opened,paused}:null;
+  if(host){host.save(data,state.status);return;}
+  if(data)sessionStorage.setItem(key,JSON.stringify(data));
   else sessionStorage.removeItem(key);
  }catch{}
 }
@@ -97,7 +107,7 @@ function render(){
  $('goals').replaceChildren(...state.goals.map(g=>{const li=el('li',state.collected[g.type]>=g.count?'done':'');li.setAttribute('aria-label',ITEMS[g.type].name+'还需'+Math.max(0,g.count-state.collected[g.type]));li.append(icon(g.type),'×'+Math.max(0,g.count-state.collected[g.type]));return li;}));
  $('tray').replaceChildren(...Array.from({length:state.config.capacity},(_,i)=>{const slot=el('div','slot');if(state.tray[i])slot.append(icon(state.tray[i].type));return slot;}));
  const result=$('result');result.hidden=state.status==='playing';
- if(!result.hidden){const won=state.status==='won';result.querySelector('h2').textContent=won?'三道全开，好球！':state.status==='timeout'?'时间到了':'收纳槽满了';result.querySelector('p').textContent=won?'三组目标球已收齐':'换条球道，先凑槽里的对子';result.querySelector('a').hidden=!won;}
+ if(!result.hidden){const won=state.status==='won';$('restart').hidden=Boolean(host&&won);result.querySelector('h2').textContent=won?'三道全开，好球！':state.status==='timeout'?'时间到了':'收纳槽满了';result.querySelector('p').textContent=won?'三组目标球已收齐':'换条球道，先凑槽里的对子';result.querySelector('a').hidden=!won;}
 }
 $('restart').onclick=()=>{state=newRound();opened=[];state.status='playing';$('hint').textContent='选一条球道，击倒球瓶';lastTime=performance.now();render();save();};
 const sheet=$('pause-sheet');
@@ -116,7 +126,7 @@ function resumeGame(){
 $('pause').onclick=showPause;
 $('resume').onclick=resumeGame;
 sheet.oncancel=event=>{event.preventDefault();resumeGame();};
-load();render();if(paused)showPause();
+load();render();if(paused)showPause();else if(host)save();
 if(opened.length)$('hint').textContent=opened.length<3&&ballCount(state,opened)>0?'选道投下一球':'接着收集目标球';
 document.addEventListener('visibilitychange',()=>{lastTime=performance.now();if(document.hidden)save();});
 window.addEventListener('pagehide',save);

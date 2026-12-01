@@ -1180,6 +1180,22 @@ function updateCounter(){
  panel.querySelector('b').textContent='出餐 '+orders+'/3';
  const {heads,partners}=breakfastBoard(state);
  servingRows=counterRows.map(([a,b])=>heads[a]&&partners.has(heads[a].id)?[heads[a].id,heads[b].id]:null);
+ const rowNames=['上排','中排','下排'];
+ const ready=rowNames.filter((_,i)=>servingRows[i]);
+ const caption=panel.querySelector('span');
+ let instruction='清开堆顶，让同排露出咖啡和甜甜圈';
+ if(orders===3)instruction='早餐已出齐，收完剩余目标';
+ else if(ready.length)instruction=ready.join('、')+'可出餐，点早餐或出餐牌';
+ else {
+  for(const [i,[a,b]] of counterRows.entries()){
+   const foodOnLeft=food.includes(heads[a]?.type),foodOnRight=food.includes(heads[b]?.type);
+   if(!heads[a]||!heads[b]||foodOnLeft===foodOnRight)continue;
+   const row=rowNames[i];
+   instruction=row+'已有'+boardItemName(heads[foodOnLeft?a:b].type)+'，清开'+(foodOnLeft?'右':'左')+'堆';
+   break;
+  }
+ }
+ if(caption.textContent!==instruction)caption.textContent=instruction;
  $('order-rows').hidden=state.status!=='playing';
  Array.from($('order-rows').children).forEach((label,i)=>label.hidden=!servingRows[i]);
  positionOrders();
@@ -1795,7 +1811,7 @@ function showLevelTip(){
  }
  if(state.config.layout?.balloons){toast('先留一对普通物件，再取气球');return;}
  if(state.config.layout?.shelfKeys){toast('先收三只同色礼盒，为包装台打开新槽位');return;}
- if(state.config.layout?.breakfast){toast('先清开同排另一侧，让咖啡和甜甜圈一起露出来');return;}
+ if(state.config.layout?.breakfast){clearTimeout(toastTimer);$('toast').style.opacity=0;return;}
  if(state.config.layout?.tapeTrigger!==undefined){
   toast(tapeFlipped(state.config.layout,state.collected)?'B 面从原堆底取物，接着凑槽里的对子':'第三个沙锤会翻转六堆，槽里已有的物件会留下');return;
  }

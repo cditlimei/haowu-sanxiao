@@ -91,6 +91,14 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
   else{ellipse(0,-h/2,w*.45,h*.49,color);ellipse(-5,-h*.7,4,2,light);}
   c.restore();
  }
+ // The first juice wells up around the crushed fruit before it reaches the glass.
+ if(crush>0){
+  c.save();c.globalAlpha=Math.min(1,crush*4);
+  ellipse(146,151,47*crush,2+2*crush,dark);
+  ellipse(146,150,43*crush,1.8,color);
+  for(let i=0;i<5;i++)ellipse(146+(i-2)*14*crush,149+Math.sin(i)*1.2,2.4,1,light);
+  c.restore();
+ }
  // Spout is physically connected to the bowl. The stream thins as the press empties.
  if(!reduced&&flow>.16&&stroke<.92){
   for(let j=0;j<7;j++){const phase=(time*.0019+j*.143)%1,dir=j%2?1:-1;
@@ -102,6 +110,12 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide)
   c.beginPath();c.moveTo(213,150);c.bezierCurveTo(230,148,248,150,258,150+(level-149)*a);
   c.lineCap='round';c.lineWidth=Math.max(.8,width);c.strokeStyle=color;c.stroke();
   c.lineWidth=Math.min(1.5,width*.4);c.strokeStyle=light;c.stroke();
+  if(!reduced&&volume>.003){
+   const pulse=(time*.003)%1;
+   c.save();c.globalAlpha=(1-pulse)*flow;
+   c.beginPath();c.ellipse(258,level,2+pulse*13,1+pulse*2,0,0,Math.PI*2);
+   c.strokeStyle=light;c.lineWidth=1.6;c.stroke();c.restore();
+  }
   if(!reduced&&volume>.003)for(let j=0;j<6;j++){
    const phase=(time*.002+j*.167)%1,x=258+(j%2?1:-1)*phase*(7+j),y=level-18*Math.sin(phase*Math.PI);
    ellipse(x,y,1.2,2,light);

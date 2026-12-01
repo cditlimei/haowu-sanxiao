@@ -3,9 +3,9 @@ import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
 import {juiceGuide} from './juice-stand-guide.mjs?rev=fresh569c';
 import * as THREE from 'three';
 import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=fresh569c';
-import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=lever569';
+import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=fruitFlow2';
 
-function makeModels(counterDesign=false,matched=false){
+function makeModels(counterDesign,trays){
  const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});
  const mint=paint(0x68ab91),dark=paint(0x285747),cream=paint(0xffe6b8),chrome=paint(0xdbe1d9,.21,{metalness:.63});
  const coral=paint(0xc75b3c),wood=paint(0x9d5734),yellow=paint(0xffaa20,.22),pith=paint(0xffec9e);
@@ -56,7 +56,7 @@ function makeModels(counterDesign=false,matched=false){
  }
  function plate(side){
   const g=new THREE.Group(),bowl=new THREE.Group();g.add(bowl);
-  const recipe=matched?recipes[side==='left'?'orange':'berry']:null;
+  const recipe=recipes[trays.find(tray=>tray.side===side)?.recipe];
   const coating=recipe?paint(recipe.color):side==='left'?mint:coral;
   shell(bowl,[[0,-.14],[.88,-.14],[1.12,-.06],[1.22,.14],[1.18,.23],[1.10,.14],[.88,.035],[0,.035]],counterDesign?cream:coating);
   cylinder(bowl,.98,.89,.065,cream,0,.045);
@@ -77,7 +77,7 @@ function makeModels(counterDesign=false,matched=false){
    // from the squat takeaway coffee that can be collected underneath.
    const garnish=new THREE.Group();garnish.position.set(-.34,.95,.03);garnish.rotation.set(.17,-.25,-.34);cup.add(garnish);
    const wheel=(r,d,material,z)=>{const disk=cylinder(garnish,r,r,d,material,0,0,z);disk.rotation.x=Math.PI/2;};
-   if(matched&&side==='right'){
+   if(recipe===recipes.berry){
     const berry=paint(0xe83a4a);sphere(garnish,berry,0,.02,0,.21,.22,.11);
     const end=node(garnish,new THREE.ConeGeometry(.16,.26,18),berry,0,-.14,0);end.rotation.z=Math.PI;
     for(let i=-1;i<=1;i++)sphere(garnish,mint,i*.08,.21,.02,.10,.045,.07);
@@ -253,8 +253,8 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   if(!stand)return;
   if(state.status!=='playing')press.close();
   const counterDesign=Boolean(stand.counterDesign);
-  const matched=Boolean(stand.trays[0].recipe),key=String(counterDesign)+':'+matched;
-  if(!modelSets.has(key))modelSets.set(key,makeModels(counterDesign,matched));
+  const key=[counterDesign,...stand.trays.map(tray=>tray.side+'-'+(tray.recipe??'legacy'))].join(':');
+  if(!modelSets.has(key))modelSets.set(key,makeModels(counterDesign,stand.trays));
   models=modelSets.get(key);
   if(!station){station=models.station.clone();reservoir=models.jug.clone();scene.add(station,reservoir);}
   const charges=juiceCharges(state),pours=state.juicePours;
@@ -292,7 +292,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     (ready?pressAction:'收 3 个'+recipe.fruit)+'，'+recipe.cup+'，盘下是'+shortName(tray):
     (ready?'倒满'+side+'杯，端走整盘，可拿':'这盘下面是')+shortName(tray));
   }
-  if(matched&&state.status==='playing'&&!field.inert&&!moving()&&!press.active){
+  if(stand.trays[0].recipe&&state.status==='playing'&&!field.inert&&!moving()&&!press.active){
    const available=readyJuiceTrays(state,stand);
    const fresh=available.filter(t=>!announced.has(t.side)&&state.juiceStrokes?.[t.side]===undefined);
    const next=available.find(t=>t.side===state.juicePressSide)??(fresh.length===1?fresh[0]:null);
@@ -342,7 +342,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   station.scale.setScalar(scale);
   jugHome.copy(station.position);jugHome.x+=1.02*scale;jugHome.y-=.08;jugHome.z+=.3;
   reservoir.position.copy(jugHome);reservoir.rotation.x=.30;reservoir.scale.setScalar(.87*scale);
-  reservoir.getObjectByName('liquid').scale.y=!stand.trays[0].recipe&&juiceCharges(state)?.85:.04;
+  reservoir.getObjectByName('liquid').scale.y=!stand.trays[0].recipe&&juiceCharges(state)?.85:0;
   for(const tray of stand.trays){
    const v=views.get(tray.side);if(!v)continue;
    const item=groups.get(tray.previewId);

@@ -8,8 +8,8 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=cadence207';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
-import {pressPreview} from './assets/fruit-press.mjs?rev=lever569';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=serve569';
+import {pressPreview} from './assets/fruit-press.mjs?rev=fruitFlow2';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fruitFlow2';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {parcelView} from './assets/parcel-view.mjs?rev=sealPeek1';
 import {counterRows} from './assets/breakfast-counter.mjs';
@@ -34,7 +34,8 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs?rev=retain-batches1';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-layout.mjs?rev=rotating800a';
+import {buildPile,settlePile} from './pile-geometry.mjs';
+import {preparePileProfile,profileFor} from './pile-profiles.mjs';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';
 import * as THREE from './node_modules/three/build/three.module.js';
@@ -784,6 +785,9 @@ function exposedCounterPieces(layout,positions,sealed){
  }
  return exposed;
 }
+function pileConfig(){
+ return state.config.referenceOnly&&!state.config.layout?.chainStacks?{...state.config,layout:referenceTableLayout,openingGoalSets:2}:state.config;
+}
 function layout(){
  prepareContactShadows(groups.size);
  if(usesPileLayout()){
@@ -792,8 +796,9 @@ function layout(){
   const key=state.level+':'+state.config.variant+':'+shuffleCount+':'+flipped+(counterDesign?':counter':'');
   if(pileKey!==key){
    const opening=createState(state.level,state.config.variant,state.config).items;
-   const geometryConfig=state.config.referenceOnly&&!state.config.layout?.chainStacks?{...state.config,layout:referenceTableLayout,openingGoalSets:2}:state.config;
-   pile=buildPile(opening,geometryConfig,shuffleCount,{solid:true,tapeFlipped:flipped,foregroundGoals:usesLimeReference(),studio:state.level!==719});
+   const geometryConfig=pileConfig();
+   const profile=profileFor(geometryConfig,usesLimeReference())?.resolve(geometryConfig,shuffleCount);
+   pile=buildPile(opening,geometryConfig,shuffleCount,{solid:true,tapeFlipped:flipped,foregroundGoals:usesLimeReference(),studio:state.level!==719},profile);
    if(state.config.vinyl){
     for(const {id,type} of opening){
      const pose=pile.positions.get(id);
@@ -1836,7 +1841,7 @@ function showLevelTip(){
 
 async function prepareRoundAssets(){
  const recipes=state.config.inventory.map(({type})=>materialIdentity(type));
- await Promise.all([prepareSurfaces(),...recipes.map(({appearance,lookId,fruit})=>
+ await Promise.all([usesPileLayout()&&preparePileProfile(pileConfig(),usesLimeReference()),prepareSurfaces(),...recipes.map(({appearance,lookId,fruit})=>
   fruit?fruit.prepare():prepareIndividualAtlas(lookId))]);
  prepareBoardModels();
  await referenceTexturesReady();

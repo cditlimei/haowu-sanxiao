@@ -16,7 +16,7 @@ import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
 import {getLevel} from '../data/levels.mjs';
 import {createState} from '../rules.mjs?rev=music900a';
-import {design,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=lateRhythm';
+import {design,hasShortRest,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=shortRest';
 
 import {parcelLayout} from './parcel-orders.mjs?rev=seal15946';
 
@@ -34,6 +34,8 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
   return {...base,seed:base.seed+1,layout:{...base.layout,snowboardFan:true}};
  }
  if(level<=2||base.layout?.chainStacks||base.layout?.spreadTriples)return base;
+ const shortRest=hasShortRest(base)&&(savedSeed===undefined||savedSeed===base.seed+35027000);
+ if(shortRest)savedSeed=undefined;
  const juiceBoard=isJuiceDeal(base),legacyJuice=juiceBoard&&savedSeed===juiceSeed(base,true);
  const useJuice=juiceBoard&&(legacyJuice||savedSeed===undefined||savedSeed===juiceSeed(base));
  const marketBoard=marketEdition(base);
@@ -74,9 +76,9 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const lateSeed=revised&&!originalTransition?base.seed+35007000:previousLateSeed;
  const useLate=late&&(baselineSeed===undefined||baselineSeed===lateSeed);
  const useCadence=cadence&&(baselineSeed===undefined||baselineSeed===cadenceSeed||useOpening||useLate);
- const cacheable=(!juiceBoard||useJuice&&!legacyJuice)&&(!marketBoard||useMarket&&pair==='cup'&&edition===(level===6?'breakfast':'v2'))&&(!front||useFront)&&!legacyOpening&&!legacyParcel&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
+ const cacheable=(!hasShortRest(base)||shortRest)&&(!juiceBoard||useJuice&&!legacyJuice)&&(!marketBoard||useMarket&&pair==='cup'&&edition===(level===6?'breakfast':'v2'))&&(!front||useFront)&&!legacyOpening&&!legacyParcel&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
  if(cacheable&&compiled.has(base))return compiled.get(base);
- const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening,useFront,useMarket,pair,edition,useJuice,legacyJuice);
+ const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening,useFront,useMarket,pair,edition,useJuice,legacyJuice,shortRest);
  const piles=plan.piles;
  const counts=new Map();
  for(const type of piles.flat())counts.set(type,(counts.get(type)??0)+1);
@@ -87,7 +89,7 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  for(const type of plan.initialTray??[])inventory.find(row=>row.type===type).count++;
  const market=plan.market&&{...plan.market,edition,dealSeed:marketSeed(base,'cup',edition),initialTray:plan.initialTray??[],baskets:plan.market.baskets.map(b=>({...b,ids:[...fans[b.lane]],previewId:fans[b.lane].at(-1)}))};
  const juiceStand=plan.juiceStand&&{...plan.juiceStand,trays:plan.juiceStand.trays.map(t=>({...t,ids:[...fans[t.lane]],previewId:fans[t.lane].at(-1)}))};
- const seed=useJuice?juiceSeed(base,legacyJuice):useMarket?marketSeed(base,pair,edition):useFront?frontSeed:useCurve?curveSeed:useLate?lateSeed:useOpening?openingSeed:useCadence?cadenceSeed:useSample?sampleSeed:tuned?base.seed+35002000:oldSeed;
+ const seed=shortRest?base.seed+35027000:useJuice?juiceSeed(base,legacyJuice):useMarket?marketSeed(base,pair,edition):useFront?frontSeed:useCurve?curveSeed:useLate?lateSeed:useOpening?openingSeed:useCadence?cadenceSeed:useSample?sampleSeed:tuned?base.seed+35002000:oldSeed;
  const config={...base,...(plan.duet?{title:"鼓沙合奏"}:{}),...(plan.carousel?{title:"旋转餐罩"}:{}),...(juiceStand?{title:'鲜榨果汁摊'}:{}),...(market?{title:market.kind==='tutorial'?'草莓开筐':market.kind==='choice'?'赶集双货单':'早餐摊开张'}:{}),...(plan.balloons?{title:'气球游园会'}:{}),...(plan.shelfKeys?{title:'礼物包装台'}:{}),...(useFront&&level===100?{title:'百关野餐盒'}:{}),...(plan.breakfast?{title:'街角早餐铺'}:{}),...(plan.tapeTrigger!==undefined?{title:'双面录音带'}:{}),...(plan.ballKit?{title:'三球全能赛'}:{}),...(plan.stageRelay?{title:'庙会换台'}:{}),seed,inventory,
   goals:plan.goals,boosters:{...base.boosters,star:plan.starAfter?1:0},
   layout:{...base.layout,...(plan.duet?{duet:plan.duet}:{}),...(plan.carousel?{carousel:true}:{}),aspect:.675,bounds:[.035,.08,.965,.89],fans,...(juiceStand?{juiceStand}:{}),...(market?{market}:{}),...(plan.balloons?{balloons:plan.balloons}:{}),...(plan.shelfKeys?{shelfKeys:plan.shelfKeys}:{}),...(plan.breakfast?{breakfast:plan.breakfast}:{}),...(plan.tapeTrigger!==undefined?{tapeTrigger:plan.tapeTrigger}:{}),...(plan.ballKit?{ballKit:plan.ballKit}:{}),...(plan.stageRelay?{stageRelay:true}:{}),...parcelLayout(level,base.variant,seed,fans),chainStacks:true,starAfter:plan.starAfter},

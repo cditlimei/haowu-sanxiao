@@ -490,6 +490,28 @@ export const transitionOffsets={1000:108,1003:12,2000:48,2001:12,2002:64,2003:26
 export function hasTwoGoalOpening(config){
  return config.id===15013&&config.variant===6;
 }
+export function hasShortRest(config){
+ return config.variant===6 && (config.id===991 || config.id===16490);
+}
+// Move goal items and two supporting triples up within their original piles.
+function shortRestPlan(plan){
+ const remaining=new Map(plan.goals.map(g=>[g.type,g.count]));
+ const targetKinds=remaining.size+2;
+ const stacks=plan.piles.map(stack=>[...stack]);
+ const queue=plan.route.map(lane=>({lane,type:stacks[lane].pop()}));
+ for(const {type} of queue){
+  if(remaining.size===targetKinds)break;
+  if(!remaining.has(type))remaining.set(type,3);
+ }
+ const upper=[],lower=[];
+ for(const item of queue){
+  const count=remaining.get(item.type)??0;
+  if(count){upper.push(item);remaining.set(item.type,count-1);}
+  else lower.push(item);
+ }
+ for(const {lane,type} of [...upper,...lower].reverse())stacks[lane].push(type);
+ return {...plan,piles:stacks,route:upper.map(item=>item.lane)};
+}
 export function design(config,...options){
  let plan=baseDesign(config,...options);
  const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config)??seventhHundredDeal(config)??eighthHundredDeal(config)??ninthHundredDeal(config)??tenthHundredDeal(config)??eleventhHundredDeal(config)??twelfthHundredDeal(config)??cadenceVariation(config));
@@ -507,6 +529,7 @@ export function design(config,...options){
  if(edition&&config.id===800)plan={...plan,carousel:true,piles:carouselDeal.piles.map(s=>[...s]),route:[...carouselDeal.route]};
  if(isJuiceDeal(config)&&(!options.length||options[12]))return juicePlan(plan,options[13]);
  if(marketEdition(config)&&(!options.length||options[9]))plan=marketPlan(plan,config,options[10],options[11]);
+ if(hasShortRest(config)&&(!options.length||options[14]))plan=shortRestPlan(plan);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
  return options.length?plan:withParcelPlan(config,plan);
 }

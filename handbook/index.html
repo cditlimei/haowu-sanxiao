@@ -93,6 +93,7 @@ function render(id,record,group){
   }
   info.append(guide);
  }
+ if(r.parcelMode==='choice'||r.parcelMode==='sequence') info.append(node('p','点封签可看包内最上面的物件和还差几个才能开包。再点一次，翻回封签。'));
  if(r.orderExamples){
   info.append(node('p','点竹筐货签，桌面会圈出当前可拿的同款。再点货签可收起提示。'));
   const table=node('table');table.className='curve';

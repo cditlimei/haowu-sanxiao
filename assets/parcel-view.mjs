@@ -6,8 +6,10 @@ export function parcelView(field, icon, name, notify, project) {
  field.append(layer);
  const cards = new Map();
  let previousRound;
+ let inspecting = null;
 
  function clear() {
+  inspecting = null;
   cards.clear();
   layer.replaceChildren();
  }
@@ -23,9 +25,22 @@ export function parcelView(field, icon, name, notify, project) {
   const count = document.createElement('b');
   ticket.append(image, count);
   card.append(ticket);
-  card.onclick = () => notify('收齐三个' + name(parcel.type) + '，就能拆开这包');
+  const view = {card, count, image};
+  card.onclick = () => {
+   const state = previousRound;
+   if (!state || state.status !== 'playing' || card.disabled || card.hidden) return;
+   const mode = state.config.layout.parcelMode;
+   if (mode !== 'choice' && mode !== 'sequence') {
+    notify('收齐三个' + name(parcel.type) + '，就能拆开这包');
+    return;
+   }
+   inspecting = inspecting === parcel ? null : parcel;
+   refresh(state);
+   if (inspecting) notify(view.description);
+   else notify('封签上显示已收数量');
+  };
   layer.append(card);
-  return {card,count};
+  return view;
  }
  function refresh(state) {
   if (state !== previousRound) { clear(); previousRound = state; }
@@ -33,6 +48,7 @@ export function parcelView(field, icon, name, notify, project) {
   const closed = closedParcels(state);
   for (const [parcel, {card}] of cards) {
    if (closed.includes(parcel)) continue;
+   if (inspecting === parcel) inspecting = null;
    cards.delete(parcel);
    card.disabled = true;
    card.classList.add('unwrapping');
@@ -53,13 +69,28 @@ export function parcelView(field, icon, name, notify, project) {
    cards.set(parcel,view);
    view.card.dataset.head = String(head);
    const amount = state.tray.filter(item=>item.type===parcel.type).length;
-   view.count.textContent = amount + '/3';
-   view.card.setAttribute('aria-label','封签包裹，收齐三个' + name(parcel.type) + '拆开，已取' + amount + '个');
+   const mode = state.config.layout.parcelMode;
+   const canInspect = mode === 'choice' || mode === 'sequence';
+   const contents = canInspect && state.items.find(item => item.id === head);
+   const preview = Boolean(contents && inspecting === parcel);
+   if (contents) {
+    const order = closed.length === 1 ? '最后一包' : mode === 'choice' ? '任选一包先开' : '顺序拆包';
+    view.description = order + ' · 还差' + (3-amount) + '个' + name(parcel.type) + '，拆开可取' + name(contents.type);
+    view.card.setAttribute('aria-pressed', String(preview));
+    view.card.setAttribute('aria-label',view.description);
+   } else view.card.setAttribute('aria-label','封签包裹，收齐三个' + name(parcel.type) + '拆开，已取' + amount + '个');
+   const shown = preview ? contents.type : parcel.type;
+   if (view.shown !== shown) {
+    view.image.src = icon(shown);
+    view.shown = shown;
+   }
+   view.count.textContent = preview ? '包内' : amount + '/3';
   }
   // Undo can put a loose item back on top of a buried seal.
   for (const [parcel,{card}] of cards) {
    const head = state.config.layout.fans[parcel.lane].findLast(id=>live.has(id));
    card.hidden = !parcel.ids.includes(head);
+   if (card.hidden && inspecting === parcel) inspecting = null;
   }
  }
  function position(state,groups) {

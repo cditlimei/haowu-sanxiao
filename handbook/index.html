@@ -269,7 +269,7 @@ function render(id,record,group){
  const opening=button('看开局图',()=>{const link=fig.querySelector('button')??fig.querySelector('a');if(link){link.focus({preventScroll:true});fig.scrollIntoView({block:'start'});}});
  opening.hidden=!r.main&&!(id===2924&&r.v===1);
  nav.insertBefore(opening,prev);
- if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url=r.juice?'shots/play/569-press-75b8478e58d7.png':bowling?'shots/play/1000-bowling-cb1a72e529df.png':'shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+(r.juice?'fresh569c':version);
+ if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url=r.juice?'shots/play/569-press-0e884a782e0a.png':bowling?'shots/play/1000-bowling-cb1a72e529df.png':'shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+(r.juice?'fresh569c':version);
  const a=node('a');a.href=url;a.setAttribute('aria-label','查看第 '+id+' 关开局原图');const img=node('img');img.width=390;img.height=844;img.alt='第 '+id+' 关手机开局实跑图';a.append(img);const cap=node('figcaption','开局实跑');
  img.onload=()=>{img.width=img.naturalWidth;img.height=img.naturalHeight;cap.textContent='开局实跑 · '+img.naturalWidth+' × '+img.naturalHeight;};retryOpeningImage(img,cap,url);fig.append(a,cap);img.src=url;
  if(r.market==='choice'){

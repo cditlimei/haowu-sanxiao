@@ -1,4 +1,4 @@
-import {recoveryDeals} from './recovery-deals.mjs?rev=recovery515';
+import {recoveryDeals} from './recovery-deals.mjs?rev=rest16437';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';
@@ -572,10 +572,10 @@ const restShuffleOffsets={
  17210:13, 17250:10, 17330:1, 17343:2, 17370:3, 17420:5, 17490:1, 17497:6, 17500:3, 17503:4, 17527:4, 17540:6,
  17580:1, 17698:2, 17765:1, 17775:8, 17865:1,
 };
-function shortRestPlan(plan,config){
+function shortRestPlan(plan,config,deal=recoveryDeals[config.id]){
  const remaining=new Map(plan.goals.map(g=>[g.type,g.count]));
  // The short breakfast tutorial keeps one extra triple after the preceding 14-pick challenge.
- const targetKinds=remaining.size+(earlyRestExtras[config.id]??recoveryDeals[config.id]?.[0]??2);
+ const targetKinds=remaining.size+(earlyRestExtras[config.id]??deal?.[0]??2);
  const stacks=plan.piles.map(stack=>[...stack]);
  const queue=plan.route.map(lane=>({lane,type:stacks[lane].pop()}));
  for(const {type} of queue){
@@ -588,7 +588,7 @@ function shortRestPlan(plan,config){
   if(count){upper.push(item);remaining.set(item.type,count-1);}
   else lower.push(item);
  }
- const offset=recoveryDeals[config.id]?.[1]??restShuffleOffsets[config.id];
+ const offset=deal?.[1]??restShuffleOffsets[config.id];
  if(offset){
   // Keep each stack's height, with more visible matching choices outside the authored route.
   const random=rng(config.seed+offset);
@@ -619,7 +619,7 @@ export function design(config,...options){
  if(edition&&config.id===800)plan={...plan,carousel:true,piles:carouselDeal.piles.map(s=>[...s]),route:[...carouselDeal.route]};
  if(isJuiceDeal(config)&&(!options.length||options[12]))return juicePlan(plan,options[13]);
  if(marketEdition(config)&&(!options.length||options[9]))plan=marketPlan(plan,config,options[10],options[11]);
- if(hasShortRest(config)&&(!options.length||options[14]))plan=shortRestPlan(plan,config);
+ if(hasShortRest(config)&&(!options.length||options[14]))plan=shortRestPlan(plan,config,options[15]);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
  return options.length?plan:withParcelPlan(config,plan);
 }

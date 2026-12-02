@@ -630,6 +630,7 @@ body:has(#game.game-table) .intro .note { border-color: #87684235; color: #6e503
 }
 #game.game-table #scene { position: relative; }
 #game.game-table #toast { opacity: 0; }
+#game.game-table #toast.visible { opacity: 1; }
 #game.game-table.starter-scene #playfield {
   margin: 0 11px 42px;
   overflow: visible;
@@ -999,7 +1000,6 @@ body.game-shell { gap: 0; }
 #relay-stages b {font:600 clamp(12px,2.8vw,15px)/1.2 system-ui,sans-serif;padding:4px 10px;border-radius:0 0 10px 10px;background:#f1e7cf;color:#685a49}
 #relay-stages .active b {background:#345f49;color:white}
 
-#game #relay-stages:not([hidden]) ~ #toast {top:29%;pointer-events:none}
 
 #game.game-table .sports-score #target-heading {
  position:static;width:auto;height:auto;clip-path:none;text-align:center;
@@ -1097,7 +1097,6 @@ body.game-shell { gap: 0; }
 #juice-status[data-ready=true] b{color:#815019}
 #juice-stand{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
 #juice-stand[hidden],#juice-status[hidden]{display:none}
-#playfield:has(#juice-stand:not([hidden])) #toast:empty{display:none}
 #game button.juice-tray{position:absolute;transform:translate(-50%,-65%);width:var(--tray-w);height:max(44px,calc(var(--tray-w)*.73));min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;pointer-events:auto;touch-action:manipulation}
 #game button.juice-tray span{position:absolute;left:50%;top:80%;transform:translate(-50%,-50%);border:1px solid #bc9968;border-radius:12px;padding:1px 8px;background:#fff1d5;color:#694a33;font:700 clamp(11px,2.9vw,15px)/1.35 system-ui;white-space:nowrap;box-shadow:0 1px 2px #7955293b}
 #game button.juice-tray[data-ready=true] span{color:#fff8d5;background:#386a50;border-color:#e8dd9b;box-shadow:0 2px 4px #3c523c59;cursor:pointer}
@@ -1306,19 +1305,50 @@ body.game-shell { gap: 0; }
 #game #level-list .browse-choice button{min-width:0}
 #game #level-list .browse-choice b{min-width:43px}
 
-/* Match feedback has its own space so it never covers either board controls or items. */
+/* Place notices and match feedback outside the board and tray. */
+#game.game-table .tray-wrap { position: relative; }
 #game.game-table:not(.starter-scene) #playfield { margin-bottom: 0; }
 #game.game-table:not(.starter-scene) .tray-wrap {
-  position: relative;
   margin-top: 0;
-  padding-top: 23px;
+  padding-top: 28px;
+}
+#game.game-table #board-feedback {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  height: 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+#game.game-table.starter-scene #board-feedback { inset: auto 0 100%; }
+#game.game-table #board-feedback > #toast {
+  position: static;
+  transform: none;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #fff8dd;
+  color: #5d4528;
+  font: 700 11px/12px system-ui, sans-serif;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#game.game-table #board-feedback > #toast:not(.visible),
+#game.game-table #board-feedback > #combo:not(.show) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 #game.game-table #combo {
-  inset: 1px 0 auto;
-  z-index: 5;
-  width: max-content;
-  max-width: 100%;
-  margin-inline: auto;
+  position: static;
+  flex: none;
   padding: 2px 10px 3px;
   border: 1px solid #fdf4c8;
   border-radius: 12px;

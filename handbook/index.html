@@ -387,8 +387,9 @@ function render(id,record,group){
   }
  }
  if(r.main&&id===1532){
-  const combo=node('a','查看连消提示的手机实跑对照');
-  combo.href='shots/play/1532-combo-feedback-8d6eed1cd72a.jpg';
+  info.append(node('p','拆包提示和连消反馈会同时显示在收纳槽上方，可继续点盘面。'));
+  const combo=node('a','查看拆包和连消提示的手机实跑对照');
+  combo.href='shots/play/1532-board-notice-d203563d282c.jpg';
   const line=node('p');line.append(combo);info.append(line);
  }
  if(id===2924&&r.v===1)info.append(node('p','三块雪板扇形叠放。点露出的板头可取下层，点交叠处取最上层。'));

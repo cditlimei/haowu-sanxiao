@@ -437,7 +437,7 @@ const stalls=stallView($('playfield'),boardPoint,boardItemIcon,toast,text=>{
  if(currentNotice?.text===text){
   clearTimeout(toastTimer);
   currentNotice=null;
-  $('toast').style.opacity=0;
+  $('toast').classList.remove('visible');
  }
 });
 const parcels=parcelView($('playfield'),boardItemIcon,boardItemName,toast,boardPoint,guidePickPoint);
@@ -540,7 +540,7 @@ function advanceContacts(dt){
   if(state.level===1){
    if(pileKey!=='starter:'+halfH)layout();
    clearTimeout(toastTimer);
-   $('toast').style.opacity=0;
+   $('toast').classList.remove('visible');
    updateStarterGuide();
   }else{
    if(usesMarketStyle(state.level))layout();
@@ -1633,17 +1633,19 @@ function update(){
  $('level-quality').textContent=state.config.referenceOnly?'亮釉立体盘面 · 录像目标数量':usesPileLayout()?state.config.accuracy:usesMarketStyle(state.level)?state.config.title:'盘面数量与布局仍在校准';
 }
 const compactHud=matchMedia('(orientation:portrait) and (max-width:420px), (orientation:portrait) and (max-width:760px) and (min-height:700px)');
-const toastHome=document.createComment('board messages');
-$('toast').before(toastHome);
+const boardFeedback=$('board-feedback');
+const comboNotice=$('combo');
+comboNotice.addEventListener('animationend',()=>comboNotice.classList.remove('show'));
 let currentNotice=null;
 function placeNotice(){
  if(!currentNotice)return;
  const notice=$('toast');
  if(compactHud.matches&&currentNotice.compact){
-  document.querySelector('.game-hud').append(notice);
+  const hud=document.querySelector('.game-hud');
+  if(notice.parentElement!==hud)hud.append(notice);
   notice.textContent=currentNotice.compact;
  }else{
-  toastHome.after(notice);
+  if(notice.parentElement!==boardFeedback)boardFeedback.prepend(notice);
   notice.textContent=currentNotice.text;
  }
 }
@@ -1651,9 +1653,9 @@ compactHud.addEventListener('change',placeNotice);
 function toast(text,compact,pointedId){
  currentNotice={text,compact,pointedId};
  placeNotice();
- $('toast').style.opacity=1;
+ $('toast').classList.add('visible');
  clearTimeout(toastTimer);
- toastTimer=setTimeout(()=>$('toast').style.opacity=0,pointedId===undefined?2600:1050);
+ toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),pointedId===undefined?2600:1050);
 }
 function beep(match=false){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();[0,...(match?[.09,.18]:[])].forEach((delay,i)=>{const o=audio.createOscillator(),gain=audio.createGain();o.type='sine';o.frequency.value=(match?660:440)*[1,1.25,1.5][i];gain.gain.setValueAtTime(.07,audio.currentTime+delay);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+delay+.18);o.connect(gain);gain.connect(audio.destination);o.start(audio.currentTime+delay);o.stop(audio.currentTime+delay+.19);});}catch{}}
 let juiceVoice=null,juiceNoise=null;
@@ -1910,7 +1912,7 @@ function select(id){
  if(currentNotice?.pointedId===id){
   clearTimeout(toastTimer);
   currentNotice=null;
-  $('toast').style.opacity=0;
+  $('toast').classList.remove('visible');
   $('toast').textContent='';
  }
  if(state.level===5&&!marketStudy&&!shownUndoLesson&&state.status==='playing'&&state.last&&state.uses.undo>0){
@@ -2409,7 +2411,7 @@ async function start(l=1,variant,keepCover=false){
   updateStarterGuide();
   if(state.level===1){
    clearTimeout(toastTimer);
-   $('toast').style.opacity=0;
+   $('toast').classList.remove('visible');
   }else showLevelTip();
  }
 }
@@ -2421,7 +2423,7 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
- if(state.config.layout?.flipRack||state.config.layout?.stallGates){$('toast').style.opacity=0;return;}
+ if(state.config.layout?.flipRack||state.config.layout?.stallGates){$('toast').classList.remove('visible');return;}
  if(state.config.layout?.teaQueue){toast('先收亮着的茶点，后面的单可先留两件','先做亮着的单');return;}
  if(state.config.layout?.toastOrders){toast('拿一片吐司和一个煎蛋，再配番茄或牛油果','按菜单各拿一件');return;}
  if(state.config.layout?.balanceShelf){toast('按货签的左右数量取物，两单任选先做','按货签配货');return;}
@@ -2429,11 +2431,11 @@ function showLevelTip(){
  if(state.config.layout?.carousel){toast('每消一组，玻璃餐罩就顺时针移到下一盘','消一组\n餐罩移位');return;}
  if(state.config.layout?.juiceStand){
   if(state.config.layout.juiceStand.counterDesign)juiceBell.refresh(state);
-  clearTimeout(toastTimer);$('toast').style.opacity=0;$('toast').textContent='';return;
+  clearTimeout(toastTimer);$('toast').classList.remove('visible');$('toast').textContent='';return;
  }
- if(state.config.layout?.balloons){clearTimeout(toastTimer);$('toast').style.opacity=0;return;}
- if(state.config.layout?.shelfKeys){clearTimeout(toastTimer);$('toast').style.opacity=0;return;}
- if(state.config.layout?.breakfast){clearTimeout(toastTimer);$('toast').style.opacity=0;return;}
+ if(state.config.layout?.balloons){clearTimeout(toastTimer);$('toast').classList.remove('visible');return;}
+ if(state.config.layout?.shelfKeys){clearTimeout(toastTimer);$('toast').classList.remove('visible');return;}
+ if(state.config.layout?.breakfast){clearTimeout(toastTimer);$('toast').classList.remove('visible');return;}
  if(state.config.layout?.tapeTrigger!==undefined){
   toast(tapeFlipped(state.config.layout,state.collected)?'B 面从原堆底取物，接着凑槽里的对子':'第三个沙锤会翻转六堆，槽里已有的物件会留下');return;
  }

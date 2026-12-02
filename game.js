@@ -1,3 +1,4 @@
+import {currentTeaOrder} from './assets/tea-queue.mjs';
 import {toastRecipes,toastServings} from './assets/toast-orders.mjs';
 import {fullShelfSide,shelfProgress} from './assets/balance-shelf.mjs';
 import {duetView,drumBeat} from './assets/duet-view.mjs';
@@ -8,7 +9,7 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=toast1500';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=teaQueue1600c';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceFlavor569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceFlavor569';
@@ -42,7 +43,7 @@ import {preparePileProfile,profileFor} from './pile-profiles.mjs';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=toast1500';
+import {createState,pick,blockedTeaPick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=teaQueue1600c';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -1303,6 +1304,33 @@ function voiceFeedback(type,phrase){
   (phrase??[type]).forEach((note,i)=>drumBeat(audio,note===state.config.layout.duet[0],audio.currentTime+i*.15));
  }catch{}
 }
+function updateTeaQueue(){
+ const panel=$('tea-queue'),orders=state.config.layout?.teaQueue;
+ panel.hidden=!orders;
+ if(!orders){panel.lastElementChild.replaceChildren();return;}
+ const cards=panel.lastElementChild;
+ if(!cards.children.length){
+  for(const type of orders){
+   const card=document.createElement('li');
+   const image=new Image();updateItemImage(image,type);
+   image.alt='';
+   const title=document.createElement('strong');title.textContent=boardItemName(type);
+   card.append(image,title,document.createElement('b'));cards.append(card);
+  }
+ }
+ const issued=new Map();let next=true;
+ for(const [index,type] of orders.entries()){
+  const previous=issued.get(type)??0;
+  issued.set(type,previous+3);
+  const card=cards.children[index],delivered=state.collected[type]>=previous+3;
+  const status=delivered?'done':next?'active':'waiting';
+  if(!delivered)next=false;
+  const count=delivered?3:state.collected[type]<previous?0:Math.min(2,state.tray.filter(piece=>piece.type===type).length);
+  card.dataset.status=status;
+  card.lastElementChild.textContent=delivered?'已上桌':status==='active'?count+'/3':count?'已留 '+count:'待上桌';
+  if(status==='active')card.setAttribute('aria-current','step');else card.removeAttribute('aria-current');
+ }
+}
 function updateToastOrders(){
  const menu=$('toast-orders'),active=Boolean(state.config.layout?.toastOrders);
  menu.hidden=!active;
@@ -1427,6 +1455,7 @@ function update(){
   $('level').replaceChildren(levelNumber,title);
  }else if(state.config.layout?.juiceStand)$('level').textContent='第569关 · 鲜榨果汁摊';
  if(state.config.layout?.stocktake)$('level').textContent='第1300关 · 双路理货';
+ if(state.config.layout?.teaQueue)$('level').textContent='第1600关 · 茶点接单';
  if(state.config.layout?.toastOrders)$('level').textContent='第1500关 · 双色吐司铺';
  if(state.config.layout?.balanceShelf)$('level').textContent='第1400关 · 双仓配货';
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
@@ -1437,6 +1466,7 @@ function update(){
  updateStarterGuide();
  updateBalanceShelf();
  updateToastOrders();
+ updateTeaQueue();
  marketBaskets.refresh(state,groups);
  juiceStand.refresh(state,groups);
  juiceBell.refresh(state);
@@ -1693,6 +1723,14 @@ function syncChainButtons(){
 let shownUndoLesson=false;
 function select(id){
  if(juiceStand.covers(id))return;
+ if(state.config.layout?.teaQueue){
+  const item=state.items.find(piece=>piece.id===id);
+  if(item&&blockedTeaPick(state,item)){
+   const order=boardItemName(currentTeaOrder(state.config.layout.teaQueue,state.collected));
+   toast('先给当前客人上'+order+'，后单可以先留两件','先上'+order,id);
+   return;
+  }
+ }
  if(state.config.layout?.balanceShelf){
   const item=state.items.find(piece=>piece.id===id);
   const filled=item?fullShelfSide(state,item):null;
@@ -1751,6 +1789,13 @@ function select(id){
   observeFirstOrder('manual',result.item.type);
   $('combo').classList.remove('show');
  }else if(state.status==='lost')observeFirstOrder('lost');
+ const teaDelivery=result.matched&&state.config.layout?.teaQueue?.includes(result.item.type);
+ const teaCard=teaDelivery?$('tea-queue').querySelector('[aria-current="step"]'):null;
+ if(teaDelivery){
+  const next=currentTeaOrder(state.config.layout.teaQueue,state.collected);
+  const delivered=boardItemName(result.item.type)+'已上桌';
+  toast(next===undefined?delivered:delivered+'，接着收'+boardItemName(next),next===undefined?'四单上桌':'接着收'+boardItemName(next));
+ }
  const arrival=result.served?Promise.all(result.fromBoard.map(i=>removeToTray(i,0,$('breakfast').firstElementChild))):removeToTray(result.item,slot);
  const simpleMatch=!result.phrase&&result.matched&&!result.served&&!result.kitScored&&!deliveredBasket&&!pressedFruit
    &&result.item.type!==state.config.layout?.tapeTrigger&&!reduceMotion.matches&&!document.hidden;
@@ -1760,7 +1805,7 @@ function select(id){
   members.push({id:result.item.id,index:slot,...(result.toastOrder?{icon:boardItemIcon(result.item.type)}:{})});
   const recipe=result.toastOrder&&toastRecipes.find(recipe=>recipe.name===result.toastOrder);
   const plated=recipe?$('toast-orders').querySelector('[data-recipe="'+recipe.key+'"]'):null;
-  if(members.length===3)trio=trayMatches.play(members,traySlots,flights,boardItemIcon(recipe?35:result.item.type),state.level===1,plated);
+  if(members.length===3)trio=trayMatches.play(members,traySlots,flights,boardItemIcon(recipe?35:result.item.type),state.level===1,plated??teaCard);
  }
  layout();
  pileInstances.rebuild(groups.values());
@@ -1773,7 +1818,7 @@ function select(id){
   lastMatch=performance.now();
   if(deliveredBasket||pressedFruit)return;
   if(round.level!==1){
-   $('combo').textContent=result.toastOrder?result.toastOrder+'上桌！':result.phrase?(result.phrase[0]===state.config.layout.duet[0]?'咚 · 咚 · 沙':'沙 · 沙 · 咚'):result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
+   $('combo').textContent=teaDelivery?boardItemName(result.item.type)+'上桌！':result.toastOrder?result.toastOrder+'上桌！':result.phrase?(result.phrase[0]===state.config.layout.duet[0]?'咚 · 咚 · 沙':'沙 · 沙 · 咚'):result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
    $('combo').classList.remove('show');
    void $('combo').offsetWidth;
    $('combo').classList.add('show');
@@ -2048,6 +2093,7 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
+ if(state.config.layout?.teaQueue){toast('先收亮着的茶点，后面的单可先留两件','先做亮着的单');return;}
  if(state.config.layout?.toastOrders){toast('拿一片吐司和一个煎蛋，再配番茄或牛油果','按菜单各拿一件');return;}
  if(state.config.layout?.balanceShelf){toast('按货签的左右数量取物，两单任选先做','按货签配货');return;}
  if(state.config.layout?.duet){toast('先选主奏：两只拨浪鼓配一只沙锤，或反过来');return;}
@@ -2229,6 +2275,7 @@ function showResult(firstClear=false){
   const fair=state.config.layout?.stageRelay;
   $('modal-title').textContent=state.config.layout?.breakfast?'早餐出齐啦！':state.config.layout?.balloons?'游园好物收齐啦！':state.config.layout?.shelfKeys?'礼物包好啦！':state.config.layout?.tapeTrigger!==undefined?'双面录制完成！':state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
   $('modal-text').textContent=state.config.layout?.breakfast?'五百关达成 · 三份早餐已上桌':state.config.layout?.balloons?'七百关达成 · 气球游园会圆满收场':state.config.layout?.shelfKeys?'六百关达成 · 礼物打包完毕':state.config.layout?.tapeTrigger!==undefined?'四百关达成 · A、B 两面收录完成':state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
+  if(state.config.layout?.teaQueue){$('modal-title').textContent='四单茶点都上桌了！';$('modal-text').textContent='茶杯、纸杯蛋糕、华夫饼、茶杯，依次送齐';}
   if(state.config.layout?.toastOrders){$('modal-title').textContent='四份吐司上桌！';$('modal-text').textContent='番茄蛋与牛油果蛋吐司各两份';}
   if(state.config.layout?.balanceShelf){$('modal-title').textContent='双仓配齐！';$('modal-text').textContent='第 1400 关 · 两边货单全部送达';}
  if(state.config.layout?.duet){$('modal-title').textContent='两句合奏完成！';$('modal-text').textContent='九百关达成 · 鼓沙合奏';}

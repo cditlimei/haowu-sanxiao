@@ -1,3 +1,4 @@
+import {teaQueueDeal,teaOrderWaiting} from '../tea-queue.mjs';
 import {fifteenthHundredDeal} from '../fifteenth-hundred.mjs';
 import {toastIngredient,findToastOrder} from '../toast-orders.mjs';
 import {shelfSide} from '../balance-shelf.mjs';
@@ -1575,6 +1576,13 @@ function reshapeRegularRecovery(plan,seed){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
+ const tea=options.length?options[20]:teaQueueDeal(config);
+ if(tea){
+  const counts=new Map();
+  for(const type of tea.orders??tea.piles.flat())counts.set(type,(counts.get(type)??0)+(tea.orders?3:1));
+  return {...plan,pace:tea.orders?'挑战':'缓冲',teaQueue:tea.orders,piles:tea.piles.map(pile=>[...pile]),route:[...tea.route],alternateRoute:tea.alternateRoute,
+   goals:[...counts].map(([type,count])=>({type,count})),starAfter:0};
+ }
  const toastCounter=options.length?options[19]:fifteenthHundredDeal(config);
  if(toastCounter){
   const {piles,goals,route,alternateRoute}=toastCounter;
@@ -1697,6 +1705,7 @@ export function playableHeads(p,d){
  // A charged, closed tray is one available action. move() pours once before its item can be taken.
  for(const tray of readyJuiceTrays(p,d.juiceStand))heads[tray.lane]=tray.revealType;
  if(d.balloons&&!hasAnchorPair(d.balloons,p.tray))return heads.map(t=>d.balloons.includes(t)?undefined:t);
+ if(d.teaQueue)return heads.map(type=>teaOrderWaiting(d.teaQueue,p.collected,type)&&p.tray.filter(item=>item===type).length===2?undefined:type);
  if(d.balanceShelf)return heads.map((type,lane)=>{
   const quota=d.balanceShelf[type],side=shelfSide(lane);
   return quota&&(p.shelfHeld[type]?.[side]??0)>=quota[side]?undefined:type;
@@ -1712,6 +1721,7 @@ export function move(p,d,i,star=false){
  if(d.carousel&&playableHeads(p,d)[i]===undefined)return false;
  const t=p.piles[i].at(-1);
  if(d.balloons?.includes(t)&&!hasAnchorPair(d.balloons,p.tray))return false;
+ if(teaOrderWaiting(d.teaQueue,p.collected,t)&&(star||p.tray.filter(item=>item===t).length===2))return false;
  const canFlip=t===d.tapeTrigger&&(p.collected[t]??0)<3;
  const kit=d.ballKit;
  const quota=d.balanceShelf?.[t];

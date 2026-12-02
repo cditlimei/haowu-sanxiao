@@ -1412,3 +1412,14 @@ body.game-shell { gap: 0; }
   inset: 8px 0 auto;
   max-width: calc(100% - 32px);
 }
+
+#game:has(> #tea-queue:not([hidden])) > .targets { display: none; }
+#tea-queue:not([hidden]) { display: grid; gap: 5px; padding: 4px 0 3px; }
+#tea-queue p { margin: 0; text-align: center; font-size: 12px; color: #60472d; }
+#tea-queue ol { margin: 0; padding: 0; display: grid; gap: clamp(3px,1vw,8px); grid-template-columns: repeat(4,minmax(0,1fr)); list-style: none; }
+#tea-queue li { min-width: 0; display: grid; align-items: center; justify-items: center; gap: 2px; padding: 4px 2px; border: 1px solid #dccaad; border-radius: 9px; color: #66543e; background: #fff7e7; font-size: clamp(10px,2.8vw,13px); }
+#tea-queue li[data-status="active"] { border: 2px solid #b47128; padding: 3px 1px; color: #71380b; background: #ffe9b7; box-shadow: 0 2px 3px #65411330; }
+#tea-queue li[data-status="done"] { border-color: #90a470; color: #3c5428; background: #edf2de; }
+#tea-queue li img { width: 25px; height: 25px; object-fit: contain; }
+#tea-queue li strong { line-height: 1.15; }
+#tea-queue li b { font-weight: 600; font-size: 10px; }

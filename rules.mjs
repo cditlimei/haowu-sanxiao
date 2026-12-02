@@ -1,3 +1,4 @@
+import {teaOrderWaiting} from './assets/tea-queue.mjs';
 import {toastIngredient,findToastOrder} from './assets/toast-orders.mjs';
 import {fullShelfSide,shelfCandidates} from './assets/balance-shelf.mjs';
 import {phraseMembers} from './assets/ninth-hundred.mjs';
@@ -34,6 +35,9 @@ export function resolvedSets(s){
  const served=s.config.layout?.breakfast?s.collected[s.config.layout.breakfast[0]]:0;
  return (total+served)/3;
 }
+export function blockedTeaPick(s,item){
+ return teaOrderWaiting(s.config.layout?.teaQueue,s.collected,item.type)&&s.tray.filter(piece=>piece.type===item.type).length===2;
+}
 function serve(s,item,partner){
  const fromBoard=[item,partner];s.items=s.items.filter(i=>!fromBoard.includes(i));
  for(const food of fromBoard)s.collected[food.type]++;
@@ -45,7 +49,7 @@ export function pick(s,id){
  if(s.status!=='playing')return null;
  if(availableHeads(s)?.has(id)===false)return null;
  const i=s.items.findIndex(x=>x.id===id);if(i<0)return null;
- if(fullShelfSide(s,s.items[i])!==null)return null;
+ if(fullShelfSide(s,s.items[i])!==null||blockedTeaPick(s,s.items[i]))return null;
  if(s.config.layout?.breakfast?.includes(s.items[i].type)){
   const partner=breakfastBoard(s).partners.get(id);
   return partner?serve(s,s.items[i],partner):null;
@@ -101,7 +105,7 @@ export function vacuum(s){
  for(const type of targets){
   if(type===undefined)continue;
   result=collectTriple(s,type);
-  if(result||(!s.config.layout?.carousel&&!s.config.layout?.juiceStand&&!s.config.layout?.market?.baskets.length&&!s.config.layout?.balloons&&!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast&&!s.config.layout?.balanceShelf&&!s.config.layout?.toastOrders))break;
+  if(result||(!s.config.layout?.carousel&&!s.config.layout?.juiceStand&&!s.config.layout?.market?.baskets.length&&!s.config.layout?.balloons&&!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast&&!s.config.layout?.balanceShelf&&!s.config.layout?.toastOrders&&!s.config.layout?.teaQueue))break;
  }
  if(result)s.uses.hint--;
  return result;
@@ -115,6 +119,7 @@ export function clearStarStack(s,id){
  return result;
 }
 function collectTriple(s,type,preferredId){
+ if(teaOrderWaiting(s.config.layout?.teaQueue,s.collected,type))return null;
  const balloons=s.config.layout?.balloons;
  if(balloons?.includes(type)&&!hasAnchorPair(balloons,s.tray.map(i=>i.type)))return null;
  if(s.config.layout?.breakfast?.includes(type)){

@@ -21,6 +21,7 @@ export function* campaignParcelModes(){
 }
 
 const parcelRevisionSeeds = new Map([
+ [8987,2061446476],
  [8614,2061382746],
  [8711,2061383716],
  [8724,2061383846],

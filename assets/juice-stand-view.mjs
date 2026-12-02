@@ -195,7 +195,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   const actionText=document.createTextNode('');action.append(actionText);
   if(recipe){
    const preview=document.createElement('img');preview.alt='';preview.src=icon(tray.revealType);
-   contents.className='covered-item-preview';contents.replaceChildren(preview,'移盘后取'+shortName(tray));
+   contents.className='covered-item-preview';contents.replaceChildren(preview,'盘下是'+shortName(tray));
    const ingredient=document.createElement('img');
    ingredient.alt='';ingredient.src=icon(recipe.type);ingredient.className='juice-ingredient';
    action.prepend(ingredient);actionText.data=recipe.juice;button.style.setProperty('--recipe',recipe.dark);
@@ -270,7 +270,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
      message='再收 '+(3-first.held)+' 个'+first.recipe.fruit+'就能榨'+first.recipe.juice;
     }
     else if(first?.held)message='橘子、草莓各差 '+(3-first.held)+' 个，选一种先榨';
-    else message='先选橘子或草莓，收齐同种 3 个';
+    else message='收齐同种 3 个，榨进同色杯';
    }
   }
   revealedLabel.hidden=true;
@@ -354,7 +354,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     view.button.dataset.flavor=tray.recipe;
     const held=state.tray.filter(i=>i.type===recipe.type).length;
     view.button.dataset.fruitCount=String(ready?3:held);
-    const text=ready?pressAction:recipe.cup+' · '+held+'/3';
+    const text=ready?pressAction:recipe.juice+' · '+held+'/3';
     if(view.actionText.data!==text)view.actionText.data=text;
    }
    view.button.dataset.ready=String(ready);

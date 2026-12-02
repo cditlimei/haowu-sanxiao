@@ -542,7 +542,7 @@ function advanceContacts(dt){
  }
 }
 function resize(){const r=canvas.getBoundingClientRect();if(r.width<=0||r.height<=0)return;renderer.setPixelRatio(boardPixelRatio(r.width,r.height));renderer.setSize(r.width,r.height,false);fitCamera();if((!usesPileLayout()||state.config.layout?.juiceStand?.counterDesign)&&state.status!=='loading')layout();if(!$('starter-focus').hidden)placeStarterFocus();}new ResizeObserver(resize).observe($('playfield'));
-function fitCamera(){
+function fitCamera(anchor){
  renderDirty=true;
  const view=canvas.getBoundingClientRect();
  if(!view.width||!view.height)return;
@@ -562,13 +562,31 @@ function fitCamera(){
   centerY=(1-top-bottom)*height/2-halfW*aspect*(reserved-2*topGutter)/view.height;
  }
  halfH=halfW*aspect;
+ const inset=1-1/boardZoom;
+ if(anchor){
+  pan.x=anchor.worldX-centerX-(anchor.x-view.left-view.width/2)*2*halfW/(view.width*boardZoom);
+  pan.y=anchor.worldY-centerY+(anchor.y-view.top-view.height/2)*2*halfH/(view.height*boardZoom);
+ }
+ pan.x=THREE.MathUtils.clamp(pan.x,-halfW*inset,halfW*inset);
+ pan.y=THREE.MathUtils.clamp(pan.y,-halfH*inset,halfH*inset);
  Object.assign(camera,{
   left:-halfW/boardZoom+pan.x+centerX,right:halfW/boardZoom+pan.x+centerX,
   top:halfH/boardZoom+pan.y+centerY,bottom:-halfH/boardZoom+pan.y+centerY,
  });
  camera.updateProjectionMatrix();
 }
-function changeZoom(value){boardZoom=Math.max(1,Math.min(3,value));if(boardZoom===1)pan={x:0,y:0};$('zoom-reset').textContent=boardZoom+'×';$('quick-zoom').textContent=boardZoom>1?'回到全景':'放大盘面';$('quick-zoom').setAttribute('aria-pressed',String(boardZoom>1));fitCamera();}
+function changeZoom(value,anchor){
+ boardZoom=THREE.MathUtils.clamp(value,1,3);
+ const label=String(Number(boardZoom.toFixed(2)))+'×';
+ if($('zoom-reset').textContent!==label)$('zoom-reset').textContent=label;
+ const enlarged=boardZoom>1,quick=$('quick-zoom');
+ if(quick.getAttribute('aria-pressed')!==String(enlarged)){
+  quick.textContent=enlarged?'回到全景':'放大盘面';
+  quick.setAttribute('aria-pressed',String(enlarged));
+ }
+ fitCamera(anchor);
+}
+function canZoomBoard(){return usesPileLayout()&&!state.config.layout?.balanceShelf;}
 function rng(seed){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 // Widen the middle of the market tables and keep every piece in its opening slot.
 const marketRows={
@@ -1953,9 +1971,57 @@ function select(id){
 // Suppress the compatibility click when a touch opens the result dialog.
 canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 const guideRay=new THREE.Raycaster();
-const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let press=null;
-canvas.addEventListener('pointerdown',e=>{if(state.status!=='playing'||!e.isPrimary||e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);press={id:e.pointerId,x:e.clientX,y:e.clientY,pan:{...pan},dragged:false};});
-canvas.addEventListener('pointermove',e=>{if(!press||press.id!==e.pointerId)return;const dx=e.clientX-press.x,dy=e.clientY-press.y;if(Math.hypot(dx,dy)>7)press.dragged=true;if(press.dragged&&boardZoom>1){const r=canvas.getBoundingClientRect();const span=camera.right-camera.left;pan.x=Math.max(-5,Math.min(5,press.pan.x-dx/r.width*span));pan.y=Math.max(-8,Math.min(8,press.pan.y+dy/r.height*(camera.top-camera.bottom)));fitCamera();}});
+const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const zoomFingers=new Map();
+let press=null,pinch=null;
+function pinchFrame(){
+ const [a,b]=zoomFingers.values();
+ return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.hypot(a.x-b.x,a.y-b.y)};
+}
+canvas.addEventListener('pointerdown',e=>{
+ if(state.status!=='playing'||e.button!==0)return;
+ if(e.pointerType==='touch'&&canZoomBoard()){
+  if(zoomFingers.size>=2)return;
+  zoomFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(zoomFingers.size===2){
+   e.preventDefault();
+   canvas.setPointerCapture(e.pointerId);
+   press=null;
+   const {x,y,span}=pinchFrame(),view=canvas.getBoundingClientRect();
+   pinch={zoom:boardZoom,span:Math.max(1,span),
+    worldX:camera.left+(x-view.left)/view.width*(camera.right-camera.left),
+    worldY:camera.top-(y-view.top)/view.height*(camera.top-camera.bottom)};
+   return;
+  }
+ }
+ if(!e.isPrimary)return;
+ e.preventDefault();
+ canvas.setPointerCapture(e.pointerId);
+ press={id:e.pointerId,x:e.clientX,y:e.clientY,pan:{...pan},dragged:false};
+});
+canvas.addEventListener('pointermove',e=>{
+ if(state.status!=='playing')return;
+ if(zoomFingers.has(e.pointerId)){
+  zoomFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch){
+   const {x,y,span}=pinchFrame();
+   changeZoom(pinch.zoom*span/pinch.span,{x,y,worldX:pinch.worldX,worldY:pinch.worldY});
+   return;
+  }
+ }
+ if(!press||press.id!==e.pointerId)return;
+ const dx=e.clientX-press.x,dy=e.clientY-press.y;
+ if(Math.hypot(dx,dy)>7)press.dragged=true;
+ if(!press.dragged||boardZoom<=1)return;
+ const view=canvas.getBoundingClientRect();
+ pan.x=press.pan.x-dx/view.width*(camera.right-camera.left);
+ pan.y=press.pan.y+dy/view.height*(camera.top-camera.bottom);
+ fitCamera();
+});
+function releaseZoomFinger(pointerId){
+ if(zoomFingers.delete(pointerId)&&pinch){pinch=null;return true;}
+ return false;
+}
 // Exact surface hits win. In the open grid, also accept a finger near the slot centre.
 function nearbyTouchTarget(event,rect,groups){
  if(!state.config.layout?.chainStacks&&(event.pointerType!=='touch'||!state.config.layout?.spreadTriples))return null;
@@ -1975,6 +2041,7 @@ function coveredSurface(raycaster){
  return hitBoardGroup(raycaster,[...groups.values()].filter(item=>!item.userData.returning),false);
 }
 canvas.addEventListener('pointerup',e=>{
+ if(releaseZoomFinger(e.pointerId))return;
  if(!press||press.id!==e.pointerId)return;
  const start=press;
  press=null;
@@ -2021,7 +2088,12 @@ canvas.addEventListener('pointerup',e=>{
  const near=nearbyTouchTarget(e,rect,candidates);
  if(near)select(near.userData.id);
 });
-canvas.addEventListener('pointercancel',e=>{if(press?.id===e.pointerId)press=null;});
+function cancelBoardPointer(e){
+ releaseZoomFinger(e.pointerId);
+ if(press?.id===e.pointerId)press=null;
+}
+canvas.addEventListener('pointercancel',cancelBoardPointer);
+canvas.addEventListener('lostpointercapture',cancelBoardPointer);
 const keyboardDirections={
  ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]
 };
@@ -2116,7 +2188,7 @@ document.addEventListener('keydown',event=>{
 $('quick-zoom').onclick=()=>{
  setBoardTools(false);
  changeZoom(boardZoom>1?1:2);
- if(boardZoom>1)toast('拖动查看，轻点收集');
+ if(boardZoom>1)toast('双指缩放，拖动查看');
 };
 $('zoom-in').onclick=()=>changeZoom(boardZoom+.5);
 $('zoom-out').onclick=()=>changeZoom(boardZoom-.5);
@@ -2155,7 +2227,7 @@ function updateConfiguration(){
   new Option(config.introSequence?(config===variants[0]?config.title:'上版连续挑战'):config.detailed?'资料配置 '+config.variant:variants[0].introSequence?config.title:config.referenceOnly?'录像计数 · 立体盘面':'录像参考',config.variant??0)));
  options.value=state.config.variant??0;
  const canSwitch=variants.length>1;
- const canZoom=usesPileLayout()&&!state.config.layout?.balanceShelf;
+ const canZoom=canZoomBoard();
  $('quick-zoom').hidden=!canZoom||state.config.inventory.reduce((count,item)=>count+item.count,0)<60;
  const hasReference=false;
  $('board-controls').hidden=!(canSwitch||canZoom||hasReference);

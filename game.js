@@ -1980,6 +1980,11 @@ function pinchFrame(){
 }
 canvas.addEventListener('pointerdown',e=>{
  if(state.status!=='playing'||e.button!==0)return;
+ if(!$('board-tools').hidden){
+  e.preventDefault();
+  setBoardTools(false);
+  return;
+ }
  if(e.pointerType==='touch'&&canZoomBoard()){
   if(zoomFingers.size>=2)return;
   zoomFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -2101,7 +2106,7 @@ const keyboardFocus=$('board-key-focus'),keyboardStatus=$('board-key-status');
 let keyboardTarget=null,keyboardOffset=null;
 
 function canKeyboardPick(){
- return state.status==='playing'&&$('modal').hidden&&$('level-menu').hidden&&$('reference-panel').hidden;
+ return state.status==='playing'&&$('modal').hidden&&$('level-menu').hidden&&$('reference-panel').hidden&&$('board-tools').hidden;
 }
 function clearKeyboardPick(){
  keyboardTarget=null;

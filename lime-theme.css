@@ -981,6 +981,16 @@ body.game-shell { gap: 0; }
 #game .parcel-ticket{position:absolute;display:flex;align-items:center;justify-content:center;gap:1px;right:3%;bottom:16%;width:72%;height:60%;background:#fffae8;border:1px solid #bd9861;border-radius:3px;box-shadow:0 2px 1px #94795170;transform:rotate(9deg);color:#354538}
 .parcel-ticket img{width:55%;height:125%;object-fit:contain}.parcel-ticket b{font:800 clamp(11px,3vw,14px)/1 system-ui}
 #game .sealed-parcel.unwrapping{pointer-events:none}
+#game .sealed-parcel[data-step] .parcel-ticket{height:52%;bottom:9%}
+#game .sealed-parcel[data-step] .parcel-ticket img{width:47%;min-width:0}
+#game .sealed-parcel[data-step] .parcel-ticket b{white-space:nowrap}
+#game .sealed-parcel .parcel-step{
+ position:absolute;top:5%;right:5%;max-width:93%;box-sizing:border-box;padding:2px 4px 1px;
+ border-radius:4px;background:#fff3c9;color:#573f26;font:800 10px/1.15 system-ui;white-space:nowrap;
+}
+#game .sealed-parcel[data-step="后开"] .parcel-step{background:#eadabb;color:#60482e}
+#game .sealed-parcel[data-step="任选"] .parcel-step{background:#e4f0d8;color:#2f533d}
+#game .sealed-parcel[data-step] .parcel-step[hidden]{display:none}
 
 #relay-stages {position:absolute;inset:1.5% 2.5% 2%;display:grid;grid-template-columns:1fr 1fr;gap:4px;pointer-events:none;z-index:2}
 #relay-stages[hidden] {display:none}

@@ -18,7 +18,7 @@ import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceFlav
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=serveThenReveal';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=juiceMatch';
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
-import {parcelView} from './assets/parcel-view.mjs?rev=ringTap';
+import {parcelView} from './assets/parcel-view.mjs?rev=ringTap-sealSteps';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped,stackOrder} from './assets/stack-order.mjs?rev=twoStalls';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';

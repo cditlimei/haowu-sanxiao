@@ -50,8 +50,12 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
   image.src = icon(parcel.type);
   const count = document.createElement('b');
   ticket.append(image, count);
-  card.append(ticket);
-  const view = {card, count, image};
+  const step = document.createElement('span');
+  step.className = 'parcel-step';
+  step.hidden = true;
+  step.setAttribute('aria-hidden','true');
+  card.append(step, ticket);
+  const view = {card, count, image, step};
   card.onclick = () => {
    const state = previousRound;
    if (!state || state.status !== 'playing' || card.disabled || card.hidden) return;
@@ -118,7 +122,15 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
    const preview = Boolean(contents && inspecting === parcel);
    if (contents) {
     const picnicMain = mode === 'picnic' && parcel === state.config.layout.parcels[2];
-    const order = mode === 'picnic' ? (picnicMain ? '野餐主盒' : '野餐配菜包') : closed.length === 1 ? '最后一包' : mode === 'choice' ? '任选一包先开' : '顺序拆包';
+    const first = state.config.layout.parcels[0] === parcel;
+    const step = mode === 'picnic' ? '' : closed.length === 1 ? '接着开'
+     : mode === 'choice' ? '任选' : first ? '先开' : '后开';
+    view.step.hidden = !step;
+    if (step) {
+     view.card.dataset.step = step;
+     view.step.textContent = preview ? step + ' · ' + amount + '/3' : step;
+    }
+    const order = step || (picnicMain ? '野餐主盒' : '野餐配菜包');
     view.description = order + ' · 还差' + (3-amount) + '个' + name(parcel.type) + '，拆开可取' + name(contents.type);
     view.compact = '包内可取\n'+name(contents.type);
     view.card.setAttribute('aria-pressed', String(preview));

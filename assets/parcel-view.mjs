@@ -49,13 +49,16 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
   image.alt = '';
   image.src = icon(parcel.type);
   const count = document.createElement('b');
-  ticket.append(image, count);
+  const label = document.createElement('span');
+  label.className = 'parcel-name';
+  label.setAttribute('aria-hidden','true');
+  ticket.append(label, image, count);
   const step = document.createElement('span');
   step.className = 'parcel-step';
   step.hidden = true;
   step.setAttribute('aria-hidden','true');
   card.append(step, ticket);
-  const view = {card, count, image, step};
+  const view = {card, count, image, step, label};
   card.onclick = () => {
    const state = previousRound;
    if (!state || state.status !== 'playing' || card.disabled || card.hidden) return;
@@ -139,6 +142,7 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
    const shown = preview ? contents.type : parcel.type;
    if (view.shown !== shown) {
     view.image.src = icon(shown);
+    view.label.textContent = name(shown);
     view.shown = shown;
    }
    view.count.textContent = preview ? '包内' : amount + '/3';

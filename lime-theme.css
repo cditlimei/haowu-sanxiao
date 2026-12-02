@@ -1002,19 +1002,27 @@ body.game-shell { gap: 0; }
 .parcel-layer[hidden],.sealed-parcel[hidden]{display:none}
 #game .sealed-parcel{position:absolute;transform:translate(-50%,-50%) rotate(-5deg);width:clamp(63px,18vw,86px);height:clamp(52px,14vw,66px);padding:0;min-height:0;pointer-events:auto;touch-action:manipulation;cursor:pointer;border:1px solid #965f31;border-radius:7px 8px 10px 8px;background:linear-gradient(90deg,transparent 16%,#216559 16.5%,#3f8b76 25%,#205b4c 26%,transparent 26.5%),linear-gradient(168deg,#fae6ac 0%,#dfb773 62%,#c19555 63%,#c99d61 88%,#af7f45);box-shadow:inset 0 2px 1px #fff3c9,inset -2px -4px 1px #af8149,0 4px 7px #523b2855}
 #game .sealed-parcel:focus-visible{outline:3px solid #155951;outline-offset:2px}
-#game .parcel-ticket{position:absolute;display:flex;align-items:center;justify-content:center;gap:1px;right:3%;bottom:16%;width:72%;height:60%;background:#fffae8;border:1px solid #bd9861;border-radius:3px;box-shadow:0 2px 1px #94795170;transform:rotate(9deg);color:#354538}
-.parcel-ticket img{width:55%;height:125%;object-fit:contain}.parcel-ticket b{font:800 clamp(11px,3vw,14px)/1 system-ui}
+#game .parcel-ticket{
+ position:absolute;display:grid;grid-template-columns:1fr auto;grid-template-rows:minmax(0,1fr) 13px;align-items:center;
+ column-gap:2px;row-gap:1px;height:75%;width:89%;right:3%;bottom:4%;box-sizing:border-box;
+ padding:1px 3px;background:#fffae8;border:1px solid #bd9861;border-radius:3px;box-shadow:0 2px 1px #94795170;
+ transform:rotate(6deg);color:#354538;line-height:1;pointer-events:none;
+}
+#game .parcel-ticket .parcel-name{
+ grid-column:1/-1;overflow-wrap:anywhere;text-align:center;color:#263c30;
+ font:800 clamp(10px,2.9vw,13px)/1.06 system-ui;
+}
+#game .parcel-ticket img{justify-self:end;width:16px;height:16px;min-width:0;object-fit:contain}
+#game .parcel-ticket b{justify-self:start;padding-right:3px;font:800 11px/1 system-ui;white-space:nowrap}
 #game .sealed-parcel.unwrapping{pointer-events:none}
-#game .sealed-parcel[data-step] .parcel-ticket{height:52%;bottom:9%}
-#game .sealed-parcel[data-step] .parcel-ticket img{width:47%;min-width:0}
-#game .sealed-parcel[data-step] .parcel-ticket b{white-space:nowrap}
 #game .sealed-parcel .parcel-step{
- position:absolute;top:5%;right:5%;max-width:93%;box-sizing:border-box;padding:2px 4px 1px;
- border-radius:4px;background:#fff3c9;color:#573f26;font:800 10px/1.15 system-ui;white-space:nowrap;
+ position:absolute;top:2%;right:5%;max-width:93%;box-sizing:border-box;padding:0 4px;
+ border-radius:4px;background:#fff3c9;color:#573f26;font:800 10px/1.08 system-ui;white-space:nowrap;
 }
 #game .sealed-parcel[data-step="后开"] .parcel-step{background:#eadabb;color:#60482e}
 #game .sealed-parcel[data-step="任选"] .parcel-step{background:#e4f0d8;color:#2f533d}
 #game .sealed-parcel[data-step] .parcel-step[hidden]{display:none}
+
 
 #relay-stages {position:absolute;inset:1.5% 2.5% 2%;display:grid;grid-template-columns:1fr 1fr;gap:4px;pointer-events:none;z-index:2}
 #relay-stages[hidden] {display:none}

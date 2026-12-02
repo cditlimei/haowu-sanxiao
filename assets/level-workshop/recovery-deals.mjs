@@ -1,5 +1,8 @@
 // Per-level free collection tuning. Values are [additional non-goal triples, top-lane shuffle offset].
 export const recoveryDeals={
+ 118:[2,10],
+ 152:[2,5],
+ 166:[1,4],
  20:[3,12],
  51:[2,1],
  205:[3,2],

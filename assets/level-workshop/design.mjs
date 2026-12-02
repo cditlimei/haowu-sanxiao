@@ -1,4 +1,4 @@
-import {recoveryDeals} from './recovery-deals.mjs?rev=earlyRestChoices';
+import {recoveryDeals} from './recovery-deals.mjs?rev=chapterTwoRest';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';
@@ -573,6 +573,9 @@ const restShuffleOffsets={
  17580:1, 17698:2, 17765:1, 17775:8, 17865:1,
 };
 const previousRecoveryDeals={
+ 118:[2,0],
+ 152:[2,0],
+ 166:[1,0],
  20:[3,5],
  51:[2,0],
  1063:[1,4],

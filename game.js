@@ -8,8 +8,8 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=stocktake1300r2';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
-import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceMatch';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceMatch';
+import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceCupMatch569';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceCupMatch569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=juiceMatch';
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
 import {parcelView} from './assets/parcel-view.mjs?rev=ringTap';
@@ -525,7 +525,7 @@ function advanceContacts(dt){
   }
  }
 }
-function resize(){const r=canvas.getBoundingClientRect();if(r.width<=0||r.height<=0)return;renderer.setPixelRatio(boardPixelRatio(r.width,r.height));renderer.setSize(r.width,r.height,false);fitCamera();if((!usesPileLayout()||state.config.layout?.juiceStand?.counterDesign)&&state.status!=='loading')layout();}new ResizeObserver(resize).observe($('playfield'));
+function resize(){const r=canvas.getBoundingClientRect();if(r.width<=0||r.height<=0)return;renderer.setPixelRatio(boardPixelRatio(r.width,r.height));renderer.setSize(r.width,r.height,false);fitCamera();if((!usesPileLayout()||state.config.layout?.juiceStand?.counterDesign)&&state.status!=='loading')layout();if(!$('starter-focus').hidden)placeStarterFocus();}new ResizeObserver(resize).observe($('playfield'));
 function fitCamera(){
  renderDirty=true;
  const view=canvas.getBoundingClientRect();
@@ -1172,15 +1172,42 @@ function updateTray(){
  }
 }
 
+let starterFocusTimer=0,starterFocusKey='',starterFocusType=null;
+function placeStarterFocus(){
+ const focus=$('starter-focus'),field=$('playfield');
+ const candidates=pickableGroups().filter(group=>group.userData.type===starterFocusType);
+ const hit=candidates.map(guidePickPoint).find(Boolean);
+ if(!hit){focus.hidden=true;return;}
+ const bounds=field.getBoundingClientRect();
+ focus.style.left=hit.x-bounds.left-field.clientLeft+'px';
+ focus.style.top=hit.y-bounds.top-field.clientTop+'px';
+ focus.style.setProperty('--focus-size',Math.min(140,bounds.width*.27)+'px');
+ focus.hidden=false;
+}
+function scheduleStarterFocus(target){
+ const firstMatchPending=state.goals.every(goal=>!state.collected[goal.type]);
+ const type=state.level===1&&state.status==='playing'&&firstMatchPending&&state.tray.length?target?.type:null;
+ const key=type==null?'':type+'/'+state.tray.length;
+ if(starterFocusKey===key)return;
+ clearTimeout(starterFocusTimer);
+ $('starter-focus').hidden=true;
+ starterFocusKey=key;
+ starterFocusType=type;
+ if(key)starterFocusTimer=setTimeout(()=>{
+  if(state.status==='playing'&&state.level===1&&!document.hidden)placeStarterFocus();
+ },900);
+}
+
 function updateStarterGuide(){
  const guide=$('starter-guide');
  guide.hidden=state.level!==1||state.status!=='playing';
- if(guide.hidden)return;
+ if(guide.hidden){scheduleStarterFocus(null);return;}
  const remaining=state.goals.filter(goal=>settledGoalRemaining(state,goal.type)>0);
  const counts=new Map();
  for(const item of state.tray)counts.set(item.type,(counts.get(item.type)??0)+1);
  const pair=state.tray.findLast(item=>counts.get(item.type)===2);
  const target=pair??state.tray.at(-1)??(remaining.length===1?remaining[0]:null);
+ scheduleStarterFocus(target);
  let text='找出桌上 3 件一样的物品';
  if(target){
   const unit={4:'只',6:'颗',7:'把'}[target.type]??'个';
@@ -1818,7 +1845,7 @@ function updateConfiguration(){
  setBoardTools(false);
 }
 
-function modal(title,text,primary,fn,secondary=false){$('modal-levels').hidden=false;$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
+function modal(title,text,primary,fn,secondary=false){if(state.level===1)updateStarterGuide();$('next-table').hidden=true;$('modal-levels').hidden=false;$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
 function finishOpening(){
  // Asset preparation and falling objects may finish behind the level menu.
  if(levelMenuReturn){
@@ -2083,6 +2110,24 @@ function showRetryDetails(){
  text.replaceChildren(heading,list);
  text.classList.add('retry-details');
 }
+function showNextTable(next){
+ const card=$('next-table');
+ card.hidden=true;
+ if(state.level>2||next!==state.level+1)return;
+ const familiar=new Set(state.config.inventory.map(item=>item.type));
+ const nextConfig=campaignConfig(next);
+ const newcomer=nextConfig.goals.find(goal=>!familiar.has(goal.type));
+ if(!newcomer)return;
+ const completed=state;
+ const show=()=>{
+  if(state!==completed||!$('modal').classList.contains('victory')||$('modal').hidden)return;
+  card.querySelector('img').src=boardItemIcon(newcomer.type);
+  card.querySelector('b').textContent=boardItemName(newcomer.type);
+  card.hidden=false;
+ };
+ const fruit=materialIdentity(newcomer.type).fruit;
+ if(fruit)fruit.prepare().then(show,show);else show();
+}
 function showResult(firstClear=false){
  const win=state.status==='won',next=nextLevelId(level);
  const completeCollection=win&&progress.completed.length===LEVELS.length;
@@ -2131,6 +2176,7 @@ function showResult(firstClear=false){
    });
    $('victory-items').replaceChildren(...cups);
   }else $('victory-items').replaceChildren(...figures);
+  if(!finishJourney)showNextTable(next);
   showMarketStall(stallReceipt,$('modal'),$('tray').getBoundingClientRect());
  }else{
   applyCoverTitle();
@@ -2271,6 +2317,7 @@ function openLevels(onlyMissing=false){
  levelMenuReturn={fromRound,controls:controls.map(child=>[child,child.inert]),modalVisible:!$('modal').hidden,focus:document.activeElement};
  if(fromRound){
   state.status='paused';
+  if(state.level===1)updateStarterGuide();
   saveRound();
  }
  $('modal').hidden=true;

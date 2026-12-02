@@ -22,12 +22,12 @@ function drawingTools(c){
  return {grad,fill,ellipse,rect,poly,line};
 }
 function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,reduced,measurements){
- const {color,dark,light}=recipe;
+ const {color,dark,light,tint}=recipe;
  // Serving glass, including the liquid surface and a small matching fruit on the rim.
  const glassX=271,base=234,top=157,level=base-4-volume*62;
  ellipse(glassX,base+4,32,5,'#56523230');
  const cup=()=>{c.moveTo(235,top);c.lineTo(242,base);c.quadraticCurveTo(glassX,base+10,300,base);c.lineTo(307,top);c.closePath();};
- c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(234,0,307,0,[[0,'#b0cabcaa'],[.12,'#f6fff380'],[.48,'#fff7e746'],[.88,'#d6e2d17f'],[1,'#91b5a1aa']]);c.fillRect(232,top-1,78,90);
+ c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(234,0,307,0,[[0,dark+'44'],[.12,'#ffffff91'],[.48,tint+'38'],[.88,tint+'a0'],[1,color+'66']]);c.fillRect(232,top-1,78,90);
  if(volume>.006){
   c.fillStyle=grad(0,level,0,base+6,[[0,light],[.18,color],[.87,dark],[1,dark]]);c.fillRect(232,level,78,base+12-level);
   const wave=reduced?0:Math.sin(time*.016)*1.6*flow;
@@ -58,8 +58,11 @@ function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,red
   c.restore();
  }
  line([[244,top+7],[250,base-9]],2.2,'#ffffff9c');line([[298,top+8],[294,base-8]],1.4,'#fffefaab');c.restore();
- line([[235,top],[242,base],[251,base+3],[292,base+3],[300,base],[307,top]],1.5,'#749d8b');
- c.beginPath();c.ellipse(glassX,top,36,5,0,0,Math.PI*2);c.strokeStyle='#769886';c.lineWidth=2;c.stroke();
+ line([[235,top],[242,base],[251,base+3],[292,base+3],[300,base],[307,top]],1.5,dark+'95');
+ c.beginPath();c.ellipse(glassX,top,36,5,0,0,Math.PI*2);
+ c.strokeStyle=grad(0,top-5,0,top+5,[[0,color],[.45,light],[1,dark]]);c.lineWidth=3;c.stroke();
+ // Match the serving tray before anything has flowed into the cup.
+ line([[244,base],[253,base+3],[290,base+3],[298,base]],3,color);
  // Etched volume marks stay fixed as the liquid surface rises.
  for(const [y,w] of [[199,7],[168,12]])line([[293,y],[293+w,y]],2,'#526f5a');
  if(measurements){

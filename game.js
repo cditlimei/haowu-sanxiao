@@ -227,7 +227,7 @@ function applyCounterDesign(round){
 }
 const roundSaveKey=studyPrefix+'goodthings-round-v1';
 let knownSave=null;
-let savedRound=null,savedBowling=null;
+let savedRound=null,savedBowling=null,savedBoardView=null;
 try{
  knownSave=window[gameStorage].getItem(roundSaveKey);
  if(knownSave){
@@ -242,6 +242,7 @@ try{
    savedRound=restoreRound(checkpoint,progress.current,0);
    if(savedRound)progress.variant=0;
   }
+  if(savedRound)savedBoardView=checkpoint.boardView;
  }
 }catch{}
 let state=applyCounterDesign(savedRound?.state??createCampaignState(progress.current,progress.variant,undefined,requestedPair,studyDeal));
@@ -281,7 +282,12 @@ function saveRound(claim=false,boardOrder=[...groups.keys()]){
    const remaining=new Set(state.items.map(item=>item.id));
    boardOrder=boardOrder.filter(id=>remaining.has(id));
   }
-  const value=JSON.stringify({...captureRound(state,boardOrder),writer:saveWriter});
+  const value=JSON.stringify({...captureRound(state,boardOrder),writer:saveWriter,
+   ...(canZoomBoard()&&boardZoom>1?{boardView:{
+    zoom:boardZoom,
+    x:pan.x/((camera.right-camera.left)*boardZoom/2),
+    y:pan.y/((camera.top-camera.bottom)*boardZoom/2),
+   }}:{})});
   window[gameStorage].setItem(roundSaveKey,value);
   knownSave=value;
  }catch{}
@@ -3003,6 +3009,15 @@ if(directEntry&&!savedRound&&!savedBowling){
  updateConfiguration();
  lastTime=performance.now();
  rebuild(false,savedRound?.boardOrder);
+ if(canZoomBoard()&&savedBoardView){
+  const {zoom,x,y}=savedBoardView;
+  if(Number.isFinite(zoom)&&zoom>1&&zoom<=3&&Number.isFinite(x)&&Math.abs(x)<=1&&Number.isFinite(y)&&Math.abs(y)<=1){
+   fitCamera();
+   pan.x=x*(camera.right-camera.left)/2;
+   pan.y=y*(camera.top-camera.bottom)/2;
+   changeZoom(zoom);
+  }
+ }
  if(savedRound&&interruptedJuice())showPressCover();
  $('primary').textContent=savedRound&&interruptedJuice()?'继续压'+interruptedJuice():savedRound||savedBowling?'继续上次游戏':`开始第 ${progress.current} 关`;
  $('primary').onclick=savedRound?resume:()=>start(progress.current,progress.variant);

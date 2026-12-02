@@ -485,25 +485,42 @@ function schoolBottle() {
   return g;
 }
 function lunchTin() {
-  const g=new THREE.Group();
-  box(g,'#acb7ba',0,-.039,0,.747,.237,.583,.069,'metal');
-  box(g,'#8cad80',0,.093,0,.755,.110,.592,.052);
-  box(g,'#e2e6d1',0,.152,0,.628,.030,.476,.015,'satin');
-  for(const x of [-.312,.312]){
-    box(g,'#9ea3a1',x,.004,.279,.101,.143,.049,.020,'metal');
+  const g = new THREE.Group();
+  const enamel = '#387969', rim = '#205850', lid = '#aeca83', inset = '#dce9b2';
+  box(g, enamel, 0, -.045, 0, .747, .225, .583, .067);
+  box(g, rim, 0, .051, 0, .750, .047, .596, .021);
+  box(g, lid, 0, .124, 0, .761, .110, .600, .053);
+  box(g, inset, 0, .181, 0, .619, .016, .456, .008);
+  for (const x of [-.277, .277]) {
+    box(g, '#315b55', x, .006, .292, .109, .150, .034, .015, 'satin');
+    box(g, '#dce2d9', x, .021, .310, .075, .086, .023, .011, 'metal');
   }
-  tubing(g,'#769482',[[-.15,.172,.054],[-.091,.222,.013],[.108,.218,.012],[.151,.171,.051]],.025);
-  return tilt(g,.44);
+  tubing(g, rim, [[-.143,.181,.011],[-.121,.227,.01],[-.081,.249,.01],
+    [.081,.249,.01],[.121,.227,.01],[.143,.181,.011]], .027);
+  return tilt(g, .48);
 }
+
 function pencilCase() {
-  const g=new THREE.Group();
-  const shell=box(g,'#c88581',0,.007,0,.449,.204,.817,.067,'satin');
-  shell.material=fabric('#c88581');
-  tubing(g,'#9f5b61',[[-.205,.109,.295],[-.194,.113,-.293],[-.149,.118,-.405],[.152,.118,-.400],[.197,.110,-.281],[.207,.104,.302]],.016,'ribbon');
-  box(g,'#dfb174',-.175,.137,.248,.050,.030,.107,.014,'metal');
-  box(g,cream,.013,.117,-.046,.167,.024,.206,.023,'ribbon');
-  tubing(g,'#b86b62',[[-.039,.134,-.082],[-.005,.137,-.04],[.022,.135,-.068],[.059,.134,-.023]],.010,'ribbon');
-  return tilt(g,.18);
+  const g = new THREE.Group();
+  const canvas = '#d2745a', piping = '#8e3f35', teeth = '#f8dbab';
+  const silhouette = [[0,-.413],[.122,-.408],[.181,-.381],[.211,-.339],[.222,-.275],
+    [.219,.217],[.211,.307],[.183,.359],[.126,.390],[0,.404]];
+  const body = new THREE.LatheGeometry(silhouette.map(([x,z]) => new THREE.Vector2(x,z)), 40);
+  body.rotateX(Math.PI/2);
+  body.scale(1,.56,1);
+  mesh(g, body, canvas, 0, 0, 0, 'satin').material = fabric(canvas);
+  for (const z of [-.33, .33]) {
+    const hem = mesh(g, new THREE.TorusGeometry(.188,.012,8,40), piping, 0,0,z, 'satin');
+    hem.scale.y = .62;
+  }
+  const track = [[-.075,.104,-.351],[-.040,.122,-.206],[-.008,.128,0],[.027,.120,.214],[.049,.096,.345]];
+  tubing(g, piping, track, .027, 'ribbon');
+  tubing(g, teeth, track.map(([x,y,z]) => [x,y+.023,z]), .010, 'satin');
+  const pull = box(g, '#a55732', .066,.138,.238, .066,.027,.128,.013, 'satin');
+  pull.rotation.y = .32;
+  box(g, '#e8bc78', .039,.134,.164, .055,.028,.055,.012, 'metal');
+  box(g, '#f5d4ad', -.133,.058,-.098, .062,.020,.150,.009, 'ribbon').rotation.z = .72;
+  return tilt(g, .26);
 }
 
 function balloonOutline(kind) {
@@ -1242,7 +1259,7 @@ export function makePlayroomRebuild(key) {
       pieces.forEach(piece => piece.dispose());
     }
     const assetRevision = Object.hasOwn(counterBuilders, key) ? 'counter-props-1' : homeIds.has(key) ? 'home-props-1' : Object.hasOwn(familyBuilders, key) ? 'family-props-1' : Object.hasOwn(paletteBuilders, key) ? 'party-props-1' : Object.hasOwn(violetBuilders, key) ? 'violet-props-1' : Object.hasOwn(denseBuilders, key) ? 'dense-props-1' : Object.hasOwn(craftBuilders, key) ? 'craft-props-1' : Object.hasOwn(marketBuilders, key) ? 'market-props-1' : 'playroom-props-1';
-    root.userData = {solid:true, assetKind:key.replace(/^concert-/,''), assetRevision:key.startsWith('concert-')?'concert-1529-1':assetRevision};
+    root.userData = {solid:true, assetKind:key.replace(/^concert-/,''), assetRevision:key.startsWith('concert-')?'concert-1529-1':key==='lunch-tin'||key==='pencil-case'?'school-kit-2':assetRevision};
     templates.set(key, root);
   }
   return templates.get(key).clone(true);

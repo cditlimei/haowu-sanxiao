@@ -1,6 +1,9 @@
 import {availableHeads} from './stack-order.mjs?rev=rotating800a';
 import {closedParcels} from './parcel-orders.mjs?rev=marketPilot1';
 
+export const coveredPickGuideMs=2600;
+const sealRevealMs=2600;
+
 export function parcelView(field, icon, name, notify, project, pickPoint) {
  const layer = document.createElement('div');
  layer.className = 'parcel-layer';
@@ -10,25 +13,37 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
  let previousRound;
  let previousClosed = [];
  let inspecting = null;
+ let coveredGuide = null;
+ let pausedReveal = null;
 
  function clear() {
   inspecting = null;
+  coveredGuide = null;
+  pausedReveal = null;
   cards.clear();
   reveals.clear();
   previousClosed = [];
   layer.replaceChildren();
  }
- function markItem(id,card,reduce) {
+ function markItem(id,reduce,kind='hint') {
   reveals.get(id)?.remove();
   const mark = document.createElement('span');
   mark.className = 'parcel-reveal'; mark.setAttribute('aria-hidden','true');
-  if (card) { mark.style.left = card.style.left; mark.style.top = card.style.top; }
-  else mark.style.visibility = 'hidden';
+  const duration = kind==='covered'?coveredPickGuideMs:kind==='revealed'?sealRevealMs:1050;
+  const sustained = kind!=='hint';
+  if (kind==='revealed') mark.dataset.revealedItem = String(id);
+  mark.style.visibility = 'hidden';
   reveals.set(id, mark); layer.append(mark);
-  const frames = reduce ? [{opacity:1},{opacity:1}] : [{opacity:1,scale:1.12},{opacity:1,scale:1,offset:.3},{opacity:0,scale:1}];
-  mark.animate(frames,{duration:1050}).finished.then(() => {
-   mark.remove(); if (reveals.get(id) === mark) reveals.delete(id);
+  const frames = reduce ? [{opacity:1},{opacity:1}] : [
+   {opacity:1,scale:1.12},{opacity:1,scale:1,offset:sustained ? .12 : .3},
+   ...(sustained ? [{opacity:1,scale:1,offset:.86}] : []),{opacity:0,scale:1}
+  ];
+  mark.animate(frames,{duration}).finished.then(() => {
+   mark.remove();
+   if(reveals.get(id)===mark)reveals.delete(id);
+   if(coveredGuide?.mark===mark)coveredGuide=null;
   });
+  return mark;
  }
  function guideNextSeal(state, next, opened) {
   const available = availableHeads(state);
@@ -36,7 +51,7 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
   const target = targets.find(item => opened.ids.includes(item.id)) ?? targets[0];
   const need = 3-state.tray.filter(item=>item.type===next.type).length;
   const label = name(next.type);
-  if (target) markItem(target.id,null,matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (target) markItem(target.id,matchMedia('(prefers-reduced-motion: reduce)').matches);
   notify(target ? '再收'+need+'个'+label+'，打开第二包' : label+'还在下层，先取堆顶物件',target?'第二包差'+need+'\n'+label:'先清堆顶\n找'+label);
  }
  function makeCard(parcel) {
@@ -77,8 +92,10 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
  }
  function refresh(state) {
   if (state !== previousRound) { clear(); previousRound = state; }
+  const available = reveals.size ? availableHeads(state) : null;
   for (const [id, mark] of reveals) {
-   if (state.items.some(item => item.id === id)) continue;
+   const sealedAgain = mark.dataset.revealedItem && !available?.has(id);
+   if (!sealedAgain && state.items.some(item => item.id === id)) continue;
    mark.remove(); reveals.delete(id);
   }
   if (!state.config.layout?.parcels) return;
@@ -95,17 +112,16 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
    card.animate([{opacity:1,scale:1},{opacity:0,scale:1.18,translate:'0 -9px'}],{duration:reduce?0:320}).finished.then(()=>card.remove(),()=>card.remove());
    if (state.status === 'playing') {
+    const id = Number(card.dataset.head);
+    const head = !card.hidden && availableHeads(state)?.has(id) && state.items.find(item => item.id===id);
+    if (head && (!sequence || !closed.length)) markItem(id,reduce,'revealed');
     if (state.config.layout.parcelMode === 'picnic') {
      const remainingSide = state.config.layout.parcels.slice(0,2).find(p=>closed.includes(p));
      const next = remainingSide?'再收'+name(remainingSide.type)+'，打开另一包':closed.length?'收齐吐司，打开野餐盒':'收好青椒就出发';
-     const head = state.items.find(item=>item.id===Number(card.dataset.head));
-     if(head&&!card.hidden)markItem(head.id,card,reduce);
      notify(name(parcel.type)+'收齐！'+next,remainingSide?'下一包\n收'+name(remainingSide.type):closed.length?'野餐主盒\n收吐司':'最后收青椒');
     } else {
-     const head = state.items.find(item => item.id === Number(card.dataset.head));
-     if (head && !card.hidden && state.config.layout.parcelMode === 'choice') {
+     if (head && (!sequence || !closed.length)) {
       notify(name(parcel.type) + '收齐，露出了' + name(head.type),'拆开露出\n'+name(head.type));
-      markItem(head.id,card,reduce);
      } else if (!sequence || !closed.length) notify(name(parcel.type) + '收齐，包裹拆开了！');
     }
    }
@@ -180,6 +196,11 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
    const point = project(group.position);
    card.style.left = (point.x - rect.left) + 'px';
    card.style.top = (point.y - rect.top) + 'px';
+   const box = card.getBoundingClientRect();
+   // Keep clipped seals out of the tab order until their pile is back in view.
+   const outside = box.right <= rect.left || box.left >= rect.right ||
+    box.bottom <= rect.top || box.top >= rect.bottom;
+   if (card.inert !== outside) card.inert = outside;
   }
  }
  function showTip(state){
@@ -203,8 +224,36 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
   const order=closed.length===1&&parcels.length>1?'最后一包':'先拆这包';
   notify(order+'：再收'+need+'个'+label,order+'\n'+label+'差'+need);
  }
- function pointTo(id) {
-  markItem(id,null,matchMedia('(prefers-reduced-motion: reduce)').matches);
+ function pauseReveal(){
+  const active = [...reveals].findLast(([,mark])=>mark.dataset.revealedItem);
+  pausedReveal = active?.[0] ?? null;
+  if (!active) return;
+  const [id,mark] = active;
+  reveals.delete(id);
+  mark.remove();
+ }
+ function resumeReveal(state){
+  const id = pausedReveal;
+  pausedReveal = null;
+  if (id===null || !availableHeads(state)?.has(id)) return false;
+  const item = state.items.find(item=>item.id===id);
+  if (!item) return false;
+  const label = name(item.type);
+  markItem(id,matchMedia('(prefers-reduced-motion: reduce)').matches,'revealed');
+  notify('刚拆开的包裹露出了'+label,'拆开露出\n'+label);
+  return true;
+ }
+ function clearCoveredGuide(){
+  if(!coveredGuide)return;
+  const {id,mark}=coveredGuide;
+  if(reveals.get(id)===mark)reveals.delete(id);
+  mark.remove();
+  coveredGuide=null;
+ }
+ function pointTo(id,covered=false) {
+  if(covered)clearCoveredGuide();
+  const mark=markItem(id,matchMedia('(prefers-reduced-motion: reduce)').matches,covered?'covered':'hint');
+  if(covered)coveredGuide={id,mark};
  }
  function containsMarker(id,x,y) {
   const mark=reveals.get(id);
@@ -214,5 +263,9 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
   const dx=2*(x-box.left)/box.width-1,dy=2*(y-box.top)/box.height-1;
   return dx*dx+dy*dy<=1;
  }
- return {refresh,position,showTip,pointTo,containsMarker};
+ function revealedPoint(){
+  const mark=[...reveals.values()].findLast(mark=>mark.dataset.revealedItem&&mark.style.visibility==='visible');
+  return mark?.pickAnchor?.point ?? null;
+ }
+ return {refresh,position,showTip,pointTo,containsMarker,clearCoveredGuide,pauseReveal,resumeReveal,revealedPoint};
 }

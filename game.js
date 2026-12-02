@@ -12,13 +12,13 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stallView} from './assets/stall-view.mjs';
 import {closedStallLane} from './assets/two-stall.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=pace17300';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=pace17899';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceClearGlass569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceServingColors569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=juiceMatch';
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearchCurrent';
-import {parcelView} from './assets/parcel-view.mjs?rev=pace17300';
+import {coveredPickGuideMs,parcelView} from './assets/parcel-view.mjs?rev=pace17899&coveredPickGuide=1&sealReveal=1';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped,stackOrder} from './assets/stack-order.mjs?rev=twoStalls';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -1650,12 +1650,16 @@ function placeNotice(){
  }
 }
 compactHud.addEventListener('change',placeNotice);
-function toast(text,compact,pointedId){
- currentNotice={text,compact,pointedId};
+function toast(text,compact,pointedId,covered=false){
+ if(currentNotice?.covered)parcels.clearCoveredGuide();
+ currentNotice={text,compact,pointedId,covered};
  placeNotice();
  $('toast').classList.add('visible');
  clearTimeout(toastTimer);
- toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),pointedId===undefined?2600:1050);
+ toastTimer=setTimeout(()=>{
+  $('toast').classList.remove('visible');
+  if(covered)currentNotice=null;
+ },covered ? coveredPickGuideMs : pointedId===undefined ? 2600 : 1050);
 }
 function beep(match=false){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();[0,...(match?[.09,.18]:[])].forEach((delay,i)=>{const o=audio.createOscillator(),gain=audio.createGain();o.type='sine';o.frequency.value=(match?660:440)*[1,1.25,1.5][i];gain.gain.setValueAtTime(.07,audio.currentTime+delay);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+delay+.18);o.connect(gain);gain.connect(audio.destination);o.start(audio.currentTime+delay);o.stop(audio.currentTime+delay+.19);});}catch{}}
 let juiceVoice=null,juiceNoise=null;
@@ -1909,7 +1913,8 @@ function select(id){
  const slot=priorTray.length;
  const result=pick(state,id);
  if(!result)return;
- if(currentNotice?.pointedId===id){
+ if(currentNotice?.covered||currentNotice?.pointedId===id){
+  if(currentNotice.covered)parcels.clearCoveredGuide();
   clearTimeout(toastTimer);
   currentNotice=null;
   $('toast').classList.remove('visible');
@@ -1983,30 +1988,39 @@ const guideRay=new THREE.Raycaster();
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const zoomFingers=new Map();
 let press=null,pinch=null;
+function worldAtScreenPoint(view,x,y){
+ return {worldX:camera.left+(x-view.left)/view.width*(camera.right-camera.left),
+  worldY:camera.top-(y-view.top)/view.height*(camera.top-camera.bottom)};
+}
 function pinchFrame(){
  const [a,b]=zoomFingers.values();
  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.hypot(a.x-b.x,a.y-b.y)};
 }
+const gestureField=canvas.closest('#playfield');
+gestureField.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch'||state.status!=='playing'||!canZoomBoard()||!$('board-tools').hidden)return;
+ if(e.target!==canvas&&!e.target.closest('.sealed-parcel:not(.unwrapping)'))return;
+ if(zoomFingers.size>=2)return;
+ zoomFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(zoomFingers.size<2)return;
+ e.preventDefault();
+ // A finger can start on a seal. Capture both touches only after a pinch begins.
+ for(const id of zoomFingers.keys())canvas.setPointerCapture(id);
+ press=null;
+ const {x,y,span}=pinchFrame(),view=canvas.getBoundingClientRect();
+ pinch={zoom:boardZoom,span:Math.max(1,span),...worldAtScreenPoint(view,x,y)};
+},true);
+for(const event of ['pointerup','pointercancel']){
+ gestureField.addEventListener(event,e=>{
+  if(e.target!==canvas)releaseZoomFinger(e.pointerId);
+ },true);
+}
 canvas.addEventListener('pointerdown',e=>{
- if(state.status!=='playing'||e.button!==0)return;
+ if(state.status!=='playing'||e.button!==0||pinch)return;
  if(!$('board-tools').hidden){
   e.preventDefault();
   setBoardTools(false);
   return;
- }
- if(e.pointerType==='touch'&&canZoomBoard()){
-  if(zoomFingers.size>=2)return;
-  zoomFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(zoomFingers.size===2){
-   e.preventDefault();
-   canvas.setPointerCapture(e.pointerId);
-   press=null;
-   const {x,y,span}=pinchFrame(),view=canvas.getBoundingClientRect();
-   pinch={zoom:boardZoom,span:Math.max(1,span),
-    worldX:camera.left+(x-view.left)/view.width*(camera.right-camera.left),
-    worldY:camera.top-(y-view.top)/view.height*(camera.top-camera.bottom)};
-   return;
-  }
  }
  if(!e.isPrimary)return;
  e.preventDefault();
@@ -2088,9 +2102,9 @@ canvas.addEventListener('pointerup',e=>{
      select(top.userData.id);
      return true;
     }
-    parcels.pointTo(top.userData.id);
+    toast('这件被压住了，先拿圈里的'+boardItemName(top.userData.type),'被压住了\n先拿圈里',top.userData.id,true);
+    parcels.pointTo(top.userData.id,true);
     parcels.position(state,groups);
-    toast('这件被压住了，先拿圈里的'+boardItemName(top.userData.type),'被压住了\n先拿圈里',top.userData.id);
    }
    return true;
   }
@@ -2205,6 +2219,13 @@ document.addEventListener('keydown',event=>{
 });
 $('quick-zoom').onclick=()=>{
  setBoardTools(false);
+ const revealed=boardZoom===1?parcels.revealedPoint():null;
+ if(revealed){
+  const view=canvas.getBoundingClientRect();
+  const anchor=worldAtScreenPoint(view,revealed.x,revealed.y);
+  changeZoom(2,{...anchor,x:view.left+view.width/2,y:view.top+view.height/2});
+  return;
+ }
  changeZoom(boardZoom>1?1:2);
  if(boardZoom>1)toast('拖动查看，双指缩放','拖动查看 · 双指缩放');
 };
@@ -2292,7 +2313,7 @@ function modal(title,text,primary,fn,secondary=false){
  clearKeyboardPick();
  $('modal').classList.remove('retry-summary');
  $('retry-review').hidden=true;
- if(state.level===1)updateStarterGuide();$('next-table').hidden=true;$('modal-levels').hidden=false;$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;
+ if(state.level===1)updateStarterGuide();$('next-table').hidden=true;$('modal-levels').hidden=false;$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory','campaign-finale');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;
  focusCover();
 }
 function finishOpening(){
@@ -2534,7 +2555,10 @@ function resume(event){
  parcels.position(state,groups);
  stalls.position(state,groups,shuffleCount);
  lastTime=performance.now();
- if(state.config.layout?.parcels)parcels.showTip(state);
+ if(state.config.layout?.parcels){
+  if(parcels.resumeReveal(state))parcels.position(state,groups);
+  else parcels.showTip(state);
+ }
  updateStarterGuide();
  saveRound();
  if(event?.detail===0){
@@ -2637,14 +2661,15 @@ function showNextTable(next){
 }
 function showResult(firstClear=false){
  const win=state.status==='won',next=nextLevelId(level);
- const completeCollection=win&&progress.completed.length===LEVELS.length;
+ const completeCollection=win&&!handbookTrial&&progress.completed.length===LEVELS.length;
  const finishJourney=win&&(next===null||(firstClear&&completeCollection));
- const offerMissing=finishJourney&&!completeCollection;
+ const trialFinish=finishJourney&&handbookTrial;
+ const offerMissing=finishJourney&&!trialFinish&&!completeCollection;
  $('modal-icon').textContent=win?'✓':'↻';
  modal(
   win?'收齐啦，漂亮！':state.status==='timeout'?'时间到了':state.config.layout?.balloons&&state.tray.length<state.config.capacity?'气球都系住了':'收纳槽满了',
   win?`第 ${level} 关目标全部收齐。`:state.status==='timeout'?'第 '+level+' 关 · 先找目标物件':state.config.layout?.balloons&&state.tray.length<state.config.capacity?'下次留一对普通物件，再取堆顶气球':'第 '+level+' 关 · 先凑齐槽里的对子',
-  win?(offerMissing?'查看未通关关卡':nextRoundLabel(finishJourney?null:next)):'再试一次',
+  win?(trialFinish?'再选一关试玩':offerMissing?'查看未通关关卡':nextRoundLabel(finishJourney?null:next)):'再试一次',
   ()=>finishJourney?openLevels(offerMissing):start(win?next:level,win?undefined:state.config.variant),
  );
  if(win){
@@ -2666,8 +2691,11 @@ function showResult(firstClear=false){
    $('modal-text').textContent='鲜榨果汁摊 · 一次打包 '+(groups*3)+' 件';
   }
   if(finishJourney){
-   $('modal-title').textContent=completeCollection?'全关收齐！':'收官啦！';
-   $('modal-text').textContent='已过 '+progress.completed.length+' / '+LEVELS.length+' 关';
+   $('modal').classList.add('campaign-finale');
+   $('modal-title').textContent=completeCollection?'全关收齐！':'最后一桌收齐！';
+   const total=LEVELS.length.toLocaleString('zh-CN');
+   $('modal-text').textContent=trialFinish?'最后一关试玩完成':
+    completeCollection?total+' 关全部通关':'主线已通关 '+progress.completed.length.toLocaleString('zh-CN')+' / '+total+' 关';
    $('modal-levels').hidden=!canReturnToCampaign;
   }
   const figures=state.goals.slice(0,4).map(({type},i)=>{
@@ -2713,6 +2741,7 @@ if(level===1000&&state.config.variant===6&&!savedRound){
 if(savedRound)$('modal-text').textContent=interruptedJuice()?'第 '+level+' 关 · 杯量已保留':'第 '+level+' 关 · 接着收集';
 function pauseRound(){
  if(state.status!=='playing')return;
+ parcels.pauseReveal();
  juiceStand.closePress();juiceBell.stop();
  state.status='paused';
  saveRound();
@@ -3066,9 +3095,11 @@ function visiblePickPoint(group,selectable,board,ray,lime){
  function aimAtPixel(point){
   const x=Math.round(board.left+(point.x+1)*board.width/2);
   const y=Math.round(board.top+(1-point.y)*board.height/2);
+  if(x<=board.left||x>=board.right||y<=board.top||y>=board.bottom)return false;
   point.x=(x-board.left)*2/board.width-1;
   point.y=1-(y-board.top)*2/board.height;
   ray.setFromCamera(new THREE.Vector2(point.x,point.y),camera);
+  return true;
  }
  const scale=lime?group.scale.x:usesMarketStyle(state.level)?Math.min(1,group.scale.x):1;
  const fineProbe=group.userData.hasPickAssist||state.level===37&&boardDefinition(type).sourceItemId===18;
@@ -3078,7 +3109,7 @@ function visiblePickPoint(group,selectable,board,ray,lime){
  let fallback=null;
  for(const dx of offsets)for(const dy of offsets){
   const point=group.position.clone().add(new THREE.Vector3(dx*scale,dy*scale,0)).project(camera);
-  aimAtPixel(point);
+  if(!aimAtPixel(point))continue;
   const surface=chained?chainSurface(ray,surfaces):null;
   if(surface===group)return point;
   if(surface)continue;
@@ -3095,7 +3126,7 @@ function visiblePickPoint(group,selectable,board,ray,lime){
   const rim=[-.42,.42,-.31,.31,-.2,.2,0];
   for(const u of rim)for(const v of rim){
    const point=centre.clone().add(new THREE.Vector3(u*size.x,v*size.y,0)).project(camera);
-   aimAtPixel(point);
+   if(!aimAtPixel(point))continue;
    if(chainSurface(ray,surfaces)!==group)continue;
    return point;
   }

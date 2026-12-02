@@ -88,7 +88,7 @@ const lanes=gates.map((gate,j)=>{
   const duration=reduced?50:540;
   const animation=ball.animate([{transform:'translateY(0) rotate(0)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.72) rotate(330deg)'}],{duration,easing:'cubic-bezier(.45,0,.75,1)',fill:'forwards'});
   await animation.finished.catch(()=>{});
-  strikeSound();
+  if(!paused&&!document.hidden)strikeSound();
   const pins=[...piles[0].querySelectorAll('.pin')];
   await Promise.all(pins.map((pin,i)=>pin.animate([{transform:'none',opacity:1},{transform:'translate('+((i-1)*22)+'px,-8px) rotate('+((i-1||1)*65)+'deg)',opacity:0}],{duration:reduced?0:200,fill:'forwards'}).finished.catch(()=>{})));
   ball.remove();rolling=false;$('hint').textContent=names[j]+'道开了，收堆顶的物件';render();
@@ -125,7 +125,7 @@ function render(){
 $('restart').onclick=()=>{state=newRound();opened=[];state.status='playing';$('hint').textContent='选一条球道，击倒球瓶';lastTime=performance.now();render();save();};
 const sheet=$('pause-sheet');
 function showPause(){
- if(rolling||state.status!=='playing'||sheet.open)return;
+ if(state.status!=='playing'||sheet.open)return;
  paused=true;
  const seconds=Math.ceil(state.remaining);
  $('pause-time').textContent='剩余 '+Math.floor(seconds/60)+' 分 '+seconds%60+' 秒';
@@ -139,10 +139,20 @@ function resumeGame(){
 $('pause').onclick=showPause;
 $('resume').onclick=resumeGame;
 sheet.oncancel=event=>{event.preventDefault();resumeGame();};
-load();render();if(paused)showPause();else if(host)save();
+load();render();if(paused||document.hidden)showPause();else if(host)save();
 if(opened.length)$('hint').textContent=opened.length<3&&ballCount(state,opened)>0?'选道投下一球':'接着收集目标球';
-document.addEventListener('visibilitychange',()=>{lastTime=performance.now();if(document.hidden)save();});
-window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{
+ lastTime=performance.now();
+ if(document.hidden)showPause();
+});
+window.addEventListener('pagehide',()=>{
+ if(state.status==='playing')paused=true;
+ save();
+});
+window.addEventListener('pageshow',()=>{
+ lastTime=performance.now();
+ if(paused)showPause();
+});
 function frame(now){
  if(!document.hidden&&!paused&&state.status==='playing'){tick(state,(now-lastTime)/1000);if(state.status!=='playing'){render();save();}else if(now-savedAt>3000){save();savedAt=now;}}
  lastTime=now;const sec=Math.ceil(state.remaining);$('clock').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');requestAnimationFrame(frame);

@@ -946,6 +946,35 @@ body.game-shell { gap: 0; }
  #game #modal.victory #modal-levels { bottom:4%; }
 }
 
+#game #modal.victory.campaign-finale #modal-text {
+  top: 15%;
+  left: 50%;
+  width: max-content;
+  max-width: 92%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  padding: 7px 16px;
+  border: 1px solid #fef3cb;
+  border-radius: 999px;
+  background: #fff5d6e8;
+  color: #68502a;
+  box-shadow: 0 2px 5px #75522624;
+  font-size: clamp(13px, min(4.2cqw,3cqh), 18px);
+  letter-spacing: .025em;
+}
+#game #modal.victory.campaign-finale #modal-title {
+  font-size: clamp(26px, min(11cqw,7.5cqh), 60px);
+}
+#game #modal.victory.campaign-finale #modal-levels {
+  bottom: max(10%, env(safe-area-inset-bottom));
+  left: 11%;
+  width: 78%;
+  font-weight: 750;
+}
+@container (max-height: 540px) {
+  #game #modal.victory.campaign-finale #modal-levels { bottom: 4%; }
+}
+
 /* The title marker exists on illustrated cover screens. */
 #modal:has(.opening-title) { container-type:size; }
 #game #modal:has(.opening-title) { padding:0; background:#f5dfba; }
@@ -1000,7 +1029,7 @@ body.game-shell { gap: 0; }
 .parcel-layer{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .parcel-reveal{position:absolute;translate:-50% -50%;width:clamp(48px,15vw,76px);aspect-ratio:1;border:2px solid #fff4bf;border-radius:50%;box-shadow:0 0 0 2px #638454,0 0 10px #fff0a6;pointer-events:none}
 .parcel-layer[hidden],.sealed-parcel[hidden]{display:none}
-#game .sealed-parcel{position:absolute;transform:translate(-50%,-50%) rotate(-5deg);width:clamp(63px,18vw,86px);height:clamp(52px,14vw,66px);padding:0;min-height:0;pointer-events:auto;touch-action:manipulation;cursor:pointer;border:1px solid #965f31;border-radius:7px 8px 10px 8px;background:linear-gradient(90deg,transparent 16%,#216559 16.5%,#3f8b76 25%,#205b4c 26%,transparent 26.5%),linear-gradient(168deg,#fae6ac 0%,#dfb773 62%,#c19555 63%,#c99d61 88%,#af7f45);box-shadow:inset 0 2px 1px #fff3c9,inset -2px -4px 1px #af8149,0 4px 7px #523b2855}
+#game .sealed-parcel{position:absolute;transform:translate(-50%,-50%) rotate(-5deg);width:clamp(63px,18vw,86px);height:clamp(52px,14vw,66px);padding:0;min-height:0;pointer-events:auto;touch-action:none;cursor:pointer;border:1px solid #965f31;border-radius:7px 8px 10px 8px;background:linear-gradient(90deg,transparent 16%,#216559 16.5%,#3f8b76 25%,#205b4c 26%,transparent 26.5%),linear-gradient(168deg,#fae6ac 0%,#dfb773 62%,#c19555 63%,#c99d61 88%,#af7f45);box-shadow:inset 0 2px 1px #fff3c9,inset -2px -4px 1px #af8149,0 4px 7px #523b2855}
 #game .sealed-parcel:focus-visible{outline:3px solid #155951;outline-offset:2px}
 #game .parcel-ticket{
  position:absolute;display:grid;grid-template-columns:1fr auto;grid-template-rows:minmax(0,1fr) 13px;align-items:center;
@@ -1446,6 +1475,28 @@ body.game-shell { gap: 0; }
   transform:translate(-50%,-50%); box-sizing:border-box; width:32px; height:32px;
   border:3px solid #fff9e4; border-radius:50%;
   box-shadow:0 0 0 2px #304c24,0 2px 6px #25371d77;
+}
+
+/* Short landscape screens keep boosters and the tray in separate columns. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #game.game-table {
+    grid-template-columns: clamp(204px, 27%, 230px) minmax(0, 1fr);
+    grid-template-rows: 43px minmax(0, 1fr) auto;
+  }
+  #game.game-table .targets, #game.game-table #playfield { grid-row: 2; }
+  #game.game-table .tray-wrap { grid-column: 2; grid-row: 3; margin: 0 12px 8px 0; }
+  #game.game-table:not(.starter-scene) .tray-wrap { padding-top: 22px; }
+  #game.game-table #board-feedback { height: 22px; }
+  #game.game-table footer, #game.game-table.starter-scene footer {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: end;
+    width: 100%;
+    margin: 0 0 6px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  #game.game-table footer > button { flex: 1 1 0; min-width: 0; min-height: 44px; }
 }
 
 #balance-shelf:not([hidden]) {

@@ -183,6 +183,13 @@ export function parcelView(field, icon, name, notify, project, pickPoint) {
   const closed=closedParcels(state);
   if(!closed.length){notify('包裹都已拆开，继续收齐盘面目标','包裹已开\n收齐目标');return;}
   if(parcelMode==='choice'&&closed.length>1){
+   const buried=closed.map(parcel=>state.config.layout.fans[parcel.lane].findLast(id=>state.items.some(item=>item.id===id)))
+    .find((head,index)=>head!==undefined&&!closed[index].ids.includes(head));
+   if(buried!==undefined){
+    pointTo(buried);
+    notify('先取圈出的散件，露出另一只封签','取圈出散件\n露出封签');
+    return;
+   }
    notify(closed.map(p=>name(p.type)).join('、')+'各拆一包，先后由你选','两包任选\n点封签预览');return;
   }
   if(parcelMode==='picnic'&&closed.length===parcels.length){

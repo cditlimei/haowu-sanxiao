@@ -20,10 +20,18 @@ export function* campaignParcelModes(){
  }
 }
 
+const parcelRevisionSeeds = new Map([
+ [7797,2061253576],
+ [7851,2061254116],
+ [7947,2061255076],
+ [7977,2061255376],
+ [7631,2061250916],
+]);
+
 function parcelEdition(level, seed) {
  const entry=orders.get(level);
  // The revised board supplies its own route while retaining both original seals.
- if(level===7631 && seed===2061250916)return {...entry,seed,opening:[]};
+ if(seed!==undefined&&parcelRevisionSeeds.get(level)===seed)return {...entry,seed,opening:[],reverse:undefined};
  return entry;
 }
 

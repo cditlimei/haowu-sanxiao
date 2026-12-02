@@ -218,6 +218,12 @@ function render(id,record,group){
   const link=node('a');link.href=image.src;link.append(image);info.append(link);
  }
 
+ if(id===2000&&r.main&&r.stallGates){
+  section(info,'双摊怎么开',node('p','收齐三颗梨，左摊暂停，右摊开张，收纳槽里的物件保留。收齐三架玩具直升机后两摊全开。先处理手头的对子，再收甜甜圈。编号1和2是最上排的左、右摊。'));
+  section(info,'手机尺寸实跑',node('p','第1998至2003关连续无道具通关。第2000关26次点选，最高占6格。第2001关回到自由收集，21次点选，最高占3格。'));
+  const image=node('img');image.alt='双摊开关的三个阶段和下一关开局';image.loading='lazy';image.src='shots/play/2000-stalls-5eca6e911383.jpg';image.style.cssText='display:block;width:100%;height:auto';
+  const link=node('a');link.href=image.src;link.append(image);info.append(link);
+ }
  if(id===1800&&r.main&&r.technique==='玩具借位'){
   section(info,'借位和直接拆堆',node('p','开局可以把上排堆顶移到同侧中排，左侧露出相机，右侧露出机器人。也可以直接收集。三路实跑均为37次点选，最高占5格。第1801关回到自由收集，18次收齐、最高占2格。'));
   const image=node('img');image.alt='左侧和右侧借位的手机实跑';image.loading='lazy';image.src='shots/play/1800-borrow-367ac1ec404d.jpg';image.style.cssText='display:block;width:100%;height:auto';
@@ -373,7 +379,7 @@ async function load(){
  if(!/^\d+$/.test(raw)||id<1||id>max){statusNode.textContent='请输入 1 至 '+max+' 之间的关号。';return}
  statusNode.textContent='正在读取第 '+id+' 关…';
  try{const index=Math.floor((id-1)/blockSize);let chunk=cache.get(index);
- if(!chunk){const res=await fetch('data/'+([90].includes(index)?'a09f0c96992d-ec0aeba9ec-98ce6b67f8':[90,91,92,93,94,95,96,97,98,99].includes(index)?'a09f0c96992d-ec0aeba9ec-9276c39bcf':[89,90].includes(index)?'a09f0c96992d-ec0aeba9ec-ad35d88b10':[84,85].includes(index)?'a09f0c96992d-ec0aeba9ec-fac1d5abbb':[79,80].includes(index)?'a09f0c96992d-ec0aeba9ec-b6ffb6be9e':[74,75].includes(index)?'a09f0c96992d-ec0aeba9ec-87f61910d2':[69,70].includes(index)?'a09f0c96992d-ec0aeba9ec-4a7729751e':version)+'/'+index+'.json');if(res.status===404&&token===sequence){
+ if(!chunk){const res=await fetch('data/'+([99,100].includes(index)?'a09f0c96992d-ec0aeba9ec-d6d7c6a84d':[90].includes(index)?'a09f0c96992d-ec0aeba9ec-98ce6b67f8':[90,91,92,93,94,95,96,97,98,99].includes(index)?'a09f0c96992d-ec0aeba9ec-9276c39bcf':[89,90].includes(index)?'a09f0c96992d-ec0aeba9ec-ad35d88b10':[84,85].includes(index)?'a09f0c96992d-ec0aeba9ec-fac1d5abbb':[79,80].includes(index)?'a09f0c96992d-ec0aeba9ec-b6ffb6be9e':[74,75].includes(index)?'a09f0c96992d-ec0aeba9ec-87f61910d2':[69,70].includes(index)?'a09f0c96992d-ec0aeba9ec-4a7729751e':version)+'/'+index+'.json');if(res.status===404&&token===sequence){
    const fresh=new URL(location.href);
    if(fresh.searchParams.get('refresh')!==version){fresh.searchParams.set('refresh',version);location.replace(fresh.href);return}
   }

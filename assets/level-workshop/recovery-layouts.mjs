@@ -383,6 +383,7 @@ export function authoredRecovery(config, savedSeed) {
  if(config.variant!==6)return undefined;
  const id=config.id;
  const accepts=offset=>savedSeed===undefined||savedSeed===config.seed+offset;
+ if(id===2000&&accepts(35041000))return {seed:config.seed+35041000,layout:{"piles":[[2,2,29,29,30,15],[11509,45,11509,10961,11509,8],[45,2,8,33,15,0,29],[45,11509,11509,29,33,30],[11199,33,11199,30,11199,0,8],[10961,10961,29,29,11509,0,15]],"route":[0,5,0,3,0,0,2,2,2,5,1,4,4,1,2,2,3,4,4,4,4,4,5,0,0,2],"stallGates":{"left":0,"right":1,"first":15,"second":8}}};
  if(Object.hasOwn(regular1900Layouts,id)&&accepts(35040000))return {seed:config.seed+35040000,layout:regular1900Layouts[id]};
  if(Object.hasOwn(shortRestLayouts,id)&&accepts(35033000))return {seed:config.seed+35033000,layout:shortRestLayouts[id]};
  if(Object.hasOwn(shuffleOffsets,id)&&accepts(35030000))return {seed:config.seed+35030000,offset:shuffleOffsets[id]};

@@ -9,8 +9,10 @@ import {juiceBellView} from './assets/juice-bell-view.mjs?rev=counter569a';
 import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
+import {stallView} from './assets/stall-view.mjs';
+import {closedStallLane} from './assets/two-stall.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=regular1900';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=twoStalls';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceFlavor569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=serveThenReveal';
@@ -18,7 +20,7 @@ import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=juice
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
 import {parcelView} from './assets/parcel-view.mjs?rev=ringTap';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {availableHeads,breakfastBoard,tapeFlipped,stackOrder} from './assets/stack-order.mjs?rev=toyRestack';
+import {availableHeads,breakfastBoard,tapeFlipped,stackOrder} from './assets/stack-order.mjs?rev=twoStalls';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
 import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-surfaces/individual-finish.mjs';
 import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
@@ -39,12 +41,12 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs?rev=partialInstanceUpload';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-geometry.mjs?rev=toyRestack';
+import {buildPile,settlePile} from './pile-geometry.mjs?rev=twoStalls';
 import {preparePileProfile,profileFor} from './pile-profiles.mjs';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,blockedTeaPick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=toyRestack';
+import {createState,pick,blockedTeaPick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=twoStalls';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -424,6 +426,13 @@ function boardItemIcon(type){
  }
  return localizedIcons.get(key);
 }
+const stalls=stallView($('playfield'),boardPoint,boardItemIcon,toast,text=>{
+ if(currentNotice?.text===text){
+  clearTimeout(toastTimer);
+  currentNotice=null;
+  $('toast').style.opacity=0;
+ }
+});
 const parcels=parcelView($('playfield'),boardItemIcon,boardItemName,toast,boardPoint,guidePickPoint);
 const marketBaskets=marketBasketView(scene,$('playfield'),boardItemIcon,boardItemName,toast,boardPoint,()=>{renderDirty=true;});
 const juiceStand=juiceStandView(scene,$('playfield'),camera,boardPoint,boardItemName,boardItemIcon,side=>{
@@ -1554,6 +1563,7 @@ function update(){
   title.textContent='鲜榨果汁摊';
   $('level').replaceChildren(levelNumber,title);
  }else if(state.config.layout?.juiceStand)$('level').textContent='第569关 · 鲜榨果汁摊';
+ if(state.config.layout?.stallGates)$('level').textContent='第'+state.level+'关 · '+state.config.title;
  if(state.config.layout?.stocktake)$('level').textContent='第1300关 · 双路理货';
  if(state.config.layout?.flipRack)$('level').textContent='第'+state.level+'关 · '+state.config.title;
  if(state.config.layout?.teaQueue)$('level').textContent='第1600关 · 茶点接单';
@@ -1569,6 +1579,8 @@ function update(){
  updateToastOrders();
  updateTeaQueue();
  updateFlipRack();
+ stalls.update(state);
+ stalls.position(state,groups,shuffleCount);
  marketBaskets.refresh(state,groups);
  juiceStand.refresh(state,groups);
  juiceBell.refresh(state);
@@ -1980,6 +1992,10 @@ canvas.addEventListener('pointerup',e=>{
    const fans=layout.restack?stackOrder(layout,shuffleCount,false,state.rackSide):layout.fans;
    const fan=fans.find(ids=>ids.includes(under.userData.id));
    const top=fan&&candidates.find(item=>fan.includes(item.userData.id));
+   if(layout.stallGates&&fan===layout.fans[closedStallLane(layout.stallGates,state.collected)]){
+    $('closed-stall').click();
+    return true;
+   }
    if(top){
     if(e.pointerType==='touch' && currentNotice?.pointedId===top.userData.id && parcels.containsMarker(top.userData.id,x,y)){
      select(top.userData.id);
@@ -2197,7 +2213,7 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
- if(state.config.layout?.flipRack){$('toast').style.opacity=0;return;}
+ if(state.config.layout?.flipRack||state.config.layout?.stallGates){$('toast').style.opacity=0;return;}
  if(state.config.layout?.teaQueue){toast('先收亮着的茶点，后面的单可先留两件','先做亮着的单');return;}
  if(state.config.layout?.toastOrders){toast('拿一片吐司和一个煎蛋，再配番茄或牛油果','按菜单各拿一件');return;}
  if(state.config.layout?.balanceShelf){toast('按货签的左右数量取物，两单任选先做','按货签配货');return;}
@@ -2304,6 +2320,7 @@ function resume(){
  juiceBell.refresh(state);
  parcels.refresh(state);
  parcels.position(state,groups);
+ stalls.position(state,groups,shuffleCount);
  lastTime=performance.now();
  if(state.config.layout?.parcels)parcels.showTip(state);
  updateStarterGuide();
@@ -2733,7 +2750,7 @@ const graphicsRecovery=watchGraphics([canvas,iconR.domElement],{
   if(state.status==='playing'&&interruptedJuice())juiceStand.refresh(state,groups);
  }
 });
-function frame(now){if(bowlingFrame){lastTime=now;requestAnimationFrame(frame);return;}if(graphicsRecovery.active){requestAnimationFrame(frame);return;}if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');juiceStand.closePress();clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty||juiceStand.moving)juiceStand.frame(state,groups,now);if(renderDirty){if(coveredHead!==null||nextHead!==null)positionLid();if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
+function frame(now){if(bowlingFrame){lastTime=now;requestAnimationFrame(frame);return;}if(graphicsRecovery.active){requestAnimationFrame(frame);return;}if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');juiceStand.closePress();clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty||juiceStand.moving)juiceStand.frame(state,groups,now);if(renderDirty){if(coveredHead!==null||nextHead!==null)positionLid();if(servingRows.length)positionOrders();parcels.position(state,groups);stalls.position(state,groups,shuffleCount);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
 $('secondary').disabled=true;
 const directEntry=handbookTrial&&requested.get('start')==='1';
 if(directEntry){

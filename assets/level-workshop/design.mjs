@@ -6,7 +6,7 @@ import {toastIngredient,findToastOrder} from '../toast-orders.mjs';
 import {shelfSide} from '../balance-shelf.mjs';
 import {fourteenthHundredDeal} from '../fourteenth-hundred.mjs';
 import {thirteenthHundredDeal} from '../thirteenth-hundred.mjs';
-import {authoredRecovery} from './recovery-layouts.mjs?rev=regular1900';
+import {authoredRecovery} from './recovery-layouts.mjs?rev=twoStalls';
 import {recoveryDeals} from './recovery-deals.mjs?rev=stocktake1300r2';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
@@ -27,6 +27,7 @@ import {thirdHundredDeal,sportsCup} from '../third-hundred.mjs';
 import {secondHundredDeal,marketStage} from '../second-hundred.mjs';
 import {stageByLane,relayStage} from '../stage-relay.mjs';
 import {firstHundredDeal,picnic} from '../front-century.mjs';
+import {closedStallLane} from '../two-stall.mjs';
 import {withParcelPlan} from '../parcel-orders.mjs?rev=seal15946';
 import {curveOffset} from './curve-offsets.mjs?rev=opening25';
 import {LEVELS} from '../../data/levels.mjs';
@@ -1627,8 +1628,8 @@ export function design(config,...options){
  if(!thirteenth&&hasShortRest(config)&&(!options.length||options[14]))plan=shortRestPlan(plan,config,options[15]);
  const revision=!options.length?(thirteenth?.layout?undefined:authoredRecovery(config)):options[16];
  if(revision?.layout){
-  const {piles,route}=revision.layout;
-  plan={...plan,piles:piles.map(pile=>[...pile]),route:[...route]};
+  const {piles,route,stallGates}=revision.layout;
+  plan={...plan,...(stallGates?{stallGates}:{}),piles:piles.map(pile=>[...pile]),route:[...route]};
  }else if(revision)plan=reshapeRegularRecovery(plan,config.seed+revision.offset);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
  return options.length?plan:withParcelPlan(config,plan);
@@ -1699,6 +1700,7 @@ function standardDesign(config,tuned){
 }
 export function createPlay(d){return {piles:d.piles.map(s=>[...s]),...(d.juiceStand?{juicePours:[]}:{}),...(d.balanceShelf?{shelfHeld:{}}:{}),tray:[...(d.initialTray??[])],sets:0,collected:{},used:false,status:'playing'};}
 function sealedCount(p,d,i){
+ if(closedStallLane(d.stallGates,p.collected)===i)return p.piles[i].length;
  if(d.juiceStand&&closedJuiceTrays(p,d.juiceStand).some(t=>t.lane===i))return p.piles[i].length;
  if(d.stageRelay && stageByLane[i]!==relayStage(p.sets,p.piles.map(pile=>pile.length>0)))return p.piles[i].length;
  const orders=d.market?.baskets??d.parcels;

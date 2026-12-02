@@ -4,12 +4,13 @@ import {fullShelfSide,shelfCandidates} from './assets/balance-shelf.mjs';
 import {phraseMembers} from './assets/ninth-hundred.mjs';
 import {coveredBoard} from './assets/eighth-hundred.mjs?rev=rotating800a';
 import {bellPlan} from './assets/juice-bell.mjs';
+import {closedStallLane} from './assets/two-stall.mjs';
 import {closedJuiceTrays} from './assets/juice-stand.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {kitMembers} from './assets/ball-kit.mjs';
 import {relayItems} from './assets/stage-relay.mjs';
-import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=toyRestack';
+import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=twoStalls';
 import {getLevel,ITEMS} from './data/levels.mjs';
 import {closedParcels,sealedIds} from './assets/parcel-orders.mjs?rev=marketPilot1';
 function windStalled(s){return s.config.layout?.balloons&&availableHeads(s).size===0;}
@@ -105,7 +106,7 @@ export function vacuum(s){
  for(const type of targets){
   if(type===undefined)continue;
   result=collectTriple(s,type);
-  if(result||(!s.config.layout?.carousel&&!s.config.layout?.juiceStand&&!s.config.layout?.market?.baskets.length&&!s.config.layout?.balloons&&!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast&&!s.config.layout?.balanceShelf&&!s.config.layout?.toastOrders&&!s.config.layout?.teaQueue))break;
+  if(result||(!s.config.layout?.carousel&&!s.config.layout?.juiceStand&&!s.config.layout?.stallGates&&!s.config.layout?.market?.baskets.length&&!s.config.layout?.balloons&&!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast&&!s.config.layout?.balanceShelf&&!s.config.layout?.toastOrders&&!s.config.layout?.teaQueue))break;
  }
  if(result)s.uses.hint--;
  return result;
@@ -156,9 +157,11 @@ function collectTriple(s,type,preferredId){
  const gates=s.config.layout;
  const sealed=gates?.parcels||gates?.market?.baskets.length||gates?.juiceStand?sealedIds(s):null;
  if(gates?.juiceStand)for(const tray of closedJuiceTrays(s))for(const id of tray.ids)sealed.add(id);
+ const closedLane=closedStallLane(gates?.stallGates,s.collected);
+ const blockedStall=closedLane===null?null:new Set(gates.fans[closedLane]);
  const active=s.config.layout?.stageRelay?relayItems(s):null;
  const lid=gates?.carousel?coveredBoard(s)?.pieces:null;
- const candidates=s.items.filter(item=>item.type===type&&!lid?.includes(item.id)&&!sealed?.has(item.id)&&(!active||active.has(item.id)));
+ const candidates=s.items.filter(item=>item.type===type&&!lid?.includes(item.id)&&!sealed?.has(item.id)&&!blockedStall?.has(item.id)&&(!active||active.has(item.id)));
  if(preferredId!==undefined)candidates.sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));
  const fromBoard=shelfCandidates(s,type,candidates,preferredId).slice(0,3-fromTray.length);
  if(fromBoard.length+fromTray.length!==3)return null;

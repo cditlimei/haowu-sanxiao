@@ -13,7 +13,7 @@ import {stageForState} from './assets/stage-relay.mjs';
 import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=flipRack1700c';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceFlavor569';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceFlavor569';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=serveThenReveal';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=juiceMatch';
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
 import {parcelView} from './assets/parcel-view.mjs?rev=ringTap';

@@ -136,7 +136,14 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
  const hint=document.createElement('b'),progress=document.createElement('span');
  progress.className='juice-progress';progress.setAttribute('aria-hidden','true');
  const fruit=Array.from({length:3},()=>progress.appendChild(document.createElement('img')));
- status.append(hint,progress);field.before(status);
+ const handoffIcon=document.createElement('img');handoffIcon.className='juice-handoff-icon';handoffIcon.alt='';handoffIcon.hidden=true;
+ status.append(handoffIcon,hint,progress);field.before(status);
+ function showHandoff(type,phase){
+  if(type===undefined){handoffIcon.hidden=true;delete status.dataset.handoff;return;}
+  const image=icon(type);
+  if(handoffIcon.getAttribute('src')!==image)handoffIcon.src=image;
+  handoffIcon.hidden=false;status.dataset.handoff=phase;
+ }
  const cues=juiceStandCues(layer,project);
  const focus=document.createElement('i');focus.className='juice-item-focus';focus.hidden=true;layer.append(focus);
  const toggle=document.createElement('button');toggle.id='bell-guide-toggle';toggle.type='button';
@@ -187,7 +194,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   const actionText=document.createTextNode('');action.append(actionText);
   if(recipe){
    const preview=document.createElement('img');preview.alt='';preview.src=icon(tray.revealType);
-   contents.className='covered-item-preview';contents.replaceChildren(preview,'盘下的'+shortName(tray));
+   contents.className='covered-item-preview';contents.replaceChildren(preview,'移盘后取'+shortName(tray));
    const ingredient=document.createElement('img');
    ingredient.alt='';ingredient.src=icon(recipe.type);ingredient.className='juice-ingredient';
    action.prepend(ingredient);actionText.data=recipe.juice;button.style.setProperty('--recipe',recipe.dark);
@@ -219,6 +226,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
   return {model,button,action,actionText,liquid,origin:new THREE.Vector3(),start:0};
  }
  function updateStatus(state,stand){
+  showHandoff();
   guide=juiceGuide(state,stand,shortName,preferredSide);
   status.dataset.guided=String(guided);
   const neutral={orange:'凑齐 3 个橘子榨汁',uncover:'凑齐 3 个橘子榨汁',space:'留意最后一个收纳格',finish:'收齐清单上的物件'};
@@ -263,6 +271,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     revealedLabel.hidden=false;revealedLabel.textContent='取'+shortName(uncovered);
     if(!readyJuiceTrays(state,stand).length){
      message=(uncovered.side==='left'?'左盘':'右盘')+'已移开，点桌上的'+shortName(uncovered);
+     showHandoff(uncovered.revealType,'pick');
     }
    }
   }
@@ -397,14 +406,22 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
    v.model.visible=active;
    if(v.start){
     const recipe=recipes[tray.recipe];
-    const t=THREE.MathUtils.clamp((now-v.start)/(reduced.matches?1:recipe?920:1540),0,1);
+    const t=THREE.MathUtils.clamp((now-v.start)/(reduced.matches?1:recipe?1020:1540),0,1);
     const side=tray.side==='left'?'左':'右';
     if(recipe){
-     v.cupTravel=THREE.MathUtils.smoothstep(t,.12,.94);
-     slideTray(v,side,THREE.MathUtils.smoothstep(t,.28,1));
-     setHint('carrying',recipe.juice+'已出杯，'+side+'盘下是'+shortName(tray));
+     // Dock the drink before moving the saucer so the two destinations stay distinct.
+     v.cupTravel=THREE.MathUtils.smoothstep(t,0,.55);
+     slideTray(v,side,THREE.MathUtils.smoothstep(t,.60,1));
+     if(t>=.55&&!v.cupLanded){v.cupLanded=true;if(active)onCupLanded();}
+     if(t<.60){
+      showHandoff(recipe.type,tray.recipe);
+      setHint('carrying',recipe.juice+'出杯，送到榨汁机旁');
+     }else{
+      showHandoff(tray.revealType,'pick');
+      setHint('carrying','空托盘移开，露出'+shortName(tray));
+     }
     }else pourFromJug(v,side,t);
-    if(t>=1){if(recipe&&active)onCupLanded();discard(v);views.delete(tray.side);updateStatus(state,stand);}
+    if(t>=1){discard(v);views.delete(tray.side);updateStatus(state,stand);}
     invalidate();continue;
    }
    if(!item){v.model.visible=false;continue;}

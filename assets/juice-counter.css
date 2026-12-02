@@ -572,3 +572,14 @@ body:has(#game.juice-counter) {
 #game #modal.victory .dialog:has(#victory-items canvas) #modal-levels {bottom:max(1%,env(safe-area-inset-bottom))}
 
 @media(prefers-reduced-motion:no-preference){#victory-items canvas{animation:reward-land .42s ease-out backwards;animation-delay:var(--entry-delay)}}
+
+#game #juice-status .juice-handoff-icon {
+  flex: 0 0 21px;
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+}
+#game #juice-status .juice-handoff-icon[hidden] {display:none}
+#game.juice-counter #juice-status[data-handoff="orange"] b {color:#934000}
+#game.juice-counter #juice-status[data-handoff="berry"] b {color:#941631}
+#game.juice-counter #juice-status[data-handoff="pick"] b {color:#275844}

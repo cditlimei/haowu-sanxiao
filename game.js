@@ -2088,7 +2088,11 @@ function updateConfiguration(){
  setBoardTools(false);
 }
 
-function modal(title,text,primary,fn,secondary=false){if(state.level===1)updateStarterGuide();$('next-table').hidden=true;$('modal-levels').hidden=false;$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
+function modal(title,text,primary,fn,secondary=false){
+ closeRetryBoard();
+ $('modal').classList.remove('retry-summary');
+ $('retry-review').hidden=true;
+ if(state.level===1)updateStarterGuide();$('next-table').hidden=true;$('modal-levels').hidden=false;$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
 function finishOpening(){
  // Asset preparation and falling objects may finish behind the level menu.
  if(levelMenuReturn){
@@ -2144,6 +2148,7 @@ function enterBowling(){
 }
 let loadingEpoch=0;
 async function start(l=1,variant,keepCover=false){
+ closeRetryBoard();
  const epoch=++loadingEpoch;
  shownUndoLesson=false;
  if(bowlingFrame){bowlingFrame.remove();bowlingFrame=null;delete window.connectBowling;$('game').inert=false;}
@@ -2342,6 +2347,33 @@ function nextRoundLabel(next){
  const action=challenge?'挑战开局':pace==='缓冲'?'轻松收集':'继续收集';
  return '第 '+next+' 关 · '+action;
 }
+let retryReviewNodes=[];
+function closeRetryBoard(restoreResult=false){
+ if($('retry-board').hidden)return;
+ $('retry-board').hidden=true;
+ for(const entry of retryReviewNodes)entry.inert=false;
+ retryReviewNodes=[];
+ if(restoreResult){
+  $('modal').hidden=false;
+  $('retry-review').focus();
+ }
+}
+$('retry-review').onclick=()=>{
+ const modal=$('modal'),bar=$('retry-board'),footer=bar.parentElement;
+ const regions=[...$('game').children].filter(node=>node!==modal&&node!==footer&&!node.matches('.tray-wrap'));
+ retryReviewNodes=[...regions,...footer.querySelectorAll(':scope > button')].filter(node=>!node.inert);
+ for(const entry of retryReviewNodes)entry.inert=true;
+ modal.hidden=true;
+ bar.hidden=false;
+ $('retry-back').focus();
+};
+$('retry-back').onclick=()=>closeRetryBoard(true);
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!$('retry-board').hidden){
+  event.preventDefault();
+  closeRetryBoard(true);
+ }
+});
 function showRetryDetails(){
  const timedOut=state.status==='timeout';
  const held=new Map();
@@ -2443,6 +2475,8 @@ function showResult(firstClear=false){
   showMarketStall(stallReceipt,$('modal'),$('tray').getBoundingClientRect());
  }else{
   applyCoverTitle();
+  $('modal').classList.add('retry-summary');
+  $('retry-review').hidden=false;
   if(!(state.status==='lost'&&state.config.layout?.balloons&&state.tray.length<state.config.capacity))showRetryDetails();
  }
 

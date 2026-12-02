@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>好物三消</title><link rel="icon" href="assets/real-surfaces/tool-hint.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lime-theme.css?rev=toyRestack6"><link rel="stylesheet" href="assets/juice-counter.css?rev=matchTrayFruit"><link rel="stylesheet" href="assets/stall-orders.css"><script type="importmap">{"imports":{"./data/levels.mjs":"./data/levels.mjs?rev=opening25","three":"./node_modules/three/build/three.module.js"}}</script>
-<link rel="modulepreload" href="./game.js?rev=stocktake1300r2&amp;onboard=2&amp;nextTable=3&amp;entry=1&amp;balance=2&amp;toast=4&amp;juice=juiceFlavor569&amp;milestones=1&amp;tea=3&amp;rack=3&amp;upload=1&amp;audio=1&amp;serve=1&amp;borrow=1&amp;toy=2&amp;pace=1900&amp;skate=1&amp;juiceSlots=1&amp;stalls=1&amp;pace2100=1&amp;pace2200=1&amp;pace2300=1&amp;pace6000=1&amp;pace7500=1">
+<link rel="modulepreload" href="./game.js?rev=stocktake1300r2&amp;onboard=2&amp;nextTable=3&amp;entry=1&amp;balance=2&amp;toast=4&amp;juice=juiceFlavor569&amp;milestones=1&amp;tea=3&amp;rack=3&amp;upload=1&amp;audio=1&amp;serve=1&amp;borrow=1&amp;toy=2&amp;pace=1900&amp;skate=1&amp;juiceSlots=1&amp;stalls=1&amp;pace2100=1&amp;pace2200=1&amp;pace2300=1&amp;pace6000=1&amp;pace7500=1&amp;lateCampaign=1">
 <link rel="modulepreload" href="./node_modules/three/build/three.core.js">
 <link rel="modulepreload" href="./solid-items.mjs">
 <link rel="modulepreload" href="./data/detailed-levels.mjs">
@@ -119,7 +119,7 @@ function clearModuleRetry(){
  if(!history.state?.[retryKey])return;
  const entry={...history.state};delete entry[retryKey];history.replaceState(entry,'');
 }
-import('./game.js?rev=stocktake1300r2&onboard=2&nextTable=3&entry=1&balance=2&toast=4&juice=juiceFlavor569&milestones=1&tea=3&rack=3&upload=1&audio=1&serve=1&borrow=1&toy=2&pace=1900&skate=1&juiceSlots=1&stalls=1&pace2100=1&pace2200=1&pace2300=1&pace6000=1&pace7500=1').then(clearModuleRetry,error=>{
+import('./game.js?rev=stocktake1300r2&onboard=2&nextTable=3&entry=1&balance=2&toast=4&juice=juiceFlavor569&milestones=1&tea=3&rack=3&upload=1&audio=1&serve=1&borrow=1&toy=2&pace=1900&skate=1&juiceSlots=1&stalls=1&pace2100=1&pace2200=1&pace2300=1&pace6000=1&pace7500=1&lateCampaign=1').then(clearModuleRetry,error=>{
  const fetchFailed=error instanceof TypeError&&/failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|load failed/i.test(error.message);
  if(fetchFailed&&navigator.onLine&&!history.state?.[retryKey]){
   try{

@@ -372,7 +372,7 @@ async function load(){
  if(!/^\d+$/.test(raw)||id<1||id>max){statusNode.textContent='请输入 1 至 '+max+' 之间的关号。';return}
  statusNode.textContent='正在读取第 '+id+' 关…';
  try{const index=Math.floor((id-1)/blockSize);let chunk=cache.get(index);
- if(!chunk){const res=await fetch('data/'+([90,91,92,93,94,95,96,97,98,99].includes(index)?'a09f0c96992d-ec0aeba9ec-9276c39bcf':[89,90].includes(index)?'a09f0c96992d-ec0aeba9ec-ad35d88b10':[84,85].includes(index)?'a09f0c96992d-ec0aeba9ec-fac1d5abbb':[79,80].includes(index)?'a09f0c96992d-ec0aeba9ec-b6ffb6be9e':[74,75].includes(index)?'a09f0c96992d-ec0aeba9ec-87f61910d2':[69,70].includes(index)?'a09f0c96992d-ec0aeba9ec-4a7729751e':version)+'/'+index+'.json');if(res.status===404&&token===sequence){
+ if(!chunk){const res=await fetch('data/'+([90].includes(index)?'a09f0c96992d-ec0aeba9ec-98ce6b67f8':[90,91,92,93,94,95,96,97,98,99].includes(index)?'a09f0c96992d-ec0aeba9ec-9276c39bcf':[89,90].includes(index)?'a09f0c96992d-ec0aeba9ec-ad35d88b10':[84,85].includes(index)?'a09f0c96992d-ec0aeba9ec-fac1d5abbb':[79,80].includes(index)?'a09f0c96992d-ec0aeba9ec-b6ffb6be9e':[74,75].includes(index)?'a09f0c96992d-ec0aeba9ec-87f61910d2':[69,70].includes(index)?'a09f0c96992d-ec0aeba9ec-4a7729751e':version)+'/'+index+'.json');if(res.status===404&&token===sequence){
    const fresh=new URL(location.href);
    if(fresh.searchParams.get('refresh')!==version){fresh.searchParams.set('refresh',version);location.replace(fresh.href);return}
   }

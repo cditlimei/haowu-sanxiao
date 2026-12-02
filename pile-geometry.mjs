@@ -45,7 +45,8 @@ export function buildPile(items,config,shuffle=0,presentation={},profile=null){
   }
   // Ordinary deep piles share the same tray. Keep a visible aisle between
   // them while preserving the full face size and the contact settling below.
-  const authoredPositions=layout.parcels||layout.market||layout.juiceStand||layout.stallGates
+  const parcelDesign=layout.parcels&&!['choice','sequence'].includes(layout.parcelMode);
+  const authoredPositions=parcelDesign||layout.market||layout.juiceStand||layout.stallGates
    ||layout.stageRelay||layout.flipRack||layout.restack||layout.balanceShelf||layout.breakfast
    ||layout.carousel||layout.tapeTrigger!==undefined||layout.balloons;
   const deepTable=!authoredPositions&&fans.some(fan=>fan.length>=9);

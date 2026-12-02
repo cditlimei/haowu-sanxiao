@@ -1,4 +1,4 @@
-import {recoveryDeals} from './recovery-deals.mjs?rev=freeChoice24';
+import {recoveryDeals} from './recovery-deals.mjs?rev=freeChoiceBranches';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';
@@ -573,38 +573,115 @@ const restShuffleOffsets={
  17580:1, 17698:2, 17765:1, 17775:8, 17865:1,
 };
 const previousRecoveryDeals={
+ 1063:[1,4],
+ 1207:[4,0],
+ 1313:[2,2],
+ 1345:[4,0],
  1445:[4,2],
+ 1964:[3,9],
+ 2149:[4,94],
+ 2177:[4,0],
+ 2496:[4,15],
+ 2567:[4,3],
+ 3159:[4,51],
+ 3326:[4,19],
  3476:[4,23],
  4143:[2,3],
  4445:[4,28],
+ 4588:[2,4],
  4621:[2,5],
  4671:[2,12],
+ 4708:[4,0],
+ 4741:[3,27],
+ 4821:[4,3],
+ 4908:[3,25],
  5021:[5,0],
+ 5145:[3,2],
+ 5215:[5,1],
+ 5295:[5,47],
+ 5415:[5,11],
+ 5418:[5,15],
  5545:[5,4],
+ 5644:[3,70],
+ 5676:[5,58],
+ 5842:[5,1],
  5948:[3,0],
+ 6018:[4,3],
+ 6172:[3,0],
+ 6178:[5,11],
+ 6348:[3,5],
  6498:[5,4],
  7218:[5,46],
+ 7298:[4,11],
  7735:[5,37],
+ 7895:[3,45],
+ 8062:[3,0],
  8152:[5,2],
  8225:[5,8],
  8245:[5,24],
  8265:[5,0],
  8562:[3,0],
+ 8612:[5,4],
+ 8972:[5,0],
  9322:[5,0],
+ 9325:[5,5],
+ 9642:[5,3],
+ 9828:[5,2],
  10325:[4,6],
  10405:[4,10],
+ 10798:[4,0],
+ 10848:[5,8],
+ 11078:[5,0],
+ 11222:[5,12],
  11265:[5,0],
+ 11378:[5,7],
  11652:[5,4],
+ 11732:[5,2],
+ 11748:[5,307],
+ 12092:[5,1],
+ 12395:[5,0],
+ 12508:[5,58],
  12518:[4,1],
  12612:[5,2],
+ 12855:[4,0],
  13796:[5,6],
+ 13977:[3,1],
  14309:[5,0],
+ 14628:[4,36],
  14783:[3,0],
+ 14973:[5,0],
+ 15197:[5,188],
+ 15270:[4,7],
+ 15413:[5,9],
+ 15570:[5,3],
+ 15637:[5,7],
  16437:[5,64],
  16973:[5,171],
 };
 export function previousRecoveryDeal(config){
  return config.variant===6?previousRecoveryDeals[config.id]:undefined;
+}
+const intermediateRecoveryDeals={
+ 3326:[4,27],
+ 4708:[4,10],
+ 4821:[4,1110],
+ 5145:[3,52],
+ 5415:[5,1608],
+ 6348:[3,215],
+ 7895:[1,1612],
+ 9325:[5,106],
+ 11748:[5,2683],
+ 14628:[4,56],
+ 15197:[5,2558],
+ 15270:[4,7636],
+};
+export function recoveryEdition(config,savedSeed){
+ const first=previousRecoveryDeal(config);
+ const intermediate=config.variant===6?intermediateRecoveryDeals[config.id]:undefined;
+ const firstSeed=config.seed+35027000,secondSeed=config.seed+35028000;
+ if(first&&savedSeed===firstSeed)return {seed:firstSeed,deal:first};
+ if(intermediate&&savedSeed===secondSeed)return {seed:secondSeed,deal:intermediate};
+ return {seed:intermediate?config.seed+35029000:first?secondSeed:firstSeed};
 }
 function shortRestPlan(plan,config,deal=recoveryDeals[config.id]){
  const remaining=new Map(plan.goals.map(g=>[g.type,g.count]));

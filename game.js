@@ -2206,6 +2206,13 @@ function showLevelTip(){
 }
 
 async function prepareRoundAssets(){
+ // Preparing the audio device can block the UI thread on the first use.
+ // Allocate it while the board assets are loading. Playback still starts on input.
+ if(sound&&!audio)setTimeout(()=>{
+  if(sound&&!audio&&!document.hidden){
+   try{audio=new (window.AudioContext||window.webkitAudioContext)();}catch{}
+  }
+ },0);
  const recipes=state.config.inventory.map(({type})=>materialIdentity(type));
  await Promise.all([usesPileLayout()&&preparePileProfile(pileConfig(),usesLimeReference()),prepareSurfaces(),...recipes.map(({appearance,lookId,fruit})=>
   fruit?fruit.prepare():prepareIndividualAtlas(lookId))]);

@@ -1,3 +1,5 @@
+import {toastRecipes,toastServings} from './assets/toast-orders.mjs';
+import {fullShelfSide,shelfProgress} from './assets/balance-shelf.mjs';
 import {duetView,drumBeat} from './assets/duet-view.mjs';
 import {coveredBoard} from './assets/eighth-hundred.mjs?rev=rotating800a';
 import {watchGraphics} from './assets/graphics-recovery.mjs?rev=pressResume1';
@@ -6,10 +8,10 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=stocktake1300r2';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=toast1500';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
-import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceCupMatch569';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceCupMatch569';
+import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceFlavor569';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceFlavor569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=juiceMatch';
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
 import {parcelView} from './assets/parcel-view.mjs?rev=ringTap';
@@ -23,8 +25,8 @@ import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs?rev=snowEdge';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
-import {createTrayMatchFeedback} from './assets/tray-match-feedback.mjs?rev=starterTray';
-import {captureRound,restoreRound} from './round-save.mjs?rev=smallSave';
+import {createTrayMatchFeedback} from './assets/tray-match-feedback.mjs?rev=toast1500';
+import {captureRound,restoreRound} from './round-save.mjs?rev=toast1500';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
@@ -35,12 +37,12 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs?rev=retain-batches1';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-geometry.mjs?rev=snowFan';
+import {buildPile,settlePile} from './pile-geometry.mjs?rev=balance1400a';
 import {preparePileProfile,profileFor} from './pile-profiles.mjs';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=music900a';
+import {createState,pick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=toast1500';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -1301,6 +1303,67 @@ function voiceFeedback(type,phrase){
   (phrase??[type]).forEach((note,i)=>drumBeat(audio,note===state.config.layout.duet[0],audio.currentTime+i*.15));
  }catch{}
 }
+function updateToastOrders(){
+ const menu=$('toast-orders'),active=Boolean(state.config.layout?.toastOrders);
+ menu.hidden=!active;
+ if(!active){menu.replaceChildren();return;}
+ if(!menu.children.length){
+  for(const recipe of toastRecipes){
+   const card=document.createElement('div');card.className='toast-ticket';card.dataset.recipe=recipe.key;
+   const label=document.createElement('strong');label.textContent=recipe.name;
+   const count=document.createElement('b'),parts=document.createElement('div');parts.className='toast-parts';
+   for(const [index,type] of recipe.types.entries()){
+    if(index){const plus=document.createElement('span');plus.textContent='+';plus.setAttribute('aria-hidden','true');parts.append(plus);}
+    const icon=new Image();updateItemImage(icon,type);parts.append(icon);
+   }
+   card.append(label,count,parts);menu.append(card);
+  }
+  const remainder=document.createElement('div');remainder.className='toast-stool';
+  const stool=new Image();updateItemImage(stool,32);
+  remainder.append(stool,document.createElement('b'));menu.append(remainder);
+ }
+ for(const [index,recipe] of toastRecipes.entries()){
+  const card=menu.children[index],count=toastServings(recipe,state.collected);
+  const arrived=Number(card.dataset.served??0)<count;
+  card.dataset.served=count;card.children[1].textContent=count+'/2';
+  for(const [i,type] of recipe.types.entries()){
+   card.lastElementChild.children[2*i].classList.toggle('toast-held',count===2||state.tray.some(item=>item.type===type));
+  }
+  if(arrived&&!reduceMotion.matches)card.animate([
+   {transform:'scale(1)',boxShadow:'0 0 0 1px #f8e6a7'},
+   {transform:'scale(1.04)',boxShadow:'0 0 0 4px #eba92f88'},
+   {transform:'scale(1)',boxShadow:'0 0 0 0 #eba92f00'},
+  ],{duration:500,easing:'ease-out'});
+ }
+ const stool=settledGoalRemaining(state,32);
+ menu.lastElementChild.lastElementChild.textContent=stool?'×'+stool:'✓';
+}
+
+function updateBalanceShelf(){
+ const panel=$('balance-shelf'),orders=$('shelf-orders');
+ const quotas=state.config.layout?.balanceShelf;
+ panel.hidden=orders.hidden=!quotas;
+ if(!quotas){orders.replaceChildren();return;}
+ for(const [index,{type}] of state.goals.filter(goal=>quotas[goal.type]).entries()){
+  const quota=quotas[type];
+  let ticket=orders.children[index];
+  if(!ticket){
+   ticket=document.createElement('div');
+   ticket.className='shelf-ticket';
+   const icon=new Image();icon.alt='';icon.src=boardItemIcon(type);
+   ticket.append(icon,document.createElement('span'));
+   orders.append(ticket);
+  }
+  const remaining=settledGoalRemaining(state,type);
+  const held=shelfProgress(state,type);
+  const orderName=boardItemName(type);
+  const description=remaining===0?orderName+'已送齐':`左 ${held[0]}/${quota[0]}　右 ${held[1]}/${quota[1]}`;
+  ticket.classList.toggle('filled',remaining===0);
+  ticket.setAttribute('aria-label',orderName+' '+description);
+  if(ticket.lastElementChild.textContent!==description)ticket.lastElementChild.textContent=description;
+ }
+}
+
 function update(){
  musicDesk.refresh(state);
  const cover=state.config.layout?.carousel?coveredBoard(state):null;
@@ -1364,12 +1427,16 @@ function update(){
   $('level').replaceChildren(levelNumber,title);
  }else if(state.config.layout?.juiceStand)$('level').textContent='第569关 · 鲜榨果汁摊';
  if(state.config.layout?.stocktake)$('level').textContent='第1300关 · 双路理货';
+ if(state.config.layout?.toastOrders)$('level').textContent='第1500关 · 双色吐司铺';
+ if(state.config.layout?.balanceShelf)$('level').textContent='第1400关 · 双仓配货';
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
  $('game').classList.toggle('vinyl-lesson',Boolean(state.config.vinyl));
  $('game').classList.toggle('starter-scene',state.level===1);
  updateTimer();
  if(!juiceBell.busy){updateGoals();updateTray();}
  updateStarterGuide();
+ updateBalanceShelf();
+ updateToastOrders();
  marketBaskets.refresh(state,groups);
  juiceStand.refresh(state,groups);
  juiceBell.refresh(state);
@@ -1626,6 +1693,15 @@ function syncChainButtons(){
 let shownUndoLesson=false;
 function select(id){
  if(juiceStand.covers(id))return;
+ if(state.config.layout?.balanceShelf){
+  const item=state.items.find(piece=>piece.id===id);
+  const filled=item?fullShelfSide(state,item):null;
+  if(filled!==null){
+   const missing=filled===0?'右仓':'左仓',name=boardItemName(item.type);
+   toast('这边够了，去'+missing+'取'+name,'去'+missing+'找同款');
+   return;
+  }
+ }
  if(state.config.layout?.chainStacks&&starArmed){
   const result=clearStarStack(state,id);
   if(!result){
@@ -1646,7 +1722,7 @@ function select(id){
   starArmed=false;
   const feedback=Promise.all(result.fromBoard.map((item,i)=>removeToTray(item,i,result.served?$('breakfast').firstElementChild:traySlots[i])));
   layout();pileInstances.rebuild(groups.values());syncChainButtons();
-  if(result.phrase)voiceFeedback(result.type,result.phrase);else beep(true);toast(result.phrase?'三拍合奏！':result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':'连消！收齐三个'+boardItemName(result.type));finishAction(feedback);return;
+  if(result.phrase)voiceFeedback(result.type,result.phrase);else beep(true);toast(result.toastOrder?result.toastOrder+'上桌！':result.phrase?'三拍合奏！':result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':'连消！收齐三个'+boardItemName(result.type));finishAction(feedback);return;
  }
  const priorTray=state.tray.slice();
  const slot=priorTray.length;
@@ -1680,9 +1756,11 @@ function select(id){
    &&result.item.type!==state.config.layout?.tapeTrigger&&!reduceMotion.matches&&!document.hidden;
  let trio=null;
  if(simpleMatch){
-  const members=priorTray.flatMap((item,index)=>item.type===result.item.type?[{id:item.id,index}]:[]);
-  members.push({id:result.item.id,index:slot});
-  if(members.length===3)trio=trayMatches.play(members,traySlots,flights,boardItemIcon(result.item.type),state.level===1);
+  const members=priorTray.flatMap((item,index)=>(result.toastMembers?result.toastMembers.includes(item):item.type===result.item.type)?[{id:item.id,index,...(result.toastOrder?{icon:boardItemIcon(item.type)}:{})}]:[]);
+  members.push({id:result.item.id,index:slot,...(result.toastOrder?{icon:boardItemIcon(result.item.type)}:{})});
+  const recipe=result.toastOrder&&toastRecipes.find(recipe=>recipe.name===result.toastOrder);
+  const plated=recipe?$('toast-orders').querySelector('[data-recipe="'+recipe.key+'"]'):null;
+  if(members.length===3)trio=trayMatches.play(members,traySlots,flights,boardItemIcon(recipe?35:result.item.type),state.level===1,plated);
  }
  layout();
  pileInstances.rebuild(groups.values());
@@ -1695,7 +1773,7 @@ function select(id){
   lastMatch=performance.now();
   if(deliveredBasket||pressedFruit)return;
   if(round.level!==1){
-   $('combo').textContent=result.phrase?(result.phrase[0]===state.config.layout.duet[0]?'咚 · 咚 · 沙':'沙 · 沙 · 咚'):result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
+   $('combo').textContent=result.toastOrder?result.toastOrder+'上桌！':result.phrase?(result.phrase[0]===state.config.layout.duet[0]?'咚 · 咚 · 沙':'沙 · 沙 · 咚'):result.served?'早餐出单！':result.item.type===round.config.layout?.tapeTrigger?'翻到 B 面！':result.kitScored?'三球配齐，得一分！':combo>1?`${combo} 连消！`:'三个一组！';
    $('combo').classList.remove('show');
    void $('combo').offsetWidth;
    $('combo').classList.add('show');
@@ -1835,7 +1913,7 @@ function updateConfiguration(){
   new Option(config.introSequence?(config===variants[0]?config.title:'上版连续挑战'):config.detailed?'资料配置 '+config.variant:variants[0].introSequence?config.title:config.referenceOnly?'录像计数 · 立体盘面':'录像参考',config.variant??0)));
  options.value=state.config.variant??0;
  const canSwitch=variants.length>1;
- const canZoom=usesPileLayout();
+ const canZoom=usesPileLayout()&&!state.config.layout?.balanceShelf;
  $('quick-zoom').hidden=!canZoom||state.config.inventory.reduce((count,item)=>count+item.count,0)<60;
  const hasReference=false;
  $('board-controls').hidden=!(canSwitch||canZoom||hasReference);
@@ -1970,6 +2048,8 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
+ if(state.config.layout?.toastOrders){toast('拿一片吐司和一个煎蛋，再配番茄或牛油果','按菜单各拿一件');return;}
+ if(state.config.layout?.balanceShelf){toast('按货签的左右数量取物，两单任选先做','按货签配货');return;}
  if(state.config.layout?.duet){toast('先选主奏：两只拨浪鼓配一只沙锤，或反过来');return;}
  if(state.config.layout?.carousel){toast('每消一组，玻璃餐罩就顺时针移到下一盘','消一组\n餐罩移位');return;}
  if(state.config.layout?.juiceStand){
@@ -2149,7 +2229,9 @@ function showResult(firstClear=false){
   const fair=state.config.layout?.stageRelay;
   $('modal-title').textContent=state.config.layout?.breakfast?'早餐出齐啦！':state.config.layout?.balloons?'游园好物收齐啦！':state.config.layout?.shelfKeys?'礼物包好啦！':state.config.layout?.tapeTrigger!==undefined?'双面录制完成！':state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
   $('modal-text').textContent=state.config.layout?.breakfast?'五百关达成 · 三份早餐已上桌':state.config.layout?.balloons?'七百关达成 · 气球游园会圆满收场':state.config.layout?.shelfKeys?'六百关达成 · 礼物打包完毕':state.config.layout?.tapeTrigger!==undefined?'四百关达成 · A、B 两面收录完成':state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
-  if(state.config.layout?.duet){$('modal-title').textContent='两句合奏完成！';$('modal-text').textContent='九百关达成 · 鼓沙合奏';}
+  if(state.config.layout?.toastOrders){$('modal-title').textContent='四份吐司上桌！';$('modal-text').textContent='番茄蛋与牛油果蛋吐司各两份';}
+  if(state.config.layout?.balanceShelf){$('modal-title').textContent='双仓配齐！';$('modal-text').textContent='第 1400 关 · 两边货单全部送达';}
+ if(state.config.layout?.duet){$('modal-title').textContent='两句合奏完成！';$('modal-text').textContent='九百关达成 · 鼓沙合奏';}
   if(state.config.layout?.carousel){$('modal-title').textContent='旋转餐台收齐啦！';$('modal-text').textContent='八百关达成 · 旋转餐罩';}
   if(state.config.layout?.juiceStand&&state.juiceBellGroups){
    const groups=state.juiceBellGroups;
@@ -2270,7 +2352,7 @@ $('hint').onclick=()=>{
  layout();
  pileInstances.rebuild(groups.values());
  if(result.phrase)voiceFeedback(result.type,result.phrase);else beep(true);
- toast(result.phrase?'三拍合奏！':result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':`已收走一组${boardItemName(result.type)}`);
+ toast(result.toastOrder?result.toastOrder+'上桌！':result.phrase?'三拍合奏！':result.served?'早餐已送出！':result.kitScored?'三球配齐，得一分！':`已收走一组${boardItemName(result.type)}`);
  finishAction(feedback);
 };
 $('shuffle').onclick=()=>{if(state.status!=='playing'||state.uses.shuffle===0)return;cancelFlights();state.uses.shuffle--;shuffleCount++;groups=new Map(shuffled([...groups]));layout();update();saveRound();

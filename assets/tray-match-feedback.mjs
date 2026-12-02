@@ -10,7 +10,7 @@ export function createTrayMatchFeedback(root) {
     active = null;
   }
 
-  async function play(members, slots, flights, icon, withinTray=false) {
+  async function play(members, slots, flights, icon, withinTray=false, plated=null) {
     clear();
     const layer = document.createElement('div');
     layer.className = 'tray-match-effect';
@@ -24,11 +24,11 @@ export function createTrayMatchFeedback(root) {
     const step = size * .86;
     const middleX = cells.reduce((sum,r) => sum + r.left + r.width/2, 0) / 3;
     const middleY = withinTray ? cells[0].top + cells[0].height/2 : cells[0].top - size * .53;
-    const pieces = members.map(({id}, n) => {
+    const pieces = members.map(({id,icon:ingredient}, n) => {
       const cell = cells[n];
       const x = middleX + (n-1)*step;
       const piece = new Image();
-      piece.src = icon;
+      piece.src = ingredient ?? icon;
       piece.alt = '';
       piece.className = 'tray-match-piece';
       piece.style.cssText = 'position:absolute;object-fit:contain;pointer-events:none;'
@@ -57,6 +57,33 @@ export function createTrayMatchFeedback(root) {
     layer.prepend(gleam);
     gleam.animate([{transform:'scale(.4)',opacity:0},{offset:.45,opacity:.95},
       {transform:'scale(2)',opacity:0}],{duration:235,easing:'ease-out',fill:'forwards'});
+    if (plated) {
+      await Promise.all(pieces.map(({piece}, n) => piece.animate([
+        {transform:'scale(1)',opacity:1},
+        {transform:'translate('+((1-n)*step)+'px,0) scale(.58)',opacity:0}
+      ],{duration:140,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{})));
+      if (active !== layer) return;
+
+      const serving = new Image();
+      serving.src = icon;
+      serving.alt = '';
+      serving.className = 'tray-toast-serving';
+      serving.style.cssText = 'position:absolute;object-fit:contain;filter:drop-shadow(0 3px 3px #75491788);'
+        + 'left:'+(middleX-size*.66)+'px;top:'+(middleY-size*.66)+'px;width:'+size*1.32+'px;height:'+size*1.32+'px';
+      layer.append(serving);
+      const target = plated.getBoundingClientRect();
+      const dx = target.left+target.width/2-middleX;
+      const dy = target.top+target.height/2-middleY;
+      await serving.animate([
+        {transform:'scale(.55)',opacity:0},
+        {offset:.22,transform:'translateY(-4px) scale(1.06)',opacity:1},
+        {offset:.62,transform:'translateY(-9px) scale(1)',opacity:1},
+        {transform:'translate('+dx+'px,'+dy+'px) scale(.32)',opacity:0},
+      ],{duration:560,easing:'ease-out',fill:'forwards'}).finished.catch(()=>{});
+      if (active === layer) clear();
+      return;
+    }
+
     await Promise.all(pieces.map(({piece}, n) => piece.animate([
       {transform:'scale(1)',opacity:1},
       {transform:'translateY(-2px) scale(1.07)',opacity:1,offset:.4},

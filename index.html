@@ -1,5 +1,5 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>好物三消</title><link rel="icon" href="assets/real-surfaces/tool-hint.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lime-theme.css?rev=nextTable3"><link rel="stylesheet" href="assets/juice-counter.css?rev=recipeLabel"><script type="importmap">{"imports":{"./data/levels.mjs":"./data/levels.mjs?rev=opening25","three":"./node_modules/three/build/three.module.js"}}</script>
-<link rel="modulepreload" href="./game.js?rev=stocktake1300r2&amp;onboard=2&amp;nextTable=3&amp;entry=1&amp;juice=juiceMatch569">
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>好物三消</title><link rel="icon" href="assets/real-surfaces/tool-hint.webp"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lime-theme.css?rev=toastOrder1500c"><link rel="stylesheet" href="assets/juice-counter.css?rev=recipeLabel"><script type="importmap">{"imports":{"./data/levels.mjs":"./data/levels.mjs?rev=opening25","three":"./node_modules/three/build/three.module.js"}}</script>
+<link rel="modulepreload" href="./game.js?rev=stocktake1300r2&amp;onboard=2&amp;nextTable=3&amp;entry=1&amp;balance=2&amp;toast=4&amp;juice=juiceFlavor569&amp;milestones=1">
 <link rel="modulepreload" href="./node_modules/three/build/three.core.js">
 <link rel="modulepreload" href="./solid-items.mjs">
 <link rel="modulepreload" href="./data/detailed-levels.mjs">
@@ -35,7 +35,9 @@
 <section class="targets" aria-labelledby="target-heading">
   <h2 id="target-heading">收集目标</h2><div id="targets"></div>
 </section>
-<section id="playfield"><canvas id="scene" aria-label="三维物品桌，点击三个相同物件消除"></canvas><div id="order-rows" hidden><button type="button" aria-label="送出这排早餐" hidden>出餐</button><button type="button" aria-label="送出这排早餐" hidden>出餐</button><button type="button" aria-label="送出这排早餐" hidden>出餐</button></div><div id="relay-stages" aria-live="polite" hidden><div><b></b></div><div><b></b></div></div><div id="toast" role="status"></div><div id="combo"></div><div id="starter-focus" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div><div id="starter-guide" role="status" hidden></div><div id="board-controls" hidden>
+<section id="toast-orders" hidden aria-label="双色吐司铺菜单"></section>
+<div id="shelf-orders" class="shelf-orders" role="group" aria-label="双仓货单" hidden></div>
+<section id="playfield"><canvas id="scene" aria-label="三维物品桌，点击三个相同物件消除"></canvas><div id="order-rows" hidden><button type="button" aria-label="送出这排早餐" hidden>出餐</button><button type="button" aria-label="送出这排早餐" hidden>出餐</button><button type="button" aria-label="送出这排早餐" hidden>出餐</button></div><div id="relay-stages" aria-live="polite" hidden><div><b></b></div><div><b></b></div></div><div id="toast" role="status"></div><div id="combo"></div><div id="balance-shelf" hidden><div class="shelf-divider"></div><div class="shelf-sides"><span>左仓</span><span>右仓</span></div></div><div id="starter-focus" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div><div id="starter-guide" role="status" hidden></div><div id="board-controls" hidden>
   <button id="quick-zoom" aria-pressed="false" hidden>放大盘面</button>
   <button id="board-tools-toggle" aria-expanded="false" aria-controls="board-tools">盘面选项</button>
   <div id="board-tools" role="group" aria-label="盘面选项" hidden>
@@ -115,7 +117,7 @@ function clearModuleRetry(){
  if(!history.state?.[retryKey])return;
  const entry={...history.state};delete entry[retryKey];history.replaceState(entry,'');
 }
-import('./game.js?rev=stocktake1300r2&onboard=2&nextTable=3&entry=1&juice=juiceMatch569').then(clearModuleRetry,error=>{
+import('./game.js?rev=stocktake1300r2&onboard=2&nextTable=3&entry=1&balance=2&toast=4&juice=juiceFlavor569&milestones=1').then(clearModuleRetry,error=>{
  const fetchFailed=error instanceof TypeError&&/failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|load failed/i.test(error.message);
  if(fetchFailed&&navigator.onLine&&!history.state?.[retryKey]){
   try{

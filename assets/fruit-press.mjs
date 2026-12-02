@@ -21,7 +21,7 @@ function drawingTools(c){
  const line=(ps,width,style)=>{c.beginPath();c.moveTo(...ps[0]);for(const p of ps.slice(1))c.lineTo(...p);c.strokeStyle=style;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();};
  return {grad,fill,ellipse,rect,poly,line};
 }
-function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,reduced,measurements){
+function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,reduced,measurements,celebration=1){
  const {color,dark,light,tint}=recipe;
  // Serving glass, including the liquid surface and a small matching fruit on the rim.
  const glassX=271,base=234,top=157,level=base-4-volume*62;
@@ -29,7 +29,7 @@ function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,red
  const cup=()=>{c.moveTo(235,top);c.lineTo(242,base);c.quadraticCurveTo(glassX,base+10,300,base);c.lineTo(307,top);c.closePath();};
  c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(234,0,307,0,[[0,dark+'44'],[.12,'#ffffff91'],[.48,tint+'38'],[.88,tint+'a0'],[1,color+'66']]);c.fillRect(232,top-1,78,90);
  if(volume>.006){
-  c.fillStyle=grad(0,level,0,base+6,[[0,light],[.18,color],[.87,dark],[1,dark]]);c.fillRect(232,level,78,base+12-level);
+  c.fillStyle=grad(0,level,0,base+6,[[0,light],[.12,color],[.60,color],[1,dark]]);c.fillRect(232,level,78,base+12-level);
   const wave=reduced?0:Math.sin(time*.016)*1.6*flow;
   ellipse(271,level+wave,34,4.2,light);
   line([[248,level+wave],[260,level+wave+.7],[278,level+wave+.5]],1.5,recipe.tint);
@@ -63,6 +63,16 @@ function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,red
  c.strokeStyle=grad(0,top-5,0,top+5,[[0,color],[.45,light],[1,dark]]);c.lineWidth=3;c.stroke();
  // Match the serving tray before anything has flowed into the cup.
  line([[244,base],[253,base+3],[290,base+3],[298,base]],3,color);
+ if(celebration<1){
+  const e=1-(1-celebration)**2;
+  c.save();c.globalAlpha=1-celebration;
+  c.beginPath();c.ellipse(glassX,level,7+24*e,1+3*e,0,0,Math.PI*2);
+  c.strokeStyle=recipe.tint;c.lineWidth=1.6;c.stroke();
+  for(const [dx,dy] of [[-28,12],[-18,19],[16,21],[29,12]]){
+   ellipse(glassX+dx*e,level-dy*e,1.6,2.5,color);
+  }
+  c.restore();
+ }
  // Etched volume marks stay fixed as the liquid surface rises.
  for(const [y,w] of [[199,7],[168,12]])line([[293,y],[293+w,y]],2,'#526f5a');
  if(measurements){
@@ -109,7 +119,7 @@ function visibleFruit(image){
 }
 
 // Draw the mechanism and the juice from the same stroke value as the handle.
-function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide,reach=1){
+function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide,reach=1,celebration=1){
  const c=ctx,{color,dark,light}=recipe;
  const tools=drawingTools(c),{grad,fill,ellipse,rect,poly,line}=tools;
  const metal=grad(77,0,100,0,[[0,'#4c6a5d'],[.24,'#e5ecda'],[.45,'#f8f5de'],[.72,'#80a99b'],[1,'#4c6a5d']]);
@@ -125,7 +135,7 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide,
  line([[61,67],[61,197]],1.5,'#d3e1ba');line([[79,70],[79,180]],1,'#456b5d');
  for(const y of [80,171,207]){ellipse(68,y,3.8,3.8,'#587161');ellipse(67,y-1,2.5,2.5,'#d1d6af');line([[66,y],[69,y-1]],.8,'#697d69');}
  for(let k=0;k<9;k++){const y=85+k*(5.2-2.4*stroke);line([[83,y],[94,y+2]],2.2,'#8d9b87');line([[84,y-.5],[91,y+1]],.8,'#f8f5dd');}
- const level=paintGlass(c,tools,recipe,fruit,volume,flow,time,reduced,true);
+ const level=paintGlass(c,tools,recipe,fruit,volume,flow,time,reduced,true,celebration);
  // Three matching fruit pieces settle independently and compress under the piston.
  ellipse(145,151,57,13,'#688970');ellipse(145,150,51,10,'#e6d4a1');
  const crush=extractedVolume(stroke),pressY=67+stroke*64;
@@ -226,7 +236,9 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide,
  // Lever pivots at the fixed axle and drives the piston as the player's finger descends.
  const {angle,tipX,tipY,gripX,gripY}=leverPose(stroke);
  line([[77,55],[tipX,tipY]],12,'#3f5e51');line([[77,53],[tipX,tipY-2]],6,'#bdd2b9');
- line([[gripX,gripY],[tipX+8,tipY+2]],17,'#805131');line([[gripX,gripY-2],[tipX+7,tipY]],11,'#bc8150');line([[gripX+2,gripY-5],[tipX+3,tipY-3]],2,'#e9b581');
+ line([[gripX,gripY],[tipX+8,tipY+2]],17,dark);
+ line([[gripX,gripY-2],[tipX+7,tipY]],11,color);
+ line([[gripX+2,gripY-5],[tipX+3,tipY-3]],2,light);
  line([[106,54+30*Math.sin(angle)],[140,pressY-14]],7,'#829c89');ellipse(76,54,13,13,'#5a7862');ellipse(76,54,8,8,'#d8e1c6');ellipse(76,54,3,3,'#7e9982');
  // Place the prompt beside the actual grip, including after a partial stroke.
  if(guide&&stroke<.99){
@@ -304,10 +316,12 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   }
   const load=reduced.matches?1:Math.min(1,(now-opened)/560);
   if(stroke>=1&&volume>.998&&!finished){
-   finished=now;dialog.dataset.phase='full';status.textContent=order.recipe.juice+'已满';handle.textContent='满杯';handle.setAttribute('aria-disabled','true');
+   finished=now;dialog.dataset.phase='full';status.textContent=order.recipe.juice+'已满，马上上桌';handle.textContent='满杯';handle.setAttribute('aria-disabled','true');
   }
-  paintPress(ctx,order.recipe,fruit,load,stroke,volume,flow,now,reduced.matches,!auto&&startY===null&&!finished,reach);
-  if(finished&&now-finished>(reduced.matches?240:510)){
+  const fullHold=reduced.matches?240:720;
+  const celebration=finished&&!reduced.matches?Math.min(1,(now-finished)/fullHold):1;
+  paintPress(ctx,order.recipe,fruit,load,stroke,volume,flow,now,reduced.matches,!auto&&startY===null&&!finished,reach,celebration);
+  if(finished&&now-finished>fullHold){
    const side=order.side;close();done(side);return;
   }
   if(load<1||auto||finished||remaining>.001)requestDraw();

@@ -1,3 +1,7 @@
+import {fifteenthHundredDeal} from '../fifteenth-hundred.mjs';
+import {toastIngredient,findToastOrder} from '../toast-orders.mjs';
+import {shelfSide} from '../balance-shelf.mjs';
+import {fourteenthHundredDeal} from '../fourteenth-hundred.mjs';
 import {thirteenthHundredDeal} from '../thirteenth-hundred.mjs';
 import {authoredRecovery} from './recovery-layouts.mjs?rev=stocktake1300r2';
 import {recoveryDeals} from './recovery-deals.mjs?rev=stocktake1300r2';
@@ -1571,6 +1575,18 @@ function reshapeRegularRecovery(plan,seed){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
+ const toastCounter=options.length?options[19]:fifteenthHundredDeal(config);
+ if(toastCounter){
+  const {piles,goals,route,alternateRoute}=toastCounter;
+  return {...plan,pace:'挑战',toastOrders:true,piles:piles.map(pile=>[...pile]),
+   goals:goals.map(([type,count])=>({type,count})),route:[...route],alternateRoute:[...alternateRoute]};
+ }
+ const weighing=options.length?options[18]:fourteenthHundredDeal(config);
+ if(weighing){
+  const {piles,goals,balanceShelf,route,alternateRoute}=weighing;
+  return {...plan,pace:'挑战',piles:piles.map(pile=>[...pile]),
+   goals:goals.map(([type,count])=>({type,count})),balanceShelf,route:[...route],alternateRoute:[...alternateRoute]};
+ }
  const thirteenth=options.length?options[17]:thirteenthHundredDeal(config);
  const edition=(!options.length||options[8])&&(thirteenth??firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config)??seventhHundredDeal(config)??eighthHundredDeal(config)??ninthHundredDeal(config)??tenthHundredDeal(config)??eleventhHundredDeal(config)??twelfthHundredDeal(config)??cadenceVariation(config));
  if(edition){
@@ -1667,7 +1683,7 @@ function standardDesign(config,tuned){
  return {id,goals,variant:config.variant??0,piles:pools.map(p=>p.reverse()),route,capacity:7,starAfter:tier>=2?2:0,
   pace:recovery?'缓冲':challenge?'挑战':['入门','熟悉','拆堆','交错','策略','进阶'][tier]};
 }
-export function createPlay(d){return {piles:d.piles.map(s=>[...s]),...(d.juiceStand?{juicePours:[]}:{}),tray:[...(d.initialTray??[])],sets:0,collected:{},used:false,status:'playing'};}
+export function createPlay(d){return {piles:d.piles.map(s=>[...s]),...(d.juiceStand?{juicePours:[]}:{}),...(d.balanceShelf?{shelfHeld:{}}:{}),tray:[...(d.initialTray??[])],sets:0,collected:{},used:false,status:'playing'};}
 function sealedCount(p,d,i){
  if(d.juiceStand&&closedJuiceTrays(p,d.juiceStand).some(t=>t.lane===i))return p.piles[i].length;
  if(d.stageRelay && stageByLane[i]!==relayStage(p.sets,p.piles.map(pile=>pile.length>0)))return p.piles[i].length;
@@ -1681,6 +1697,10 @@ export function playableHeads(p,d){
  // A charged, closed tray is one available action. move() pours once before its item can be taken.
  for(const tray of readyJuiceTrays(p,d.juiceStand))heads[tray.lane]=tray.revealType;
  if(d.balloons&&!hasAnchorPair(d.balloons,p.tray))return heads.map(t=>d.balloons.includes(t)?undefined:t);
+ if(d.balanceShelf)return heads.map((type,lane)=>{
+  const quota=d.balanceShelf[type],side=shelfSide(lane);
+  return quota&&(p.shelfHeld[type]?.[side]??0)>=quota[side]?undefined:type;
+ });
  return d.breakfast?counterHeads(d.breakfast,heads):heads;
 }
 export function move(p,d,i,star=false){
@@ -1694,7 +1714,53 @@ export function move(p,d,i,star=false){
  if(d.balloons?.includes(t)&&!hasAnchorPair(d.balloons,p.tray))return false;
  const canFlip=t===d.tapeTrigger&&(p.collected[t]??0)<3;
  const kit=d.ballKit;
- if(d.breakfast?.includes(t)){
+ const quota=d.balanceShelf?.[t];
+ if(d.toastOrders&&toastIngredient(t)){
+  if(star&&(!d.starAfter||p.used||p.sets<d.starAfter))return false;
+  if(star){
+   const pieces=p.piles.flatMap((stack,lane)=>stack.map((type,index)=>({type,lane,index})));
+   const preferred=pieces.findLast(piece=>piece.lane===i);
+   const held=p.tray.map((type,index)=>({type,lane:-1,index}));
+   const order=findToastOrder([...held,...pieces],p.collected,preferred,item=>item.type,held);
+   if(!order)return false;
+   for(const {lane,index} of order.members.sort((a,b)=>b.index-a.index))(lane===-1?p.tray:p.piles[lane]).splice(index,1);
+   p.used=true;p.sets++;
+   for(const type of order.recipe.types)p.collected[type]=(p.collected[type]??0)+1;
+  }else{
+   p.tray.push(p.piles[i].pop());
+   const order=findToastOrder(p.tray,p.collected,t,type=>type);
+   if(order){
+    for(const type of order.members){
+     p.tray.splice(p.tray.indexOf(type),1);
+     p.collected[type]=(p.collected[type]??0)+1;
+    }
+    p.sets++;
+   }
+  }
+ }else if(quota){
+  const side=shelfSide(i),held=p.shelfHeld[t]??[0,0];
+  if(held[side]>=quota[side])return false;
+  if(star){
+   if(!d.starAfter||p.used||p.sets<d.starAfter)return false;
+   const found=[...held],pieces=[];
+   for(const lane of [i,...p.piles.keys()].filter((lane,index)=>lane!==i||index===0)){
+    const column=shelfSide(lane),stack=p.piles[lane];
+    for(let j=stack.length-1;j>=0&&found[column]<quota[column];j--){
+     if(stack[j]!==t)continue;
+     pieces.push([lane,j]);found[column]++;
+    }
+   }
+   if(found.some((n,column)=>n!==quota[column]))return false;
+   for(const [lane,index] of pieces)p.piles[lane].splice(index,1);
+   p.used=true;
+  }else{
+   held[side]++;p.shelfHeld[t]=held;p.tray.push(p.piles[i].pop());
+  }
+  if(star||held.every((n,column)=>n===quota[column])){
+   delete p.shelfHeld[t];p.tray=p.tray.filter(type=>type!==t);
+   p.sets++;p.collected[t]=(p.collected[t]??0)+3;
+  }
+ }else if(d.breakfast?.includes(t)){
   if(!canServe(d.breakfast,p.piles.map(s=>s.at(-1)),i))return false;
   if(star&&(!d.starAfter||p.used||p.sets<d.starAfter))return false;
   for(const lane of [i,oppositeLane[i]]){

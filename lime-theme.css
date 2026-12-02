@@ -1322,3 +1322,93 @@ body.game-shell { gap: 0; }
   #playfield:has(> .chain-star:not([hidden])) #combo.show { animation-name: stack-combo-still; }
   @keyframes stack-combo-still { 0%, 85% { opacity: 1; } }
 }
+
+#balance-shelf:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  color: #29452f;
+}
+#balance-shelf .shelf-divider {
+  position: absolute;
+  inset: 14% auto 8% 50%;
+  border-left: 1px dashed #77845c91;
+}
+#balance-shelf .shelf-sides {
+  position: absolute;
+  inset-inline: 7px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 12px;
+  text-align: center;
+  font-size: clamp(11px,3.1vw,15px);
+  font-weight: 750;
+}
+#balance-shelf .shelf-sides { top: 5px; }
+#balance-shelf .shelf-sides span {
+  justify-self: center;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #e8efc6;
+}
+#balance-shelf .shelf-sides span+span { background: #ffedc3; }
+#shelf-orders:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  padding-inline: 8px;
+  font-size: clamp(11px,3.1vw,15px);
+  font-weight: 750;
+  color: #29452f;
+}
+#shelf-orders .shelf-ticket {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 32px;
+  border: 1px solid #fcf8dc;
+  border-radius: 11px;
+  background: #fff6d8f5;
+  box-shadow: 0 2px 4px #7769402b;
+  font-variant-numeric: tabular-nums;
+}
+#shelf-orders .shelf-ticket img { width: 26px; height: 26px; object-fit: contain; }
+#shelf-orders .shelf-ticket.filled { background: #eaf3d4f2; }
+
+#game:has(> #toast-orders:not([hidden])) > .targets { display: none; }
+#toast-orders:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr)) minmax(37px,.38fr);
+  gap: 6px;
+  padding: 1px 8px 4px;
+}
+.toast-ticket, .toast-stool {
+  border: 1px solid #fff8df;
+  border-radius: 12px;
+  background: #fff0d2;
+  color: #7f361d;
+  box-shadow: 0 2px 4px #8258322e;
+}
+.toast-ticket {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 4px 6px 3px;
+  font-size: clamp(11px,3.25vw,15px);
+}
+.toast-ticket[data-recipe="avocado"] { color: #345034; background: #edf3d4; }
+.toast-ticket[data-served="2"] { border-color: #b8ca9e; }
+.toast-parts { grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between; gap: 1px; }
+.toast-parts span { font-size: 10px; }
+.toast-parts img, .toast-stool img { width: 26px; height: 26px; object-fit: contain; }
+.toast-parts img { border: 1px solid #786d5733; border-radius: 8px; background: #fffcf8aa; opacity: .88; }
+.toast-parts img.toast-held { border-color: currentColor; opacity: 1; }
+.toast-stool { display: grid; justify-items: center; place-content: center; font-size: 13px; color: #4f462d; }
+
+#game:has(> #toast-orders:not([hidden])) #playfield #combo {
+  inset: 8px 0 auto;
+  max-width: calc(100% - 32px);
+}

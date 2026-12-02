@@ -3,7 +3,7 @@ import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
 import {juiceGuide} from './juice-stand-guide.mjs?rev=fruitChoice';
 import * as THREE from 'three';
 import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=juiceMatch';
-import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=juiceCupMatch569';
+import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=juiceFlavor569';
 
 function makeModels(counterDesign,trays){
  const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});
@@ -74,7 +74,7 @@ function makeModels(counterDesign,trays){
    const tint=new THREE.Color();
    for(let i=0;i<positions.count;i++){
     const depth=THREE.MathUtils.clamp(positions.getY(i)/.74+.5,0,1);
-    tint.copy(bottom).lerp(middle,depth);
+    tint.copy(bottom).lerp(middle,Math.min(1,depth*2.5));
     if(depth>.86)tint.lerp(surface,(depth-.86)*2);
     colors.push(tint.r,tint.g,tint.b);
    }
@@ -82,6 +82,7 @@ function makeModels(counterDesign,trays){
    body.geometry=geometry;body.material=paint(0xffffff,.31,{vertexColors:true});
    liquid.children[1].material=paint(recipe.light);
    lip(cup,.427,.043,coating,.93);
+   lip(cup,.32,.031,coating,.058);
   }
   if(counterDesign){
    contact(g,.02,-.28,-.12,2.64,.92,.49);

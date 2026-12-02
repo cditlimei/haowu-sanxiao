@@ -1,3 +1,4 @@
+import {leftShelfLanes} from './assets/balance-shelf.mjs';
 import {stackOrder} from './assets/stack-order.mjs?rev=rotating800a';
 
 // The envelope comes from the reference image; per-object positions remain an approximation.
@@ -13,9 +14,9 @@ export function buildPile(items,config,shuffle=0,presentation={},profile=null){
    const rows=[0,1,2];
    for(let i=2;i>0;i--){const j=Math.floor(rand()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]];}
    for(let lane=0;lane<slots.length;lane++){const slot=slots[lane];slots[lane]=2*rows[Math.floor(slot/2)]+slot%2;}
-  }else if(shuffle&&(layout.stageRelay||layout.juiceStand)){
+  }else if(shuffle&&(layout.stageRelay||layout.juiceStand||layout.balanceShelf)){
    // Keep each stage on its labelled side when the rearrange booster is used.
-   for(const column of [[0,3,5],[1,2,4]])for(let i=column.length-1;i>0;i--){
+   for(const column of [leftShelfLanes,[1,2,4]])for(let i=column.length-1;i>0;i--){
     const a=column[i],b=column[Math.floor(rand()*(i+1))];[slots[a],slots[b]]=[slots[b],slots[a]];
    }
   }else if(shuffle&&!layout.carousel)for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}

@@ -1,3 +1,5 @@
+import {toastIngredient,findToastOrder} from './assets/toast-orders.mjs';
+import {fullShelfSide,shelfCandidates} from './assets/balance-shelf.mjs';
 import {phraseMembers} from './assets/ninth-hundred.mjs';
 import {coveredBoard} from './assets/eighth-hundred.mjs?rev=rotating800a';
 import {bellPlan} from './assets/juice-bell.mjs';
@@ -43,6 +45,7 @@ export function pick(s,id){
  if(s.status!=='playing')return null;
  if(availableHeads(s)?.has(id)===false)return null;
  const i=s.items.findIndex(x=>x.id===id);if(i<0)return null;
+ if(fullShelfSide(s,s.items[i])!==null)return null;
  if(s.config.layout?.breakfast?.includes(s.items[i].type)){
   const partner=breakfastBoard(s).partners.get(id);
   return partner?serve(s,s.items[i],partner):null;
@@ -51,8 +54,16 @@ export function pick(s,id){
  const matches=s.tray.filter(x=>x.type===item.type);let matched=false;
  let kitScored=false;
  const kit=s.config.layout?.ballKit;
- let phrase=null;
- if(s.config.layout?.duet?.includes(item.type)){
+ let phrase=null,toastOrder=null,toastMembers=null;
+ if(s.config.layout?.toastOrders&&toastIngredient(item.type)){
+  const group=findToastOrder(s.tray,s.collected,item,piece=>piece.type);
+  if(group){
+   const used=new Set(group.members);
+   s.tray=s.tray.filter(piece=>!used.has(piece));
+   for(const piece of group.members)s.collected[piece.type]++;
+   s.last=null;matched=true;toastOrder=group.recipe.name;toastMembers=group.members;
+  }
+ }else if(s.config.layout?.duet?.includes(item.type)){
   const group=phraseMembers(s.tray);
   if(group){phrase=group.map(i=>i.type);s.tray=s.tray.filter(i=>!group.includes(i));for(const type of phrase)s.collected[type]++;s.last=null;matched=true;}
  }else if(kit?.includes(item.type)){
@@ -61,7 +72,7 @@ export function pick(s,id){
  }else if(matches.length===3){s.tray=s.tray.filter(x=>x.type!==item.type);s.collected[item.type]+=3;s.last=null;matched=true;}
  if(complete(s))s.status='won';
  else if(s.tray.length>=shelfCapacity(s.config.layout?.shelfKeys,s.collected,s.config.capacity)||windStalled(s))s.status='lost';
- return {item,matched,...(phrase?{phrase}:{}),...(kitScored?{kitScored}: {})};
+ return {item,matched,...(toastOrder?{toastOrder,toastMembers}:{}),...(phrase?{phrase}:{}),...(kitScored?{kitScored}: {})};
 }
 export function ringJuiceBell(s){
  const groups=bellPlan(s);
@@ -90,7 +101,7 @@ export function vacuum(s){
  for(const type of targets){
   if(type===undefined)continue;
   result=collectTriple(s,type);
-  if(result||(!s.config.layout?.carousel&&!s.config.layout?.juiceStand&&!s.config.layout?.market?.baskets.length&&!s.config.layout?.balloons&&!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast))break;
+  if(result||(!s.config.layout?.carousel&&!s.config.layout?.juiceStand&&!s.config.layout?.market?.baskets.length&&!s.config.layout?.balloons&&!s.config.layout?.parcels&&!s.config.layout?.stageRelay&&!s.config.layout?.breakfast&&!s.config.layout?.balanceShelf&&!s.config.layout?.toastOrders))break;
  }
  if(result)s.uses.hint--;
  return result;
@@ -110,6 +121,18 @@ function collectTriple(s,type,preferredId){
   const pairs=breakfastBoard(s).partners;
   const item=s.items.find(i=>i.type===type&&pairs.has(i.id)&&(preferredId===undefined||i.id===preferredId));
   return item?serve(s,item,pairs.get(item.id)):null;
+ }
+ if(s.config.layout?.toastOrders&&toastIngredient(type)){
+  const selected=s.items.find(item=>item.id===preferredId)??s.tray.find(item=>item.type===type)??s.items.find(item=>item.type===type);
+  if(!selected)return null;
+  const group=findToastOrder([...s.tray,...s.items],s.collected,selected,item=>item.type,s.tray);
+  if(!group)return null;
+  const used=new Set(group.members),fromBoard=s.items.filter(item=>used.has(item));
+  s.items=s.items.filter(item=>!used.has(item));s.tray=s.tray.filter(item=>!used.has(item));
+  if(used.has(s.last))s.last=null;
+  for(const item of group.members)s.collected[item.type]++;
+  if(complete(s))s.status='won';
+  return {type,fromBoard,toastOrder:group.recipe.name};
  }
  const kit=s.config.layout?.ballKit;
  if(kit?.includes(type)||s.config.layout?.duet?.includes(type)){
@@ -132,7 +155,7 @@ function collectTriple(s,type,preferredId){
  const lid=gates?.carousel?coveredBoard(s)?.pieces:null;
  const candidates=s.items.filter(item=>item.type===type&&!lid?.includes(item.id)&&!sealed?.has(item.id)&&(!active||active.has(item.id)));
  if(preferredId!==undefined)candidates.sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));
- const fromBoard=candidates.slice(0,3-fromTray.length);
+ const fromBoard=shelfCandidates(s,type,candidates,preferredId).slice(0,3-fromTray.length);
  if(fromBoard.length+fromTray.length!==3)return null;
 
  const cleared=new Set(fromBoard.map(item=>item.id));

@@ -1,5 +1,5 @@
-import {authoredRecovery} from './recovery-layouts.mjs?rev=shortRestPace32';
-import {recoveryDeals} from './recovery-deals.mjs?rev=shortRestPace32';
+import {authoredRecovery} from './recovery-layouts.mjs?rev=shortRestPace64';
+import {recoveryDeals} from './recovery-deals.mjs?rev=shortRestPace64';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';

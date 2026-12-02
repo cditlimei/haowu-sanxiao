@@ -1,4 +1,4 @@
-import {authoredRecovery} from './level-workshop/recovery-layouts.mjs?rev=shortRestPace32';
+import {authoredRecovery} from './level-workshop/recovery-layouts.mjs?rev=shortRestPace64';
 import {cadenceVariation} from './cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from './twelfth-hundred.mjs';
 import {eleventhHundredDeal} from './eleventh-hundred.mjs';
@@ -17,7 +17,7 @@ import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
 import {getLevel} from '../data/levels.mjs';
 import {createState} from '../rules.mjs?rev=music900a';
-import {design,recoveryEdition,hasShortRest,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=shortRestPace32';
+import {design,recoveryEdition,hasShortRest,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=shortRestPace64';
 
 import {parcelLayout} from './parcel-orders.mjs?rev=seal15946';
 

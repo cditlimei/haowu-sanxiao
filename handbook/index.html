@@ -319,7 +319,7 @@ function render(id,record,group){
  const opening=button('看开局图',()=>{const link=fig.querySelector('button')??fig.querySelector('a');if(link){link.focus({preventScroll:true});fig.scrollIntoView({block:'start'});}});
  opening.hidden=!r.main;
  nav.insertBefore(opening,prev);
- if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url=r.juice?'shots/play/569-handoff-21ee32b56e92.png':bowling?'shots/play/1000-bowling-cb1a72e529df.png':'shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+(r.juice||[1399,1400,1401,1499,1500,1501,1599,1600,1601,1602,1699,1700,1701,1702,1799,1800,1801,1802].includes(id)?'milestone-matches-v1':version);
+ if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url=r.juice?'shots/play/569-handoff-21ee32b56e92.png':bowling?'shots/play/1000-bowling-cb1a72e529df.png':'shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+([63,64,65,1900,1901,1902,1903,1904,17874,17875].includes(id)?'skate-grip-v1':r.juice||[1399,1400,1401,1499,1500,1501,1599,1600,1601,1602,1699,1700,1701,1702,1799,1800,1801,1802].includes(id)?'milestone-matches-v1':version);
  const a=node('a');a.href=url;a.setAttribute('aria-label','查看第 '+id+' 关开局原图');const img=node('img');img.width=390;img.height=844;img.alt='第 '+id+' 关手机开局实跑图';a.append(img);const cap=node('figcaption','开局实跑');
  img.onload=()=>{img.width=img.naturalWidth;img.height=img.naturalHeight;cap.textContent='开局实跑 · '+img.naturalWidth+' × '+img.naturalHeight;const proof=group.mobileProof;if(proof&&proof.seed===r.seed)cap.textContent+=' · 无道具通关 '+proof.moves+' 次点选，最高占 '+proof.peak+' 格';};retryOpeningImage(img,cap,url);fig.append(a,cap);img.src=url;
  if(r.market==='choice'){

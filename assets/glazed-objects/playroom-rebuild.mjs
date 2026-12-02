@@ -456,18 +456,19 @@ function backpack() {
 }
 function skate() {
   const g=new THREE.Group();
-  const deck=sph(g,'#cb8a5f',0,.044,0,.196,.038,.465,'satin');
+  const deck=sph(g,'#af293f',0,.044,0,.196,.038,.465);
   deck.rotation.z=-.04;
-  sph(g,'#779b71',0,.072,0,.190,.030,.452,'satin');
+  sph(g,'#c03249',0,.072,0,.190,.030,.452,'satin');
   for(const sign of [-1,1]){
-    box(g,cream,0,-.028,sign*.257,.308,.074,.091,.028,'metal');
+    box(g,'#a9adb1',0,-.028,sign*.257,.308,.074,.091,.028,'metal');
     for(const side of [-1,1]){
-      const wheel=cyl(g,'#e6b964',side*.137,-.048,sign*.26,.069,.069,.078,'satin',Math.PI/2);
-      wheel.rotation.x=.10;
+      cyl(g,'#383238',side*.137,-.048,sign*.26,.069,.069,.078,'satin',Math.PI/2);
+      cyl(g,'#e8c47d',side*.174,-.048,sign*.26,.033,.033,.012,'satin',Math.PI/2);
+      cyl(g,'#69595c',side*.182,-.048,sign*.26,.012,.012,.010,'metal',Math.PI/2);
     }
   }
   for(const z of [-.145,.052,.149]){
-    const slash=box(g,'#e8d9aa',0,.100,z,.215,.005,.025,.002,'satin');
+    const slash=box(g,'#f6d5b0',0,.100,z,.215,.005,.025,.002,'satin');
     slash.rotation.y=.58;
   }
   return tilt(g,.24);

@@ -6,7 +6,7 @@ import {toastIngredient,findToastOrder} from '../toast-orders.mjs';
 import {shelfSide} from '../balance-shelf.mjs';
 import {fourteenthHundredDeal} from '../fourteenth-hundred.mjs';
 import {thirteenthHundredDeal} from '../thirteenth-hundred.mjs';
-import {authoredRecovery} from './recovery-layouts.mjs?rev=pace2100';
+import {authoredRecovery} from './recovery-layouts.mjs?rev=pace2200';
 import {recoveryDeals} from './recovery-deals.mjs?rev=stocktake1300r2';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
@@ -1628,8 +1628,8 @@ export function design(config,...options){
  if(!thirteenth&&hasShortRest(config)&&(!options.length||options[14]))plan=shortRestPlan(plan,config,options[15]);
  const revision=!options.length?(thirteenth?.layout?undefined:authoredRecovery(config)):options[16];
  if(revision?.layout){
-  const {piles,route,stallGates}=revision.layout;
-  plan={...plan,...(stallGates?{stallGates}:{}),piles:piles.map(pile=>[...pile]),route:[...route]};
+  const {piles,route,stallGates,edgeSafe}=revision.layout;
+  plan={...plan,...(stallGates?{stallGates}:{}),...(edgeSafe?{edgeSafe:true}:{}),piles:piles.map(pile=>[...pile]),route:[...route]};
  }else if(revision)plan=reshapeRegularRecovery(plan,config.seed+revision.offset);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
  return options.length?plan:withParcelPlan(config,plan);

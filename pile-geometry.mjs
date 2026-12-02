@@ -46,7 +46,9 @@ export function buildPile(items,config,shuffle=0,presentation={},profile=null){
   fans.forEach((ids,i)=>ids.forEach((id,layer)=>{
    const slot=slots[i],x=x0+(x1-x0)*(.26+.48*(slot%2));
    const y=y1-(y1-y0)*(.18+.32*Math.floor(slot/2));
-   positions.set(items[id].id,{x:x+(layer-(ids.length-1)/2)*.33,y:y+(layer-(ids.length-1)/2)*.20,z:layer*.36,
+   // Keep full-size models inside the tray even when a lane has many layers.
+   const across=layout.edgeSafe?Math.min(.33,1.44/Math.max(1,ids.length-1)):.33;
+   positions.set(items[id].id,{x:x+(layer-(ids.length-1)/2)*across,y:y+(layer-(ids.length-1)/2)*.20,z:layer*.36,
     scale:1.8,depth:layer,rotation:(layer-(ids.length-1)/2)*.17+(rand()-.5)*.15,tiltX:.26,tiltY:.05});
   }));
   return {positions,width,height,depth:Math.max(...fans.map(fan=>fan.length))};

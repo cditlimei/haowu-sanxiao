@@ -12,7 +12,7 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stallView} from './assets/stall-view.mjs';
 import {closedStallLane} from './assets/two-stall.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=pace2100';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=pace2200';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceFlavor569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=serveThenReveal';
@@ -41,7 +41,7 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs?rev=partialInstanceUpload';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-geometry.mjs?rev=twoStalls';
+import {buildPile,settlePile} from './pile-geometry.mjs?rev=pace2200';
 import {preparePileProfile,profileFor} from './pile-profiles.mjs';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';

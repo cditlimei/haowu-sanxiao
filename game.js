@@ -6,7 +6,7 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=recoveryReady334';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=stocktake1300r2';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceMatch';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceMatch';
@@ -1336,6 +1336,7 @@ function update(){
   title.textContent='鲜榨果汁摊';
   $('level').replaceChildren(levelNumber,title);
  }else if(state.config.layout?.juiceStand)$('level').textContent='第569关 · 鲜榨果汁摊';
+ if(state.config.layout?.stocktake)$('level').textContent='第1300关 · 双路理货';
  $('game').classList.toggle('super-hard',state.level===719&&!state.config.introSequence);
  $('game').classList.toggle('vinyl-lesson',Boolean(state.config.vinyl));
  $('game').classList.toggle('starter-scene',state.level===1);
@@ -2456,6 +2457,12 @@ $('secondary').disabled=false;
 $('modal-levels').disabled=false;
 $('levels').disabled=false;
 requestAnimationFrame(frame);
+if(handbookTrial&&requested.get('start')==='1'){
+ const url=new URL(location.href);
+ url.searchParams.delete('start');
+ history.replaceState(history.state,'',url);
+ if(!savedRound&&!savedBowling)void start(progress.current,progress.variant);
+}
 function visiblePickPoint(group,selectable,board,ray,lime){
  const type=group.userData.type;
  // Use the same whole CSS pixel for the probe ray and the reported touch coordinate.

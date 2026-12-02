@@ -1,5 +1,6 @@
-import {authoredRecovery} from './recovery-layouts.mjs?rev=recoveryReady334';
-import {recoveryDeals} from './recovery-deals.mjs?rev=recoveryReady334';
+import {thirteenthHundredDeal} from '../thirteenth-hundred.mjs';
+import {authoredRecovery} from './recovery-layouts.mjs?rev=stocktake1300r2';
+import {recoveryDeals} from './recovery-deals.mjs?rev=stocktake1300r2';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';
@@ -1570,7 +1571,8 @@ function reshapeRegularRecovery(plan,seed){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
- const edition=(!options.length||options[8])&&(firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config)??seventhHundredDeal(config)??eighthHundredDeal(config)??ninthHundredDeal(config)??tenthHundredDeal(config)??eleventhHundredDeal(config)??twelfthHundredDeal(config)??cadenceVariation(config));
+ const thirteenth=options.length?options[17]:thirteenthHundredDeal(config);
+ const edition=(!options.length||options[8])&&(thirteenth??firstHundredDeal(config)??secondHundredDeal(config)??thirdHundredDeal(config)??fourthHundredDeal(config)??fifthHundredDeal(config)??sixthHundredDeal(config)??seventhHundredDeal(config)??eighthHundredDeal(config)??ninthHundredDeal(config)??tenthHundredDeal(config)??eleventhHundredDeal(config)??twelfthHundredDeal(config)??cadenceVariation(config));
  if(edition){
   if(config.id===100)plan={...plan,pace:edition.pace,piles:picnic.piles.map(p=>[...p]),route:[...picnic.opening]};
   else if(config.id===200)plan={...plan,stageRelay:true,pace:edition.pace,piles:marketStage.piles.map(p=>[...p]),route:[...marketStage.route]};
@@ -1581,12 +1583,19 @@ export function design(config,...options){
   else if(config.id===500)plan={...plan,breakfast:cafe.breakfast,pace:edition.pace,piles:cafe.piles.map(p=>[...p]),route:[...cafe.route],alternateRoute:[...cafe.alternateRoute]};
   else plan=openingDeal(plan,{...config,challengeFinish:edition.finish},edition.offset,true,edition.pace);
  }
+ if(edition?.layout){
+  plan={...plan,piles:edition.layout.piles.map(pile=>[...pile]),route:[...edition.layout.route]};
+ }
+ if(edition?.orders){
+  const [first,second]=edition.orders;
+  plan={...plan,stocktake:edition.orders.map(o=>o.firstOrder),route:[...first.route],alternateRoute:[...second.route]};
+ }
  if(edition&&config.id===900)plan={...plan,duet,piles:musicDeal.piles.map(s=>[...s]),route:[...musicDeal.route],alternateRoute:[...musicDeal.alternateRoute]};
  if(edition&&config.id===800)plan={...plan,carousel:true,piles:carouselDeal.piles.map(s=>[...s]),route:[...carouselDeal.route]};
  if(isJuiceDeal(config)&&(!options.length||options[12]))return juicePlan(plan,options[13]);
  if(marketEdition(config)&&(!options.length||options[9]))plan=marketPlan(plan,config,options[10],options[11]);
- if(hasShortRest(config)&&(!options.length||options[14]))plan=shortRestPlan(plan,config,options[15]);
- const revision=!options.length?authoredRecovery(config):options[16];
+ if(!thirteenth&&hasShortRest(config)&&(!options.length||options[14]))plan=shortRestPlan(plan,config,options[15]);
+ const revision=!options.length?(thirteenth?.layout?undefined:authoredRecovery(config)):options[16];
  if(revision?.layout){
   const {piles,route}=revision.layout;
   plan={...plan,piles:piles.map(pile=>[...pile]),route:[...route]};

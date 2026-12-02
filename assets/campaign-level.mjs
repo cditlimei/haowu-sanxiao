@@ -1,4 +1,5 @@
-import {authoredRecovery} from './level-workshop/recovery-layouts.mjs?rev=recoveryReady334';
+import {thirteenthHundredDeal,isRevisedChapterBuffer} from './thirteenth-hundred.mjs';
+import {authoredRecovery} from './level-workshop/recovery-layouts.mjs?rev=stocktake1300r2';
 import {cadenceVariation} from './cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from './twelfth-hundred.mjs';
 import {eleventhHundredDeal} from './eleventh-hundred.mjs';
@@ -17,7 +18,7 @@ import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
 import {getLevel} from '../data/levels.mjs';
 import {createState} from '../rules.mjs?rev=music900a';
-import {design,recoveryEdition,hasShortRest,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=recoveryReady334';
+import {design,recoveryEdition,hasShortRest,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=stocktake1300r2';
 
 import {parcelLayout} from './parcel-orders.mjs?rev=seal15946';
 
@@ -35,11 +36,18 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
   return {...base,seed:base.seed+1,layout:{...base.layout,snowboardFan:true}};
  }
  if(level<=2||base.layout?.chainStacks||base.layout?.spreadTriples)return base;
- const authored=authoredRecovery(base);
- const revision=savedSeed===undefined?authored:authoredRecovery(base,savedSeed);
+ const originalChapter=thirteenthHundredDeal(base,true);
+ const revisedChapter=isRevisedChapterBuffer(base);
+ const chapterOffset=revisedChapter?35034100:35034000;
+ const useUpdatedBuffer=revisedChapter&&(savedSeed===undefined||savedSeed===base.seed+chapterOffset);
+ const legacyChapter=revisedChapter&&savedSeed===base.seed+35034000&&originalChapter;
+ const authored=useUpdatedBuffer?undefined:authoredRecovery(base);
+ const revision=useUpdatedBuffer?undefined:savedSeed===undefined?authored:authoredRecovery(base,savedSeed);
  if(revision)savedSeed=undefined;
  const {seed:restSeed,deal:restDeal}=recoveryEdition(base,savedSeed);
- const shortRest=hasShortRest(base)&&(savedSeed===undefined||savedSeed===restSeed);
+ const thirteenth=thirteenthHundredDeal(base,Boolean(legacyChapter));
+ const useNewChapter=Boolean(thirteenth&&(savedSeed===undefined||savedSeed===base.seed+chapterOffset||legacyChapter));
+ const shortRest=!useNewChapter&&hasShortRest(base)&&(savedSeed===undefined||savedSeed===restSeed);
  if(shortRest)savedSeed=undefined;
  const juiceBoard=isJuiceDeal(base),legacyJuice=juiceBoard&&savedSeed===juiceSeed(base,true);
  const useJuice=juiceBoard&&(legacyJuice||savedSeed===undefined||savedSeed===juiceSeed(base));
@@ -49,8 +57,8 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const edition=breakfastEdition??saved?.edition??(level===5&&studyEdition==='v1'?'v1':'v2');
  pair=saved?.pair??(pair==='orange'?'orange':'cup');
  const useMarket=marketBoard&&(savedSeed===undefined||savedSeed===marketSeed(base,pair,edition));
- const variation=cadenceVariation(base),twelfth=twelfthHundredDeal(base),eleventh=eleventhHundredDeal(base),tenth=tenthHundredDeal(base),ninth=ninthHundredDeal(base),eighth=eighthHundredDeal(base),seventh=seventhHundredDeal(base),sixth=sixthHundredDeal(base),fifth=fifthHundredDeal(base),fourth=fourthHundredDeal(base),third=thirdHundredDeal(base),second=secondHundredDeal(base),front=variation??twelfth??eleventh??tenth??ninth??eighth??seventh??sixth??fifth??fourth??third??second??firstHundredDeal(base);
- const frontSeed=base.seed+(variation?35025000:twelfth?35024000:eleventh?35023000:tenth?35022000:ninth?35019000:eighth?35018000:seventh?35017000:sixth?35016000:fifth?35015000:fourth?35014000:third?35013000:second?35012000:35011000);
+ const variation=cadenceVariation(base),twelfth=twelfthHundredDeal(base),eleventh=eleventhHundredDeal(base),tenth=tenthHundredDeal(base),ninth=ninthHundredDeal(base),eighth=eighthHundredDeal(base),seventh=seventhHundredDeal(base),sixth=sixthHundredDeal(base),fifth=fifthHundredDeal(base),fourth=fourthHundredDeal(base),third=thirdHundredDeal(base),second=secondHundredDeal(base),front=(useNewChapter?thirteenth:undefined)??variation??twelfth??eleventh??tenth??ninth??eighth??seventh??sixth??fifth??fourth??third??second??firstHundredDeal(base);
+ const frontSeed=base.seed+(useNewChapter?(legacyChapter?35034000:chapterOffset):variation?35025000:twelfth?35024000:eleventh?35023000:tenth?35022000:ninth?35019000:eighth?35018000:seventh?35017000:sixth?35016000:fifth?35015000:fourth?35014000:third?35013000:second?35012000:35011000);
  const useFront=Boolean(front&&(useMarket||savedSeed===undefined||savedSeed===frontSeed));
  const priorSeed=useFront||useMarket?undefined:savedSeed;
  const hasCurve=curveOffset(base)!==undefined;
@@ -81,9 +89,9 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const lateSeed=revised&&!originalTransition?base.seed+35007000:previousLateSeed;
  const useLate=late&&(baselineSeed===undefined||baselineSeed===lateSeed);
  const useCadence=cadence&&(baselineSeed===undefined||baselineSeed===cadenceSeed||useOpening||useLate);
- const cacheable=(!authored||revision?.seed===authored.seed)&&!restDeal&&(!hasShortRest(base)||shortRest)&&(!juiceBoard||useJuice&&!legacyJuice)&&(!marketBoard||useMarket&&pair==='cup'&&edition===(level===6?'breakfast':'v2'))&&(!front||useFront)&&!legacyOpening&&!legacyParcel&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
+ const cacheable=(!thirteenth||useNewChapter&&!legacyChapter)&&(!authored||revision?.seed===authored.seed)&&!restDeal&&(!hasShortRest(base)||shortRest)&&(!juiceBoard||useJuice&&!legacyJuice)&&(!marketBoard||useMarket&&pair==='cup'&&edition===(level===6?'breakfast':'v2'))&&(!front||useFront)&&!legacyOpening&&!legacyParcel&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
  if(cacheable&&compiled.has(base))return compiled.get(base);
- const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening,useFront,useMarket,pair,edition,useJuice,legacyJuice,shortRest,restDeal,revision);
+ const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening,useFront,useMarket,pair,edition,useJuice,legacyJuice,shortRest,restDeal,revision,useNewChapter?thirteenth:undefined);
  const piles=plan.piles;
  const counts=new Map();
  for(const type of piles.flat())counts.set(type,(counts.get(type)??0)+1);
@@ -95,10 +103,10 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const market=plan.market&&{...plan.market,edition,dealSeed:marketSeed(base,'cup',edition),initialTray:plan.initialTray??[],baskets:plan.market.baskets.map(b=>({...b,ids:[...fans[b.lane]],previewId:fans[b.lane].at(-1)}))};
  const juiceStand=plan.juiceStand&&{...plan.juiceStand,trays:plan.juiceStand.trays.map(t=>({...t,ids:[...fans[t.lane]],previewId:fans[t.lane].at(-1)}))};
  const seed=revision?revision.seed:shortRest?restSeed:useJuice?juiceSeed(base,legacyJuice):useMarket?marketSeed(base,pair,edition):useFront?frontSeed:useCurve?curveSeed:useLate?lateSeed:useOpening?openingSeed:useCadence?cadenceSeed:useSample?sampleSeed:tuned?base.seed+35002000:oldSeed;
- const config={...base,...(plan.duet?{title:"鼓沙合奏"}:{}),...(plan.carousel?{title:"旋转餐罩"}:{}),...(juiceStand?{title:'鲜榨果汁摊'}:{}),...(market?{title:market.kind==='tutorial'?'草莓开筐':market.kind==='choice'?'赶集双货单':'早餐摊开张'}:{}),...(plan.balloons?{title:'气球游园会'}:{}),...(plan.shelfKeys?{title:'礼物包装台'}:{}),...(useFront&&level===100?{title:'百关野餐盒'}:{}),...(plan.breakfast?{title:'街角早餐铺'}:{}),...(plan.tapeTrigger!==undefined?{title:'双面录音带'}:{}),...(plan.ballKit?{title:'三球全能赛'}:{}),...(plan.stageRelay?{title:'庙会换台'}:{}),seed,inventory,
+ const config={...base,...(plan.stocktake?{title:"双路理货"}:{}),...(plan.duet?{title:"鼓沙合奏"}:{}),...(plan.carousel?{title:"旋转餐罩"}:{}),...(juiceStand?{title:'鲜榨果汁摊'}:{}),...(market?{title:market.kind==='tutorial'?'草莓开筐':market.kind==='choice'?'赶集双货单':'早餐摊开张'}:{}),...(plan.balloons?{title:'气球游园会'}:{}),...(plan.shelfKeys?{title:'礼物包装台'}:{}),...(useFront&&level===100?{title:'百关野餐盒'}:{}),...(plan.breakfast?{title:'街角早餐铺'}:{}),...(plan.tapeTrigger!==undefined?{title:'双面录音带'}:{}),...(plan.ballKit?{title:'三球全能赛'}:{}),...(plan.stageRelay?{title:'庙会换台'}:{}),seed,inventory,
   goals:plan.goals,boosters:{...base.boosters,star:plan.starAfter?1:0},
-  layout:{...base.layout,...(plan.duet?{duet:plan.duet}:{}),...(plan.carousel?{carousel:true}:{}),aspect:.675,bounds:[.035,.08,.965,.89],fans,...(juiceStand?{juiceStand}:{}),...(market?{market}:{}),...(plan.balloons?{balloons:plan.balloons}:{}),...(plan.shelfKeys?{shelfKeys:plan.shelfKeys}:{}),...(plan.breakfast?{breakfast:plan.breakfast}:{}),...(plan.tapeTrigger!==undefined?{tapeTrigger:plan.tapeTrigger}:{}),...(plan.ballKit?{ballKit:plan.ballKit}:{}),...(plan.stageRelay?{stageRelay:true}:{}),...parcelLayout(level,base.variant,seed,fans),chainStacks:true,starAfter:plan.starAfter},
-  accuracy:plan.pace+' · 分层拆堆',notes:juiceStand?.trays[0].recipe?'三颗同种水果配一杯，橘子压橙汁，草莓压红汁。':juiceStand?'收齐三个橘子榨一杯汁，自选左盘或右盘，再取露出的物件。':plan.breakfast?'同排两侧露出咖啡和甜甜圈时，点一件送出一份早餐。':plan.tapeTrigger!==undefined?'收齐三个沙锤，六堆物件一起翻面，已收入槽中的物件保留。':plan.ballKit?'网球、橄榄球和足球各收一个得一分，得三分通关。':'点取各堆最上方的物件，凑齐三个同款。'};
+  layout:{...base.layout,...(plan.stocktake?{stocktake:plan.stocktake}:{}),...(plan.duet?{duet:plan.duet}:{}),...(plan.carousel?{carousel:true}:{}),aspect:.675,bounds:[.035,.08,.965,.89],fans,...(juiceStand?{juiceStand}:{}),...(market?{market}:{}),...(plan.balloons?{balloons:plan.balloons}:{}),...(plan.shelfKeys?{shelfKeys:plan.shelfKeys}:{}),...(plan.breakfast?{breakfast:plan.breakfast}:{}),...(plan.tapeTrigger!==undefined?{tapeTrigger:plan.tapeTrigger}:{}),...(plan.ballKit?{ballKit:plan.ballKit}:{}),...(plan.stageRelay?{stageRelay:true}:{}),...parcelLayout(level,base.variant,seed,fans),chainStacks:true,starAfter:plan.starAfter},
+  accuracy:plan.pace+' · 分层拆堆',notes:plan.stocktake?'先收任意一个理货目标，再取分散在各堆的物件。':juiceStand?.trays[0].recipe?'三颗同种水果配一杯，橘子压橙汁，草莓压红汁。':juiceStand?'收齐三个橘子榨一杯汁，自选左盘或右盘，再取露出的物件。':plan.breakfast?'同排两侧露出咖啡和甜甜圈时，点一件送出一份早餐。':plan.tapeTrigger!==undefined?'收齐三个沙锤，六堆物件一起翻面，已收入槽中的物件保留。':plan.ballKit?'网球、橄榄球和足球各收一个得一分，得三分通关。':'点取各堆最上方的物件，凑齐三个同款。'};
  if(cacheable)compiled.set(base,config);
  return config;
 }

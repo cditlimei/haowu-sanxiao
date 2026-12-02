@@ -1900,7 +1900,7 @@ function enterBowling(){
  document.body.append(frame);frame.focus();
 }
 let loadingEpoch=0;
-async function start(l=1,variant){
+async function start(l=1,variant,keepCover=false){
  const epoch=++loadingEpoch;
  shownUndoLesson=false;
  if(bowlingFrame){bowlingFrame.remove();bowlingFrame=null;delete window.connectBowling;$('game').inert=false;}
@@ -1935,8 +1935,10 @@ async function start(l=1,variant){
  savedBowling=null;
  state.status='loading';
  saveRound(true,shuffled([...state.items]).map(item=>item.id));
- $('modal').hidden=true;
- toast('正在准备物件…');
+ if(!keepCover){
+  $('modal').hidden=true;
+  toast('正在准备物件…');
+ }
  try{await prepareRoundAssets();}catch(error){
   if(epoch!==loadingEpoch)return;
   console.error('Round assets unavailable',error);
@@ -1949,6 +1951,7 @@ async function start(l=1,variant){
  if(epoch!==loadingEpoch)return;
  localizedIcons.clear();
  lastTime=performance.now();
+ $('modal').hidden=true;
  rebuild(hasContactPile()&&!reduceMotion.matches);
  if(!drop){
   finishOpening();
@@ -2489,27 +2492,31 @@ const graphicsRecovery=watchGraphics([canvas,iconR.domElement],{
 });
 function frame(now){if(bowlingFrame){lastTime=now;requestAnimationFrame(frame);return;}if(graphicsRecovery.active){requestAnimationFrame(frame);return;}if(now<recordUntil)renderDirty=true;if(benchmarkUntil&&now>=benchmarkUntil){benchmarkReport={level:state.level,frameSamples:frameTimes.length,frameMedianMs:percentile(frameTimes,.5),frameP95Ms:percentile(frameTimes,.95),renderSubmitP95Ms:percentile(renderTimes,.95),viewport:[innerWidth,innerHeight],active:[...groups.values()].filter(g=>g.userData.tripo).length};benchmarkUntil=0;}const dt=(now-lastTime)/1000;lastTime=now;if(dt>0&&dt<1){frameTimes.push(dt*1000);if(frameTimes.length>300)frameTimes.shift();}if(now<benchmarkUntil){renderDirty=true;scene.rotation.z=Math.sin(now*.002)*.025;}else if(scene.rotation.z!==0){scene.rotation.z=0;renderDirty=true;}const prev=state.status;tick(state,dt);advanceContacts(dt);if(prev==='playing'&&state.status==='timeout'){observeFirstOrder('timeout');juiceStand.closePress();clearRound();showResult();}if(state.status==='playing'&&now-lastCheckpoint>=3000)saveRound();updateTimer();for(const g of groups.values()){if(!contactPile&&g.userData.target&&g.position.distanceToSquared(g.userData.target)>0.000001){g.position.lerp(g.userData.target,.14);renderDirty=true;}}if(renderDirty||marketBaskets.moving)marketBaskets.frame(state,groups,now);if(renderDirty||juiceStand.moving)juiceStand.frame(state,groups,now);if(renderDirty){if(coveredHead!==null||nextHead!==null)positionLid();if(servingRows.length)positionOrders();parcels.position(state,groups);const renderStart=performance.now();pileInstances.sync();syncChainButtons();renderer.render(scene,camera);renderTimes.push(performance.now()-renderStart);if(renderTimes.length>300)renderTimes.shift();drawTotal++;renderDirty=false;}requestAnimationFrame(frame);}
 $('secondary').disabled=true;
-await prepareRoundAssets();
-if(graphicsRecovery.active)await graphicsRecovery.waiting;
-localizedIcons.clear();
-updateConfiguration();
-lastTime=performance.now();
-rebuild(false,savedRound?.boardOrder);
-if(savedRound&&interruptedJuice())showPressCover();
-$('primary').textContent=savedRound&&interruptedJuice()?'继续压'+interruptedJuice():savedRound||savedBowling?'继续上次游戏':`开始第 ${progress.current} 关`;
-$('primary').onclick=savedRound?resume:()=>start(progress.current,progress.variant);
+const directEntry=handbookTrial&&requested.get('start')==='1';
+if(directEntry){
+ const url=new URL(location.href);
+ url.searchParams.delete('start');
+ history.replaceState(history.state,'',url);
+}
+if(directEntry&&!savedRound&&!savedBowling){
+ await start(progress.current,progress.variant,true);
+}else{
+ await prepareRoundAssets();
+ if(graphicsRecovery.active)await graphicsRecovery.waiting;
+ localizedIcons.clear();
+ updateConfiguration();
+ lastTime=performance.now();
+ rebuild(false,savedRound?.boardOrder);
+ if(savedRound&&interruptedJuice())showPressCover();
+ $('primary').textContent=savedRound&&interruptedJuice()?'继续压'+interruptedJuice():savedRound||savedBowling?'继续上次游戏':`开始第 ${progress.current} 关`;
+ $('primary').onclick=savedRound?resume:()=>start(progress.current,progress.variant);
+}
 $('primary').removeAttribute('aria-busy');
 $('primary').disabled=false;
 $('secondary').disabled=false;
 $('modal-levels').disabled=false;
 $('levels').disabled=false;
 requestAnimationFrame(frame);
-if(handbookTrial&&requested.get('start')==='1'){
- const url=new URL(location.href);
- url.searchParams.delete('start');
- history.replaceState(history.state,'',url);
- if(!savedRound&&!savedBowling)void start(progress.current,progress.variant);
-}
 function visiblePickPoint(group,selectable,board,ray,lime){
  const type=group.userData.type;
  // Use the same whole CSS pixel for the probe ray and the reported touch coordinate.

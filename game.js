@@ -1946,7 +1946,7 @@ function select(id){
   members.push({id:result.item.id,index:slot,...(result.toastOrder?{icon:boardItemIcon(result.item.type)}:{})});
   const recipe=result.toastOrder&&toastRecipes.find(recipe=>recipe.name===result.toastOrder);
   const plated=recipe?$('toast-orders').querySelector('[data-recipe="'+recipe.key+'"]'):null;
-  if(members.length===3)trio=trayMatches.play(members,traySlots,flights,boardItemIcon(recipe?35:result.item.type),state.level===1,plated??teaCard);
+  if(members.length===3)trio=trayMatches.play(members,traySlots,flights,boardItemIcon(recipe?35:result.item.type),true,plated??teaCard);
  }
  layout();
  pileInstances.rebuild(groups.values());

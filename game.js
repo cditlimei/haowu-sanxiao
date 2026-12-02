@@ -2108,6 +2108,7 @@ document.addEventListener('pointerdown',event=>{
 });
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!$('board-tools').hidden){
+  event.preventDefault();
   setBoardTools(false);
   $('board-tools-toggle').focus();
  }
@@ -2164,18 +2165,55 @@ function updateConfiguration(){
  setBoardTools(false);
 }
 
+function focusCover(){
+ queueMicrotask(()=>{
+  const cover=$('modal'),primary=$('primary');
+  if(!cover.hidden&&!document.hidden&&!primary.disabled&&$('level-menu').hidden){
+   primary.focus({preventScroll:true});
+  }
+ });
+}
+document.addEventListener('keydown',event=>{
+ if(event.defaultPrevented||event.isComposing||graphicsRecovery.active)return;
+ const cover=$('modal'),menu=$('level-menu');
+ if(event.key==='Escape'&&state.status==='playing'&&cover.hidden&&menu.hidden&&
+    $('reference-panel').hidden&&$('board-tools').hidden&&!document.querySelector('.fruit-press:not([hidden])')){
+  event.preventDefault();
+  pauseRound();
+  return;
+ }
+ if(event.key!=='Tab')return;
+ const dialog=!menu.hidden?menu:!cover.hidden?cover:null;
+ if(!dialog)return;
+ const controls=[...dialog.querySelectorAll('button,a[href],input,select,[tabindex]')].filter(node=>
+  !node.disabled&&node.tabIndex>=0&&!node.closest('[hidden],[inert]')&&
+  node.getClientRects().length&&getComputedStyle(node).visibility==='visible');
+ if(!controls.length){event.preventDefault();return;}
+ const first=controls[0],last=controls.at(-1),active=document.activeElement;
+ const outside=!controls.includes(active),edge=active===(event.shiftKey?first:last);
+ if(outside||edge){
+  event.preventDefault();
+  (event.shiftKey?last:first).focus({preventScroll:true});
+ }
+});
+
 function modal(title,text,primary,fn,secondary=false){
  closeRetryBoard();
  clearKeyboardPick();
  $('modal').classList.remove('retry-summary');
  $('retry-review').hidden=true;
- if(state.level===1)updateStarterGuide();$('next-table').hidden=true;$('modal-levels').hidden=false;$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;}
+ if(state.level===1)updateStarterGuide();$('next-table').hidden=true;$('modal-levels').hidden=false;$('modal-text').classList.remove('retry-details');$('modal').classList.remove('victory','market-victory');setBoardTools(false);$('modal').querySelector('.press-preview')?.remove();$('sound').hidden=!secondary;$('modal-title').textContent=title;$('modal-text').innerHTML=text;$('primary').textContent=primary;$('primary').onclick=fn;$('secondary').hidden=!secondary;$('secondary').onclick=()=>start(level,state.config.variant);$('modal').hidden=false;
+ focusCover();
+}
 function finishOpening(){
  // Asset preparation and falling objects may finish behind the level menu.
  if(levelMenuReturn){
   state.status='paused';
   levelMenuReturn.fromRound=true;
- }else state.status='playing';
+ }else{
+  state.status='playing';
+  if(document.hidden){pauseRound();return;}
+ }
  saveRound();
 }
 let bowlingFrame;
@@ -2392,7 +2430,7 @@ function showPressCover(){
  const recipe=recipes[tray?.recipe];
  if(recipe)$('modal-text').after(pressPreview(recipe,state.juiceStrokes?.[side]??0,boardItemIcon));
 }
-function resume(){
+function resume(event){
  savedRound=null;
  state.status='playing';
  $('modal').hidden=true;
@@ -2407,6 +2445,10 @@ function resume(){
  if(state.config.layout?.parcels)parcels.showTip(state);
  updateStarterGuide();
  saveRound();
+ if(event?.detail===0){
+  canvas.tabIndex=0;
+  canvas.focus({preventScroll:true});
+ }
 }
 function applyCoverTitle(paused=false){
  const heading=$('modal-title');
@@ -2571,7 +2613,7 @@ if(level===1000&&state.config.variant===6&&!savedRound){
  $('modal-text').textContent=savedBowling?'接着收集，已开的球道和收纳槽都会保留。':'先投一球打开后堆。每消两组同款，再得一次投球。';
 }
 if(savedRound)$('modal-text').textContent=interruptedJuice()?'第 '+level+' 关 · 杯量已保留':'第 '+level+' 关 · 接着收集';
-$('pause').onclick=()=>{
+function pauseRound(){
  if(state.status!=='playing')return;
  juiceStand.closePress();juiceBell.stop();
  state.status='paused';
@@ -2582,15 +2624,21 @@ $('pause').onclick=()=>{
  modal(counter?'鲜榨果汁摊':'游戏暂停',(juice?'杯量已保留 · ':counter?'已暂停 · ':'第 '+level+' 关 · ')+'剩余 '+$('timer').textContent,juice?'继续压'+juice:'继续游戏',resume,true);
  applyCoverTitle(true);
  if(juice)showPressCover();
-};
+}
+$('pause').onclick=pauseRound;
 window.addEventListener('blur',()=>{
- if(!graphicsRecovery.active&&state.status==='playing'&&interruptedJuice())$('pause').click();
+ if(!graphicsRecovery.active&&state.status==='playing'&&interruptedJuice())pauseRound();
 });
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden||graphicsRecovery.active)return;
+ lastTime=performance.now();
+ if(graphicsRecovery.active)return;
+ if(!document.hidden){
+  if(!$('modal').hidden)focusCover();
+  return;
+ }
  cancelFlights();
  updateTray();
- if(state.status==='playing')$('pause').click();
+ pauseRound();
 });
 window.addEventListener('pagehide',()=>{if(state.status==='playing'||state.status==='paused')saveRound();});
 $('undo').onclick=()=>{
@@ -2836,7 +2884,7 @@ $('close-levels').onclick=()=>closeLevels();
 $('level-prev').onclick=()=>{levelPage--;renderLevelList();};
 $('level-next').onclick=()=>{levelPage++;renderLevelList();};
 $('level-menu').addEventListener('keydown',event=>{
- if(event.key==='Escape')closeLevels();
+ if(event.key==='Escape'){event.preventDefault();closeLevels();}
 });
 const graphicsRecovery=watchGraphics([canvas,iconR.domElement],{
  onHold(){
@@ -2887,6 +2935,7 @@ $('primary').disabled=false;
 $('secondary').disabled=false;
 $('modal-levels').disabled=false;
 $('levels').disabled=false;
+if(document.activeElement===document.body)focusCover();
 requestAnimationFrame(frame);
 function visiblePickPoint(group,selectable,board,ray,lime){
  const type=group.userData.type;

@@ -23,7 +23,7 @@ import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped,stackOrder} from './assets/stack-order.mjs?rev=twoStalls';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
 import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-surfaces/individual-finish.mjs';
-import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
+import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs?rev=vineTomato1';
 import {finishLessonVinyl} from './assets/glazed-objects/lesson-vinyl.mjs';
 import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs?rev=bookCoverInk';
@@ -427,7 +427,7 @@ function boardItemIcon(type){
   const television=assetKind==='toytelevision';
   const skateDeck=assetKind==='skate-deck';
   const schoolKit=assetKind==='lunch-tin'||assetKind==='pencil-case';
-  const pitch=faceUp?1.28:schoolKit?.64:skateDeck?.83:television?.72:.05;
+  const pitch=faceUp?1.28:schoolKit?.64:skateDeck?.83:television?.72:assetKind==='tomato'?.33:.05;
   item.rotation.set(pitch,-.12,faceUp?0:toothbrush?-.68:-.1);
   localizedIcons.set(key,renderItemIcon(item));
  }

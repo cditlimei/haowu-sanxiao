@@ -1,17 +1,20 @@
 import {originalFamilyMaps} from './original-grain.mjs';
-import {bindIndividualFinish,individualAtlas} from './individual-finish.mjs';
+import {bindIndividualFinish,individualAtlas} from './individual-finish.mjs?v=photo2';
 import * as THREE from 'three';
+import {makeVineTomato,prepareVineTomato} from '../glazed-objects/vine-tomato.mjs?rev=1';
 import {profiledProp} from './profiled-prop.mjs';
 import {profiles} from './produce-profiles.mjs';
-import {profiledFruit} from '../glazed-objects/profiled-fruit.mjs';
-import {lessonMandarin,prepareLessonMandarin} from '../glazed-objects/lesson-mandarin.mjs';
-import {lessonStrawberry,prepareLessonStrawberry} from '../glazed-objects/lesson-strawberry.mjs';
+import {profiledFruit} from '../glazed-objects/profiled-fruit.mjs?v=2';
+import {lessonMandarin,prepareLessonMandarin} from '../glazed-objects/lesson-mandarin.mjs?v=2';
+import {lessonStrawberry,prepareLessonStrawberry} from '../glazed-objects/lesson-strawberry.mjs?v=2';
 
 const fruits=new Map([
  ['mandarin',{make:lessonMandarin,prepare:prepareLessonMandarin}],
+ ['tomato',{make:makeVineTomato,prepare:prepareVineTomato}],
  ['strawberry',{make:lessonStrawberry,prepare:prepareLessonStrawberry}],
 ]);
 for(const [kind,[units,profile]] of Object.entries(profiles)){
+ if(fruits.has(kind))continue;
  fruits.set(kind,profiledFruit(profile,units,new URL('./'+kind+'.webp',import.meta.url).href,kind,.45));
 }
 for(const [kind,depth] of Object.entries({watermelon:.23,corn:.55,taco:.48,'cloth-tiger':.70,maraca:.45,camera:.40})){

@@ -5,6 +5,7 @@ import {chapterParcels} from './parcel-chapters.mjs?rev=seal15946';
 // Opening moves are verified in the game and reused by the editor and handbook.
 const orders = new Map([
  ...chapterParcels,
+ [1593, {seed:2061135536, mode:"choice", seals:[[1,0,69],[2,1,64]], opening:[0,2,3,3,0,5,4,4,2], reverse:[5,0,0,4,4,2,3,3,2]}],
  [100,picnic],
  [12, {seed:2061116726, seals:[[5,0,15]], opening:[0,0,4]}],
  [14, {seed:2061116746, seals:[[5,0,29],[2,0,16]], opening:[1,3,4,5,3,4,5]}],
@@ -21,6 +22,14 @@ export function* campaignParcelModes(){
 }
 
 const parcelRevisionSeeds = new Map([
+ [14391,2062580516],
+ [14461,2062581216],
+ [14478,2062581386],
+ [14603,2062642636],
+ [14696,2062643566],
+ [14822,2062644826],
+ [14866,2062645266],
+ [14879,2062645396],
  [13725,2062453856],
  [13742,2062454026],
  [13798,2062454586],

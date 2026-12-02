@@ -20,8 +20,8 @@ export const pressRoutes={
  right:[1,1,0,0,4,4,2,5,2,2,3,3,5,5,0,5,0,5,0,0,1,1,0,2,0,5,5,4,4,4,3,3,3,3,3,3],
 };
 export const recipes={
- orange:{type:orange,fruit:'橘子',juice:'橙汁',cup:'橙杯',color:'#ff9514',dark:'#c25703',light:'#ffd353'},
- berry:{type:6,fruit:'草莓',juice:'草莓汁',cup:'红杯',color:'#e93856',dark:'#a91e41',light:'#ff8797'},
+ orange:{type:orange,fruit:'橘子',juice:'橙汁',cup:'橙杯',color:'#ff9816',dark:'#ac4604',light:'#ffcf52',pulp:'#ffd273',tint:'#fff0cb'},
+ berry:{type:6,fruit:'草莓',juice:'草莓汁',cup:'红杯',color:'#e82648',dark:'#991735',light:'#ff798a',pulp:'#f47782',tint:'#ffe9eb',foamy:true},
 };
 export const isJuiceDeal=config=>config.id===569&&config.variant===6;
 export const juiceSeed=(config,legacy=false)=>config.seed+(legacy?35020000:35021000);

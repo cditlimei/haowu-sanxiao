@@ -2,8 +2,8 @@ import {availableHeads} from './stack-order.mjs?rev=juice569a';
 import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
 import {juiceGuide} from './juice-stand-guide.mjs?rev=fruitChoice';
 import * as THREE from 'three';
-import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=fresh569c';
-import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=juicePalette';
+import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=juiceMatch';
+import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=juiceMatch';
 
 function makeModels(counterDesign,trays){
  const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});
@@ -90,8 +90,8 @@ function makeModels(counterDesign,trays){
    // from the squat takeaway coffee that can be collected underneath.
    const garnish=new THREE.Group();garnish.position.set(-.34,.95,.03);garnish.rotation.set(.17,-.25,-.34);cup.add(garnish);
    const wheel=(r,d,material,z)=>{const disk=cylinder(garnish,r,r,d,material,0,0,z);disk.rotation.x=Math.PI/2;};
-   if(recipe===recipes.berry){
-    const berry=paint(0xe83a4a);sphere(garnish,berry,0,.02,0,.21,.22,.11);
+   if(recipe?.foamy){
+    const berry=paint(recipe.color);sphere(garnish,berry,0,.02,0,.21,.22,.11);
     const end=node(garnish,new THREE.ConeGeometry(.16,.26,18),berry,0,-.14,0);end.rotation.z=Math.PI;
     for(let i=-1;i<=1;i++)sphere(garnish,mint,i*.08,.21,.02,.10,.045,.07);
     for(const [x,y] of [[-.11,.04],[.08,.10],[0,-.07]])sphere(garnish,pith,x,y,.11,.015,.026,.009);
@@ -189,7 +189,9 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
    contents.className='covered-item-preview';contents.replaceChildren(preview,'盘下的'+shortName(tray));
    const ingredient=document.createElement('img');
    ingredient.alt='';ingredient.src=icon(recipe.type);ingredient.className='juice-ingredient';
-   action.prepend(ingredient);actionText.data=recipe.juice;button.style.setProperty('--recipe',recipe.dark);}
+   action.prepend(ingredient);actionText.data=recipe.juice;button.style.setProperty('--recipe',recipe.dark);
+   button.style.setProperty('--recipe-tint',recipe.tint);
+  }
   else actionText.data=tray.side==='left'?'端走左盘':'端走右盘';
   label.append(action,contents);
   button.className='juice-tray';scene.add(model);layer.append(button);

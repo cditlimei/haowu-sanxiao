@@ -29,13 +29,16 @@ function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,red
  const cup=()=>{c.moveTo(235,top);c.lineTo(242,base);c.quadraticCurveTo(glassX,base+10,300,base);c.lineTo(307,top);c.closePath();};
  c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(234,0,307,0,[[0,'#b0cabcaa'],[.12,'#f6fff380'],[.48,'#fff7e746'],[.88,'#d6e2d17f'],[1,'#91b5a1aa']]);c.fillRect(232,top-1,78,90);
  if(volume>.006){
-  c.fillStyle=grad(0,level,0,base+6,[[0,light],[.26,color],[1,dark]]);c.fillRect(232,level,78,base+12-level);
+  c.fillStyle=grad(0,level,0,base+6,[[0,light],[.18,color],[.87,dark],[1,dark]]);c.fillRect(232,level,78,base+12-level);
   const wave=reduced?0:Math.sin(time*.016)*1.6*flow;
   ellipse(271,level+wave,34,4.2,light);
+  line([[248,level+wave],[260,level+wave+.7],[278,level+wave+.5]],1.5,recipe.tint);
+  const sheen=grad(241,0,273,0,[[0,'#ffffff00'],[.34,'#ffffff34'],[1,'#ffffff00']]);
+  c.fillStyle=sheen;c.fillRect(241,level+3,32,base-level);
   // Pulp settles at rest. Motion follows the incoming stream.
   const drift=reduced?0:Math.sin(time*.006)*flow;
   c.save();c.beginPath();c.rect(236,level+1,70,base-level+5);c.clip();
-  if(recipe.type===6){
+  if(recipe.foamy){
    // Blended strawberries leave a pale pink foam collar.
    for(let j=0;j<15;j++){
     const x=237+j*4.8,y=level+2+Math.sin(j*2.1)*1.6+wave;
@@ -148,7 +151,7 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide,
    const opening=Math.min(.24,(crush-.12)*.42);
    fill(()=>{c.moveTo(-.39,-.47);c.quadraticCurveTo(-.18,-.38,.06,-.54);
     c.quadraticCurveTo(-.09,-.43+opening,-.30,-.40+opening);c.closePath();},
-    recipe.type===6?'#f47782':'#ffd273');
+    recipe.pulp);
    c.restore();
   }
   c.restore();
@@ -168,14 +171,17 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide,
    ellipse(x,y,1.1+1.2*(1-phase),2.4*(1-phase)+.6,color);}
  }
  if(flow>.025){
-  const berry=recipe.type===6;
+  const berry=recipe.foamy;
   const fall=level-150,span=berry?42:48;
   const width=(berry?7.2:4.8)*flow+3.2*Math.sin(stroke*Math.PI)*flow;
   // Advance the leading edge along the same arc that carries the full stream.
   const hitX=213+span,tipX=213+span*reach,tipY=150+fall*reach*reach;
   c.beginPath();c.moveTo(213,150);c.quadraticCurveTo(213+span*reach*.5,150,tipX,tipY);
-  c.lineCap='round';c.lineWidth=Math.max(.8,width);c.strokeStyle=color;c.stroke();
-  c.lineWidth=Math.min(berry?1:1.5,width*.32);c.strokeStyle=light;c.stroke();
+  c.lineCap='round';
+  if(width>1.5){c.lineWidth=width+1.3;c.strokeStyle=dark;c.stroke();}
+  c.lineWidth=Math.max(.8,width);c.strokeStyle=color;c.stroke();
+  c.lineWidth=Math.min(berry?1.3:1.7,width*.32);
+  c.strokeStyle=grad(213,150,hitX,level,[[0,light],[.55,recipe.tint],[1,light]]);c.stroke();
   if(!reduced&&reach===1&&volume>.003){
    c.save();c.globalAlpha=Math.min(1,flow*2);
    if(berry){
@@ -247,7 +253,11 @@ export function pressPreview(recipe,stroke,icon){
 export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  const dialog=document.createElement('section');dialog.className='fruit-press';dialog.hidden=true;dialog.setAttribute('role','dialog');dialog.setAttribute('aria-label','手压榨汁机');
  const card=document.createElement('div');card.className='press-card';
- const title=document.createElement('h3'),status=document.createElement('p');status.setAttribute('role','status');
+ const title=document.createElement('h3'),titleFruit=document.createElement('img');
+ titleFruit.alt='';
+ const titleText=document.createTextNode('');
+ title.append(titleFruit,titleText);
+ const status=document.createElement('p');status.setAttribute('role','status');
  const canvas=document.createElement('canvas');canvas.width=800;canvas.height=550;canvas.setAttribute('aria-hidden','true');
  const handle=document.createElement('button');handle.type='button';handle.className='press-handle';
  const back=document.createElement('button');back.type='button';back.className='press-back';back.textContent='回盘面';
@@ -273,7 +283,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  function requestDraw(){if(order&&!raf)raf=requestAnimationFrame(draw);}
  function draw(now){
   raf=0;if(!order)return;
-  if(auto)stroke=auto.from+(1-auto.from)*Math.min(1,(now-auto.time)/auto.ms);
+  if(auto)stroke=auto.from+(1-auto.from)*Math.max(0,Math.min(1,(now-auto.time)/auto.ms));
   order.strokes[order.side]=stroke;
   const dt=Math.min(80,Math.max(0,now-lastPaint));lastPaint=now;
   const extracted=extractedVolume(stroke);
@@ -301,7 +311,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  }
  function squeeze(){
   if(!order||finished||auto)return;
-  auto={from:stroke,time:performance.now(),ms:reduced.matches?230:Math.max(320,1100*(1-stroke))};
+  auto={from:stroke,time:Math.max(performance.now(),opened+(reduced.matches?0:540)),ms:reduced.matches?230:Math.max(320,1100*(1-stroke))};
   requestDraw();dialog.dataset.phase='press';
  }
  function restHint(){
@@ -366,8 +376,9 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   for(const [el] of heldControls)el.inert=true;
   order={recipe,side,strokes};caller=returnTo;fruit=new Image();fruit.src=icon(recipe.type);stroke=strokes[side]??0;startY=null;auto=null;finished=0;
   dialog.hidden=false;dialog.dataset.recipe=side;dialog.dataset.phase=stroke?'paused':'loaded';dialog.style.setProperty('--juice-color',recipe.dark);
+  dialog.style.setProperty('--juice-tint',recipe.tint);
   volume=extractedVolume(stroke);
-  title.textContent=recipe.fruit+' → 鲜榨'+recipe.juice;status.textContent=restHint();handle.textContent=matchMedia('(hover: hover) and (pointer: fine)').matches?'压下把手 · ↓ 分次压':'压下把手';handle.title='向下拖动压杆，或轻点压到底。键盘按 ↓ 压四分之一杯，空格压到底';handle.removeAttribute('aria-disabled');
+  titleFruit.src=fruit.src;titleText.data=recipe.fruit+' → 鲜榨'+recipe.juice;status.textContent=restHint();handle.textContent=matchMedia('(hover: hover) and (pointer: fine)').matches?'压下把手 · ↓ 分次压':'压下把手';handle.title='向下拖动压杆，或轻点压到底。键盘按 ↓ 压四分之一杯，空格压到底';handle.removeAttribute('aria-disabled');
   handle.setAttribute('aria-label','压下把手榨'+recipe.juice);handle.focus({preventScroll:true});
   flow=0;streamStart=null;lastPaint=performance.now();opened=stroke?lastPaint-560:lastPaint;fruit.onload=requestDraw;requestDraw();
  }

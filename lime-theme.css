@@ -1120,15 +1120,16 @@ body.game-shell { gap: 0; }
 
 #playfield .fruit-press[hidden]{display:none}
 #playfield .fruit-press{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:#4c5d433b;isolation:isolate;touch-action:manipulation}
-.fruit-press .press-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size;width:min(94%,420px);height:min(94%,396px);border-radius:19px;background:radial-gradient(ellipse at 50% 54%,#fffbee,#f7edda 85%);border:1px solid #f9f2dc;box-shadow:0 9px 27px #3c4b3c52, inset 0 0 0 4px #e2d8bd;box-sizing:border-box;padding:10px 8px}
-.fruit-press h3{color:var(--juice-color);font:800 clamp(20px,5cqw,30px)/1.18 'Songti SC',serif;letter-spacing:.04em;margin:0}
+.fruit-press .press-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size;width:min(94%,420px);height:min(94%,396px);border-radius:19px;background:radial-gradient(ellipse at 64% 59%,var(--juice-tint,#fffbee),#fffbee 59%,#f7edda 100%);border:1px solid #f9f2dc;box-shadow:0 9px 27px #3c4b3c52, inset 0 0 0 4px #e2d8bd;box-sizing:border-box;padding:10px 8px}
+.fruit-press h3{display:flex;align-items:center;gap:5px;color:var(--juice-color);font:800 clamp(20px,5cqw,30px)/1.18 'Songti SC',serif;letter-spacing:.04em;margin:0}
+.fruit-press h3 img{width:1.38em;height:1.38em;object-fit:contain}
 .fruit-press canvas{display:block;width:min(100%,calc((100cqh - 106px)*1.4545));height:auto;flex:none;aspect-ratio:400/275;object-fit:contain;touch-action:none;cursor:grab}
 .fruit-press .press-card h3{flex:none}.fruit-press p{font:650 clamp(12px,2.8cqw,15px)/1.2 system-ui;color:#4d5f49;margin:0 0 7px}
 #game .fruit-press .press-handle{touch-action:none;cursor:pointer;background:var(--juice-color);color:#fffaf0;border-radius:11px;padding:7px 34px;min-height:44px;min-width:138px;border:1px solid #713d2933;box-shadow:inset 0 1px 0 #ffffff55,0 3px 0 #774b3840;font:750 16px/1.1 system-ui}
-#game .fruit-press .press-back{position:absolute;top:3px;right:6px;min-height:42px;padding:0 6px;background:none;color:#546650;border:0;box-shadow:none;font:600 12px system-ui}
+#game .fruit-press .press-back{position:absolute;bottom:8px;right:8px;min-height:44px;padding:0 6px;background:none;color:#546650;border:0;box-shadow:none;font:600 12px system-ui}
 #game:has(.fruit-press:not([hidden])) :is(footer,.bell-rail,#bell-guide-toggle){pointer-events:none}
 #game button.juice-tray[data-flavor] .juice-serving-label{border-color:var(--recipe)}
-#game button.juice-tray[data-flavor][data-ready="false"] strong{color:var(--recipe)}
+#game button.juice-tray[data-flavor][data-ready="false"] strong{color:var(--recipe);background:var(--recipe-tint);border-radius:6px;padding-inline:3px}
 #game.game-table button.juice-tray[data-flavor][data-ready="true"] .juice-serving-label{background:var(--recipe);color:white}
 @media(max-height:675px){.fruit-press .press-card{padding-block:6px}.fruit-press canvas{width:min(100%,calc((100cqh - 94px)*1.4545))}.fruit-press p{margin-bottom:4px}}
 

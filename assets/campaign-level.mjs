@@ -1,4 +1,4 @@
-import {authoredRecovery} from './level-workshop/recovery-layouts.mjs';
+import {authoredRecovery} from './level-workshop/recovery-layouts.mjs?rev=shortRestPace32';
 import {cadenceVariation} from './cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from './twelfth-hundred.mjs';
 import {eleventhHundredDeal} from './eleventh-hundred.mjs';
@@ -17,7 +17,7 @@ import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
 import {getLevel} from '../data/levels.mjs';
 import {createState} from '../rules.mjs?rev=music900a';
-import {design,recoveryEdition,hasShortRest,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=recoveryBatch221';
+import {design,recoveryEdition,hasShortRest,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=shortRestPace32';
 
 import {parcelLayout} from './parcel-orders.mjs?rev=seal15946';
 
@@ -36,7 +36,7 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  }
  if(level<=2||base.layout?.chainStacks||base.layout?.spreadTriples)return base;
  const authored=authoredRecovery(base);
- const revision=authored&&(savedSeed===undefined||savedSeed===authored.seed)?authored:undefined;
+ const revision=savedSeed===undefined?authored:authoredRecovery(base,savedSeed);
  if(revision)savedSeed=undefined;
  const {seed:restSeed,deal:restDeal}=recoveryEdition(base,savedSeed);
  const shortRest=hasShortRest(base)&&(savedSeed===undefined||savedSeed===restSeed);
@@ -81,7 +81,7 @@ export function campaignConfig(level,variant,savedSeed,pair='cup',studyEdition='
  const lateSeed=revised&&!originalTransition?base.seed+35007000:previousLateSeed;
  const useLate=late&&(baselineSeed===undefined||baselineSeed===lateSeed);
  const useCadence=cadence&&(baselineSeed===undefined||baselineSeed===cadenceSeed||useOpening||useLate);
- const cacheable=(!authored||revision)&&!restDeal&&(!hasShortRest(base)||shortRest)&&(!juiceBoard||useJuice&&!legacyJuice)&&(!marketBoard||useMarket&&pair==='cup'&&edition===(level===6?'breakfast':'v2'))&&(!front||useFront)&&!legacyOpening&&!legacyParcel&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
+ const cacheable=(!authored||revision?.seed===authored.seed)&&!restDeal&&(!hasShortRest(base)||shortRest)&&(!juiceBoard||useJuice&&!legacyJuice)&&(!marketBoard||useMarket&&pair==='cup'&&edition===(level===6?'breakfast':'v2'))&&(!front||useFront)&&!legacyOpening&&!legacyParcel&&(!hasCurve||useCurve)&&!originalTransition&&(!late||useLate)&&(!opening||useOpening)&&(!cadence||useCadence)&&!historical&&(!sample||useSample);
  if(cacheable&&compiled.has(base))return compiled.get(base);
  const plan=design(base,!historical,useSample,useCadence,useOpening,useLate,originalTransition,useCurve,!legacyOpening,useFront,useMarket,pair,edition,useJuice,legacyJuice,shortRest,restDeal,revision);
  const piles=plan.piles;

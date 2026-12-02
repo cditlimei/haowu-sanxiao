@@ -270,13 +270,14 @@ function render(id,record,group){
  if(id===300&&r.main)section(info,'怎么配球',node('p','网球、橄榄球、足球各收一个得一分。集齐两种后，看目标栏还差哪种球。每次得分只扣每种一个，重复的球留在槽里，下一分可以接着用。'));
  if(r.parcelMode==='picnic')section(info,'怎么选第一包',node('p','点封签查看包内第一件物品，再点一次看还差几件。番茄包和鸡蛋包任选先手，先取露出的吐司。凑齐三片吐司打开主盒，再收青椒。'));
  if(r.juice){
-  section(info,'先挑一种水果',node('p','收齐 3 个橘子做左杯橙汁，或收齐 3 个草莓做右杯草莓汁。橘子压出金橙色果汁，流进橙杯。草莓压出莓红色果汁，流进红杯。槽里的待榨橘子带橙色标记，待榨草莓带莓红色标记。点杯签能看还差几个。打开「看提示」后，点另一只杯签可以换口味，箭头也会跟着换。杯签下排显示移开空托盘后能取的物件。'));
-  const matchingPhoto=node('img');matchingPhoto.alt='橙色收纳格对应橙汁，莓红色收纳格对应草莓汁';matchingPhoto.loading='lazy';matchingPhoto.src='shots/play/569-fruit-matching-d248ae10482f.jpg';matchingPhoto.style.cssText='display:block;width:100%;height:auto';info.append(matchingPhoto);
+  section(info,'先挑一种水果',node('p','收齐 3 个橘子做左杯橙汁，或收齐 3 个草莓做右杯草莓汁。橘子压出金橙色果汁，流进橙杯。草莓压出莓红色果汁，流进红杯。槽里的待榨橘子带橙色标记，待榨草莓带莓红色标记。杯身、杯签和操作提示用同一套口味颜色。收进一个水果，杯签上的同色进度就亮一格。点杯签能看还差几个。打开「看提示」后，点另一只杯签可以换口味，箭头也会跟着换。杯签下排显示移开空托盘后能取的物件。'));
+  const matchingPhoto=node('img');matchingPhoto.alt='开局同盘对照与草莓进度示例，橘子配金橙杯，草莓配莓红杯';matchingPhoto.loading='lazy';matchingPhoto.src='shots/play/569-order-colors-775e0d6c3af3.jpg';matchingPhoto.style.cssText='display:block;width:100%;height:auto';info.append(matchingPhoto);
   section(info,'压一杯果汁',node('p','向下拖把手，压到果肉就开始出汁。松手能留住当前杯量，继续压到满杯线就会出杯。也可以轻点把手，一次压到底。'));
+  const juiceColors=node('img');juiceColors.alt='金橙色橙汁、莓红色草莓汁分别流入对应杯子';juiceColors.loading='lazy';juiceColors.src='shots/play/569-stream-colors-9033867091b1.jpg';juiceColors.style.cssText='display:block;width:100%;height:auto';info.append(juiceColors);
   const servingPhoto=node('img');servingPhoto.alt='左列橙汁、右列草莓汁，从上到下是出杯、移盘和取物';servingPhoto.loading='lazy';servingPhoto.src='shots/play/569-handoff-cf2195c41b51.jpg';servingPhoto.style.cssText='display:block;width:100%;height:auto';const zoom=node('a');zoom.href=servingPhoto.src;zoom.append(servingPhoto);info.append(zoom);
-  const film=node('details');film.append(node('summary','看榨汁、出杯和移盘 · 12 秒'));
+  const film=node('details');film.append(node('summary','看两杯榨汁、出杯和移盘 · 11 秒'));
   const video=node('video');video.controls=true;video.playsInline=true;video.preload='none';
-  video.poster='shots/play/569-handoff-2e7d13afde2a.png';video.src='shots/play/569-handoff-27044e297efb.mp4';video.setAttribute('aria-label','橙汁和草莓汁出杯后，空托盘移开');
+  video.poster='shots/play/569-handoff-2e7d13afde2a.png';video.src='shots/play/569-two-juices-91b9a99e5095.mp4';video.setAttribute('aria-label','橙汁和草莓汁出杯后，空托盘移开');
   video.style.cssText='display:block;width:100%;max-height:68vh;margin:8px auto;object-fit:contain';film.append(video);info.append(film);
   const controls=node('details');controls.append(node('summary','键盘操作和出杯提示'),
    node('p','方向键 ↓ 每按一次榨四分之一杯，空格压到底。橙汁流声较亮，草莓汁的流声较低。满杯先送到榨汁机旁，落桌时会轻响。空托盘随后滑开，点圈里的物件就能收进槽。通关后两杯一起上桌。'));info.append(controls);

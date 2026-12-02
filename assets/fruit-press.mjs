@@ -27,7 +27,7 @@ function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,red
  const glassX=271,base=234,top=157,level=base-4-volume*62;
  ellipse(glassX,base+4,32,5,'#56523230');
  const cup=()=>{c.moveTo(235,top);c.lineTo(242,base);c.quadraticCurveTo(glassX,base+10,300,base);c.lineTo(307,top);c.closePath();};
- c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(234,0,307,0,[[0,dark+'44'],[.12,'#ffffff91'],[.48,tint+'38'],[.88,tint+'a0'],[1,color+'66']]);c.fillRect(232,top-1,78,90);
+ c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(234,0,307,0,[[0,dark+'70'],[.12,light+'46'],[.46,'#ffffff43'],[.77,tint+'a0'],[1,color+'85']]);c.fillRect(232,top-1,78,90);
  if(volume>.006){
   c.fillStyle=grad(0,level,0,base+6,[[0,light],[.12,color],[.60,color],[1,dark]]);c.fillRect(232,level,78,base+12-level);
   const wave=reduced?0:Math.sin(time*.016)*1.6*flow;
@@ -328,7 +328,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  }
  function squeeze(){
   if(!order||finished||auto)return;
-  auto={from:stroke,time:Math.max(performance.now(),opened+(reduced.matches?0:540)),ms:reduced.matches?230:Math.max(320,1100*(1-stroke))};
+  auto={from:stroke,time:Math.max(performance.now(),opened+(reduced.matches?0:540)),ms:reduced.matches?230:Math.max(320,1350*(1-stroke))};
   requestDraw();dialog.dataset.phase='press';
  }
  function restHint(){

@@ -25,7 +25,7 @@ import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfac
 import {finishLessonVinyl} from './assets/glazed-objects/lesson-vinyl.mjs';
 import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
 import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs?rev=snowEdge';
-import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
+import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs?rev=toyIdentity1';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
 import {createTrayMatchFeedback} from './assets/tray-match-feedback.mjs?rev=toast1500';
 import {captureRound,restoreRound} from './round-save.mjs?rev=toyRestack';
@@ -416,7 +416,9 @@ function boardItemIcon(type){
   item.scale.setScalar(starterToyKeys.has(ITEMS[appearance].key)?1.31:toothbrush?1.72:1.61);
   const assetKind=item.userData.assetKind??'';
   const faceUp=/^(?:letter-block|pool-float|striped-doughnut|cassette|jigsaw-token|record-disc|round-wall-clock|footprint-badge|cinema-ticket|wrapped-chocolate|wrapped-white-chocolate|oat-cereal|glider-doll|numeral-block|camp-matchbox|opera-crown|target-board|cinema-glasses|color-flying-disc|eighth-note|molded-soap|perfume-flacon|gingerbread-figure|snow-pendant|chalk-board|ship-anchor)-/.test(assetKind);
-  item.rotation.set(faceUp?1.28:.05,-.12,faceUp?0:toothbrush?-.68:-.1);
+  const television=assetKind==='toytelevision';
+  const pitch=faceUp?1.28:television?.72:.05;
+  item.rotation.set(pitch,-.12,faceUp?0:toothbrush?-.68:-.1);
   localizedIcons.set(key,renderItemIcon(item));
  }
  return localizedIcons.get(key);

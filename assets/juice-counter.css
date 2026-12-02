@@ -316,6 +316,10 @@ body:has(#game.juice-counter) {
   background: linear-gradient(160deg,#dadcc8,#f7f5e8);
   box-shadow: inset 0 1px 3px #70735345;
 }
+#game.game-table.juice-counter #tray .slot[data-juice-flavor] {
+  background: linear-gradient(160deg,var(--juice-slot-tint),#fff9ea);
+  box-shadow: inset 0 -3px var(--juice-slot-accent),inset 0 1px 3px #70735335;
+}
 #game.game-table.juice-counter #tray.near-capacity .slot:empty {
   border-color: #c9753c;
   background: #f3d2b0;

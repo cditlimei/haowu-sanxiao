@@ -1158,10 +1158,23 @@ function updateTray(){
  const keys=state.config.layout?.shelfKeys;
  const limit=shelfCapacity(keys,state.collected,state.config.capacity);
  const locked=keys?.filter(k=>state.collected[k]<3)??[];
+ const pendingJuices=state.config.layout?.juiceStand?.trays.filter(
+  tray=>tray.recipe&&!state.juicePours.includes(tray.side)
+ );
  traySlots.forEach((cell,i)=>{
   cell.hidden=Boolean(state.config.layout?.restack)&&i>=limit;
   const balloons=state.config.layout?.balloons,type=state.tray[i]?.type;
   cell.classList.toggle('wind-pair',Boolean(balloons&&type!==undefined&&!balloons.includes(type)&&state.tray.filter(item=>item.type===type).length===2));
+  const flavor=pendingJuices?.find(tray=>recipes[tray.recipe].type===type)?.recipe;
+  if(flavor){
+   cell.dataset.juiceFlavor=flavor;
+   cell.style.setProperty('--juice-slot-accent',recipes[flavor].color);
+   cell.style.setProperty('--juice-slot-tint',recipes[flavor].tint);
+  }else if(cell.dataset.juiceFlavor){
+   delete cell.dataset.juiceFlavor;
+   cell.style.removeProperty('--juice-slot-accent');
+   cell.style.removeProperty('--juice-slot-tint');
+  }
   if(i>=limit&&keys)cell.dataset.ribbon=locked[i-limit]===55?'黄':'绿';
   else delete cell.dataset.ribbon;
  });

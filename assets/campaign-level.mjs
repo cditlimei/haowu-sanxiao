@@ -4,7 +4,7 @@ import {teaQueueDeal} from './tea-queue.mjs';
 import {fifteenthHundredDeal} from './fifteenth-hundred.mjs';
 import {fourteenthHundredDeal} from './fourteenth-hundred.mjs';
 import {thirteenthHundredDeal,isRevisedChapterBuffer} from './thirteenth-hundred.mjs';
-import {authoredRecovery} from './level-workshop/recovery-layouts.mjs?rev=pace15500';
+import {authoredRecovery} from './level-workshop/recovery-layouts.mjs?rev=pace16100';
 import {cadenceVariation} from './cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from './twelfth-hundred.mjs';
 import {eleventhHundredDeal} from './eleventh-hundred.mjs';
@@ -23,9 +23,9 @@ import {firstHundredDeal} from './front-century.mjs';
 import {curveOffset} from './level-workshop/curve-offsets.mjs?rev=opening25';
 import {getLevel} from '../data/levels.mjs';
 import {createState} from '../rules.mjs?rev=twoStalls';
-import {design,recoveryEdition,hasShortRest,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=pace15500';
+import {design,recoveryEdition,hasShortRest,hasTwoGoalOpening,hasChallengeDeal,hasSampleStacks,usesCadence,usesOpeningChallenge,usesLateChallenge,transitionOffsets,strategyOffsets} from './level-workshop/design.mjs?rev=pace16100';
 
-import {parcelLayout} from './parcel-orders.mjs?rev=pace15500';
+import {parcelLayout} from './parcel-orders.mjs?rev=pace16100';
 
 const compiled=new WeakMap();
 function savedMarketDeal(base,seed){

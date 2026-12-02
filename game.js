@@ -12,13 +12,13 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stallView} from './assets/stall-view.mjs';
 import {closedStallLane} from './assets/two-stall.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=pace15500';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=pace16100';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceClearGlass569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceServingColors569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=juiceMatch';
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearchCurrent';
-import {parcelView} from './assets/parcel-view.mjs?rev=pace15500';
+import {parcelView} from './assets/parcel-view.mjs?rev=pace16100';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped,stackOrder} from './assets/stack-order.mjs?rev=twoStalls';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -2553,6 +2553,12 @@ function nextRoundLabel(next){
  if(next===null)return '查看我的关卡';
  if(next===1000)return '第 1000 关 · 千关保龄球';
  const config=campaignConfig(next);
+ const mode=config.layout;
+ const namedChallenge=mode?.parcelMode==='picnic'||mode?.stageRelay||mode?.ballKit||
+  mode?.tapeTrigger!==undefined||mode?.breakfast||mode?.juiceStand||mode?.shelfKeys||
+  mode?.balloons||mode?.carousel||mode?.duet||mode?.stocktake||mode?.balanceShelf||
+  mode?.toastOrders||mode?.teaQueue||mode?.flipRack||mode?.stallGates;
+ if(namedChallenge)return '第 '+next+' 关 · '+config.title;
  const pace=config.accuracy?.split(' · ')[0];
  const challenge=['挑战','深堆挑战','交错深堆','压轴收集'].includes(pace);
  const action=challenge?'挑战开局':pace==='缓冲'?'轻松收集':'继续收集';

@@ -12,13 +12,13 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stallView} from './assets/stall-view.mjs';
 import {closedStallLane} from './assets/two-stall.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=pace14900';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=pace15500';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceClearGlass569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceServingColors569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=juiceMatch';
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearchCurrent';
-import {parcelView} from './assets/parcel-view.mjs?rev=pace14900';
+import {parcelView} from './assets/parcel-view.mjs?rev=pace15500';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped,stackOrder} from './assets/stack-order.mjs?rev=twoStalls';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -2417,6 +2417,8 @@ async function start(l=1,variant,keepCover=false){
 }
 
 const openingTips=new Map([
+ [1599,{seed:2065334596,text:'这关找茶杯，下一关第一单也要它'}],
+ [1699,{seed:2065335596,text:'这关找魔方，下一关翻架后也要收'}],
  [4308,{seed:2061179686,text:'留意叠在一起的吐司，取走一片再看下面'}],
  [15011,{seed:2061269716,text:'先收堆顶的三只可颂'}],
  [15012,{seed:2061269726,text:'留一个槽位，看看蓝椅子下面'}],

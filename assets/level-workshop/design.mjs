@@ -6,7 +6,7 @@ import {toastIngredient,findToastOrder} from '../toast-orders.mjs';
 import {shelfSide} from '../balance-shelf.mjs';
 import {fourteenthHundredDeal} from '../fourteenth-hundred.mjs';
 import {thirteenthHundredDeal} from '../thirteenth-hundred.mjs';
-import {authoredRecovery} from './recovery-layouts.mjs?rev=pace14900';
+import {authoredRecovery} from './recovery-layouts.mjs?rev=pace15500';
 import {recoveryDeals} from './recovery-deals.mjs?rev=recoveryReconcile';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
@@ -28,7 +28,7 @@ import {secondHundredDeal,marketStage} from '../second-hundred.mjs';
 import {stageByLane,relayStage} from '../stage-relay.mjs';
 import {firstHundredDeal,picnic} from '../front-century.mjs';
 import {closedStallLane} from '../two-stall.mjs';
-import {withParcelPlan} from '../parcel-orders.mjs?rev=pace14900';
+import {withParcelPlan} from '../parcel-orders.mjs?rev=pace15500';
 import {curveOffset} from './curve-offsets.mjs?rev=opening25';
 import {LEVELS} from '../../data/levels.mjs';
 import {challengeDeals} from './challenge-deals.mjs';
@@ -2749,8 +2749,8 @@ export function design(config,...options){
  if(!thirteenth&&hasShortRest(config)&&(!options.length||options[14]))plan=shortRestPlan(plan,config,options[15]);
  const revision=!options.length?(thirteenth?.layout?undefined:authoredRecovery(config)):options[16];
  if(revision?.layout){
-  const {piles,route,alternateRoute,stallGates,edgeSafe}=revision.layout;
-  plan={...plan,...(stallGates?{stallGates}:{}),...(edgeSafe?{edgeSafe:true}:{}),piles:piles.map(pile=>[...pile]),route:[...route],
+  const {piles,route,alternateRoute,stallGates,edgeSafe,goals}=revision.layout;
+  plan={...plan,...(goals?{goals:goals.map(goal=>({...goal}))}:{}),...(stallGates?{stallGates}:{}),...(edgeSafe?{edgeSafe:true}:{}),piles:piles.map(pile=>[...pile]),route:[...route],
    ...(alternateRoute?{alternateRoute:[...alternateRoute]}:{})};
  }else if(revision)plan=reshapeRegularRecovery(plan,config.seed+revision.offset);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.

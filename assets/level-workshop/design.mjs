@@ -6,7 +6,7 @@ import {toastIngredient,findToastOrder} from '../toast-orders.mjs';
 import {shelfSide} from '../balance-shelf.mjs';
 import {fourteenthHundredDeal} from '../fourteenth-hundred.mjs';
 import {thirteenthHundredDeal} from '../thirteenth-hundred.mjs';
-import {authoredRecovery} from './recovery-layouts.mjs?rev=openingVariety';
+import {authoredRecovery} from './recovery-layouts.mjs?rev=pace7600';
 import {recoveryDeals} from './recovery-deals.mjs?rev=recoveryReconcile';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';

@@ -24,14 +24,16 @@ function drawingTools(c){
 function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,reduced,measurements,celebration=1){
  const {color,dark,light,tint}=recipe;
  // Serving glass, including the liquid surface and a small matching fruit on the rim.
- const glassX=271,base=234,top=157,level=base-4-volume*62;
- ellipse(glassX,base+4,32,5,'#56523230');
- const cup=()=>{c.moveTo(235,top);c.lineTo(242,base);c.quadraticCurveTo(glassX,base+10,300,base);c.lineTo(307,top);c.closePath();};
- c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(234,0,307,0,[[0,dark+'70'],[.12,light+'46'],[.46,'#ffffff43'],[.77,tint+'a0'],[1,color+'85']]);c.fillRect(232,top-1,78,90);
+ const glassX=277,base=234,top=145,level=base-5-volume*73;
+ ellipse(glassX,base+6,43,6,'#56523230');
+ ellipse(glassX,base+5,43,5,tint);
+ line([[235,base+5],[247,base+9],[308,base+9],[319,base+5]],3,color);
+ const cup=()=>{c.moveTo(232,top);c.lineTo(244,base);c.quadraticCurveTo(glassX,base+9,310,base);c.lineTo(322,top);c.closePath();};
+ c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(231,0,322,0,[[0,color+'ac'],[.12,light+'8d'],[.46,'#ffffff56'],[.77,tint+'a0'],[1,color+'b0']]);c.fillRect(231,top-1,92,100);
  if(volume>.006){
-  c.fillStyle=grad(0,level,0,base+6,[[0,light],[.12,color],[.60,color],[1,dark]]);c.fillRect(232,level,78,base+12-level);
+  c.fillStyle=grad(0,level,0,base+6,[[0,light],[.12,color],[.60,color],[1,dark]]);c.fillRect(231,level,92,base+12-level);
   const wave=reduced?0:Math.sin(time*.016)*1.6*flow;
-  ellipse(271,level+wave,34,4.2,light);
+  ellipse(glassX,level+wave,38,4.2,light);
   line([[248,level+wave],[260,level+wave+.7],[278,level+wave+.5]],1.5,recipe.tint);
   const sheen=grad(241,0,273,0,[[0,'#ffffff00'],[.34,'#ffffff34'],[1,'#ffffff00']]);
   c.fillStyle=sheen;c.fillRect(241,level+3,32,base-level);
@@ -57,12 +59,12 @@ function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,red
   }
   c.restore();
  }
- line([[244,top+7],[250,base-9]],2.2,'#ffffff9c');line([[298,top+8],[294,base-8]],1.4,'#fffefaab');c.restore();
- line([[235,top],[242,base],[251,base+3],[292,base+3],[300,base],[307,top]],1.5,dark+'95');
- c.beginPath();c.ellipse(glassX,top,36,5,0,0,Math.PI*2);
- c.strokeStyle=grad(0,top-5,0,top+5,[[0,color],[.45,light],[1,dark]]);c.lineWidth=3;c.stroke();
+ line([[243,top+8],[252,base-9]],2.5,'#ffffffbd');line([[312,top+8],[304,base-8]],1.6,'#fffefaab');c.restore();
+ line([[232,top],[244,base],[254,base+3],[300,base+3],[310,base],[322,top]],1.8,dark+'a6');
+ c.beginPath();c.ellipse(glassX,top,45,5,0,0,Math.PI*2);
+ c.strokeStyle=grad(0,top-5,0,top+5,[[0,color],[.45,light],[1,dark]]);c.lineWidth=4.5;c.stroke();
  // Match the serving tray before anything has flowed into the cup.
- line([[244,base],[253,base+3],[290,base+3],[298,base]],3,color);
+ line([[247,base],[257,base+3],[300,base+3],[307,base]],3,color);
  if(celebration<1){
   const e=1-(1-celebration)**2;
   c.save();c.globalAlpha=1-celebration;
@@ -74,26 +76,27 @@ function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,red
   c.restore();
  }
  // Etched volume marks stay fixed as the liquid surface rises.
- for(const [y,w] of [[199,7],[168,12]])line([[293,y],[293+w,y]],2,'#526f5a');
+ for(const [y,w] of [[192,7],[156,10]])line([[307-w,y],[307,y]],2,dark);
  if(measurements){
- line([[310,168],[317,168]],1.6,'#526f5a');
- c.font='bold 14px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle='#425943';c.fillText('满杯',321,168);c.fillText('半杯',321,199);
+ c.font='bold 13px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle=dark;
+ c.fillText('满杯',327,156);c.fillText('半杯',327,192);
  }
  // The order band stays visible on the empty glass and as juice rises behind it.
- rect(244,207,53,19,7,dark);
- c.font='bold 11px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle='#fffcf2';
- c.fillText(recipe.juice,recipe.juice.length===2?264:261,217);
- if(fruit.complete&&fruit.naturalWidth)c.drawImage(fruit,244,207,18,18);
+ rect(246,205,62,22,7,tint);
+ rect(248,207,58,18,5,dark);
+ c.font='bold 12px system-ui, sans-serif';c.textBaseline='middle';c.fillStyle='#fffcf2';
+ c.fillText(recipe.juice,recipe.foamy?266:272,217);
+ if(fruit.complete&&fruit.naturalWidth)c.drawImage(fruit,250,207,17,17);
  return level;
 }
 export function finishedDrink(recipe,icon){
  const canvas=document.createElement('canvas');
- canvas.width=288;canvas.height=336;
+ canvas.width=324;canvas.height=336;
  const c=canvas.getContext('2d');
  c.setTransform(3,0,0,3,-224*3,-140*3);
  const tools=drawingTools(c),fruit=new Image();
  function draw(){
-  c.clearRect(224,140,96,112);
+  c.clearRect(224,140,108,112);
   paintGlass(c,tools,recipe,fruit,1,0,0,true,false);
   if(fruit.complete&&fruit.naturalWidth)c.drawImage(fruit,234,144,25,25);
  }
@@ -185,8 +188,9 @@ function paintPress(ctx,recipe,fruit,load,stroke,volume,flow,time,reduced,guide,
  }
  if(flow>.025){
   const berry=recipe.foamy;
-  const fall=level-150,span=berry?42:48;
-  const width=(berry?7.2:4.8)*flow+3.2*Math.sin(stroke*Math.PI)*flow;
+  const fall=level-150,span=berry?57:62;
+  const thickness=Math.sqrt(flow);
+  const width=(berry?10:7.5)*thickness+3*Math.sin(stroke*Math.PI)*thickness;
   // Advance the leading edge along the same arc that carries the full stream.
   const hitX=213+span,tipX=213+span*reach,tipY=150+fall*reach*reach;
   c.beginPath();c.moveTo(213,150);c.quadraticCurveTo(213+span*reach*.5,150,tipX,tipY);
@@ -270,13 +274,16 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
  const card=document.createElement('div');card.className='press-card';
  const title=document.createElement('h3'),titleFruit=document.createElement('img');
  titleFruit.alt='';
+ const cupLabel=document.createElement('span');cupLabel.className='press-cup-label';
+ const cupVolume=document.createElement('span');cupVolume.className='press-cup-volume';cupVolume.setAttribute('aria-hidden','true');
  const titleText=document.createTextNode('');
  title.append(titleFruit,titleText);
  const status=document.createElement('p');status.setAttribute('role','status');
  const canvas=document.createElement('canvas');canvas.width=800;canvas.height=550;canvas.setAttribute('aria-hidden','true');
  const handle=document.createElement('button');handle.type='button';handle.className='press-handle';
  const back=document.createElement('button');back.type='button';back.className='press-back';back.textContent='回盘面';
- card.append(title,canvas,status,handle,back);dialog.append(card);field.append(dialog);
+ const cupBadge=document.createElement('div');cupBadge.className='press-cup-badge';cupBadge.append(cupLabel,cupVolume);
+ card.append(title,cupBadge,canvas,status,handle,back);dialog.append(card);field.append(dialog);
  const ctx=canvas.getContext('2d');ctx.setTransform(2,0,0,2,0,0);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  // The piston travels freely before it reaches the fruit. The cup catches up
@@ -306,9 +313,9 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   flow=Math.min(1,remaining*11);
   if(flow>.025)streamStart??=now;
   else streamStart=null;
-  const reach=reduced.matches||streamStart===null?1:Math.min(1,(now-streamStart)/115);
+  const reach=reduced.matches||streamStart===null?1:Math.min(1,(now-streamStart)/145);
   if(remaining<.001)volume=extracted;
-  else if(reach===1)volume+=remaining*(1-Math.exp(-dt/95));
+  else if(reach===1)volume+=remaining*(1-Math.exp(-dt/145));
   sound(flow,order.recipe,volume);
   if(!finished){
    const hint=flow>.025?order.recipe.juice+'正在流入'+order.recipe.cup:restHint();
@@ -318,7 +325,9 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   if(stroke>=1&&volume>.998&&!finished){
    finished=now;dialog.dataset.phase='full';status.textContent=order.recipe.juice+'已满，马上上桌';handle.textContent='满杯';handle.setAttribute('aria-disabled','true');
   }
-  const fullHold=reduced.matches?240:720;
+  const percent=(finished?100:Math.floor(volume*100))+'%';
+  if(cupVolume.textContent!==percent)cupVolume.textContent=percent;
+  const fullHold=reduced.matches?240:900;
   const celebration=finished&&!reduced.matches?Math.min(1,(now-finished)/fullHold):1;
   paintPress(ctx,order.recipe,fruit,load,stroke,volume,flow,now,reduced.matches,!auto&&startY===null&&!finished,reach,celebration);
   if(finished&&now-finished>fullHold){
@@ -395,7 +404,7 @@ export function fruitPress(field,icon,done,sound,dismiss,checkpoint){
   dialog.hidden=false;dialog.dataset.recipe=side;dialog.dataset.phase=stroke?'paused':'loaded';dialog.style.setProperty('--juice-color',recipe.dark);
   dialog.style.setProperty('--juice-tint',recipe.tint);
   volume=extractedVolume(stroke);
-  titleFruit.src=fruit.src;titleText.data=recipe.fruit+' → 鲜榨'+recipe.juice;status.textContent=restHint();handle.textContent=matchMedia('(hover: hover) and (pointer: fine)').matches?'压下把手 · ↓ 分次压':'压下把手';handle.title='向下拖动压杆，或轻点压到底。键盘按 ↓ 压四分之一杯，空格压到底';handle.removeAttribute('aria-disabled');
+  titleFruit.src=fruit.src;titleText.data=recipe.fruit+' → '+recipe.juice;cupLabel.textContent=recipe.cup;cupVolume.textContent=Math.floor(volume*100)+'%';status.textContent=restHint();handle.textContent=matchMedia('(hover: hover) and (pointer: fine)').matches?'压下把手 · ↓ 分次压':'压下把手';handle.title='向下拖动压杆，或轻点压到底。键盘按 ↓ 压四分之一杯，空格压到底';handle.removeAttribute('aria-disabled');
   handle.setAttribute('aria-label','压下把手榨'+recipe.juice);handle.focus({preventScroll:true});
   flow=0;streamStart=null;lastPaint=performance.now();opened=stroke?lastPaint-560:lastPaint;fruit.onload=requestDraw;requestDraw();
  }

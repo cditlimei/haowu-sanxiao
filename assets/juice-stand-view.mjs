@@ -3,7 +3,7 @@ import {juiceStandCues} from './juice-stand-cues.mjs?rev=juiceHint1';
 import {juiceGuide} from './juice-stand-guide.mjs?rev=fruitChoice';
 import * as THREE from 'three';
 import {juiceCharges,readyJuiceTrays,recipes} from './juice-stand.mjs?rev=juiceMatch';
-import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=juiceOrderColors3';
+import {fruitPress,extractedVolume} from './fruit-press.mjs?rev=juiceCupMatch569';
 
 function makeModels(counterDesign,trays){
  const paint=(hex,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color:hex,roughness,...extra});
@@ -63,7 +63,7 @@ function makeModels(counterDesign,trays){
   lip(bowl,1.20,counterDesign?.035:.046,counterDesign?coating:pith,.18);
   if(counterDesign)lip(bowl,1.07,.018,coating,.12);
   bowl.scale.set(counterDesign?1.05:1.24,1,.88);bowl.rotation.x=.61;
-  const cupGlass=recipe?paint(recipe.light,.21,{transparent:true,opacity:.31,depthWrite:false,side:THREE.DoubleSide}):glass;
+  const cupGlass=recipe?paint(recipe.color,.21,{transparent:true,opacity:.40,depthWrite:false,side:THREE.DoubleSide}):glass;
   const cup=glassware(false,recipe?coating:coral,cupGlass);cup.name='cup';cup.position.set(-.11,.04,.13);cup.scale.setScalar(counterDesign?1.30:1.18);cup.rotation.x=.30;g.add(cup);
   if(recipe){
    const liquid=cup.getObjectByName('liquid');
@@ -82,7 +82,7 @@ function makeModels(counterDesign,trays){
    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
    body.geometry=geometry;body.material=paint(0xffffff,.31,{vertexColors:true});
    liquid.children[1].material=paint(recipe.light);
-   lip(cup,.427,.043,coating,.93);
+   lip(cup,.427,.058,coating,.93);
    lip(cup,.32,.031,coating,.058);
   }
   if(counterDesign){
@@ -354,7 +354,7 @@ export function juiceStandView(scene,field,camera,project,name,icon,pour,invalid
     view.button.dataset.flavor=tray.recipe;
     const held=state.tray.filter(i=>i.type===recipe.type).length;
     view.button.dataset.fruitCount=String(ready?3:held);
-    const text=ready?pressAction:recipe.juice+' '+held+'/3';
+    const text=ready?pressAction:recipe.cup+' · '+held+'/3';
     if(view.actionText.data!==text)view.actionText.data=text;
    }
    view.button.dataset.ready=String(ready);

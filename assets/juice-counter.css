@@ -602,3 +602,12 @@ body:has(#game.juice-counter) {
 #game.juice-counter #juice-status[data-handoff="orange"] b {color:#934000}
 #game.juice-counter #juice-status[data-handoff="berry"] b {color:#941631}
 #game.juice-counter #juice-status[data-handoff="pick"] b {color:#275844}
+
+#game .press-cup-badge {
+ display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:20px;
+ color:var(--juice-color);background:var(--juice-tint);border:1px solid currentColor;
+ font:750 12px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+#game .press-cup-volume {min-width:3ch;text-align:right}
+#game .fruit-press canvas {width:min(100%,calc((100cqh - 123px)*1.4545))}
+@media(max-height:675px){#game .fruit-press canvas{width:min(100%,calc((100cqh - 113px)*1.4545))}}

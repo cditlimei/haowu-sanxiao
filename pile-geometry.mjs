@@ -43,12 +43,21 @@ export function buildPile(items,config,shuffle=0,presentation={},profile=null){
    });
    return {positions,width,height,depth:Math.max(...fans.map(fan=>fan.length))};
   }
+  // Ordinary deep piles share the same tray. Keep a visible aisle between
+  // them while preserving the full face size and the contact settling below.
+  const authoredPositions=layout.parcels||layout.market||layout.juiceStand||layout.stallGates
+   ||layout.stageRelay||layout.flipRack||layout.restack||layout.balanceShelf||layout.breakfast
+   ||layout.carousel||layout.tapeTrigger!==undefined||layout.balloons;
+  const deepTable=!authoredPositions&&fans.some(fan=>fan.length>=9);
   fans.forEach((ids,i)=>ids.forEach((id,layer)=>{
-   const slot=slots[i],x=x0+(x1-x0)*(.26+.48*(slot%2));
-   const y=y1-(y1-y0)*(.18+.32*Math.floor(slot/2));
-   // Keep full-size models inside the tray even when a lane has many layers.
-   const across=layout.edgeSafe?Math.min(.33,1.44/Math.max(1,ids.length-1)):.33;
-   positions.set(items[id].id,{x:x+(layer-(ids.length-1)/2)*across,y:y+(layer-(ids.length-1)/2)*.20,z:layer*.36,
+   const slot=slots[i],row=Math.floor(slot/2),last=Math.max(1,ids.length-1);
+   const column=deepTable?.245+.51*(slot%2):.26+.48*(slot%2);
+   const x=x0+(x1-x0)*column;
+   const y=y1-(y1-y0)*(deepTable?.15+.35*row:.18+.32*row);
+   const across=layout.edgeSafe?Math.min(.33,1.44/last):deepTable?Math.min(.33,1.75/last):.33;
+   const down=deepTable?Math.min(.20,.87/last):.20;
+   const offset=layer-(ids.length-1)/2;
+   positions.set(items[id].id,{x:x+offset*across,y:y+offset*down,z:layer*.36,
     scale:1.8,depth:layer,rotation:(layer-(ids.length-1)/2)*.17+(rand()-.5)*.15,tiltX:.26,tiltY:.05});
   }));
   return {positions,width,height,depth:Math.max(...fans.map(fan=>fan.length))};

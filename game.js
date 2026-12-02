@@ -41,7 +41,7 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs?rev=partialInstanceUpload';
 import {tripoAssetStatus} from './tripo-assets.mjs?rev=sharedCatalog';
-import {buildPile,settlePile} from './pile-geometry.mjs?rev=pace2200';
+import {buildPile,settlePile} from './pile-geometry.mjs?rev=pace2200-deepTable';
 import {preparePileProfile,profileFor} from './pile-profiles.mjs';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs?rev=sharedCatalog';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';

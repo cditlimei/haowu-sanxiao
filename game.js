@@ -6,7 +6,7 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=legacyRecovery33';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=legacyRecovery72';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juicePalette';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=fruitChoice';

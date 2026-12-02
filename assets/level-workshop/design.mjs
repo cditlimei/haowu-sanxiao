@@ -1,4 +1,4 @@
-import {recoveryDeals} from './recovery-deals.mjs?rev=chapterTwoRest';
+import {recoveryDeals} from './recovery-deals.mjs?rev=legacyRecovery33';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
 import {eleventhHundredDeal} from '../eleventh-hundred.mjs';
@@ -573,6 +573,39 @@ const restShuffleOffsets={
  17580:1, 17698:2, 17765:1, 17775:8, 17865:1,
 };
 const previousRecoveryDeals={
+ 311:[2,1],
+ 351:[2,0],
+ 367:[2,0],
+ 383:[2,1],
+ 398:[2,5],
+ 423:[2,2],
+ 463:[2,0],
+ 479:[2,0],
+ 567:[2,0],
+ 623:[2,0],
+ 751:[2,0],
+ 783:[2,0],
+ 823:[2,0],
+ 863:[2,0],
+ 895:[2,0],
+ 951:[2,0],
+ 991:[2,0],
+ 1505:[2,1],
+ 1545:[2,0],
+ 1594:[2,0],
+ 1602:[2,4],
+ 1617:[2,0],
+ 1650:[2,0],
+ 1690:[2,0],
+ 1785:[2,0],
+ 4359:[2,0],
+ 6225:[2,0],
+ 8428:[2,0],
+ 10418:[2,0],
+ 12065:[2,0],
+ 14069:[2,0],
+ 15607:[2,0],
+ 16833:[2,0],
  118:[2,0],
  152:[2,0],
  166:[1,0],

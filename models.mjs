@@ -1,6 +1,6 @@
-import {householdAssetKey,makeHouseholdAsset} from './household-assets.mjs';
+import {householdAssetKey,makeHouseholdAsset} from './household-assets.mjs?rev=sharedCatalog';
 import {buildBambooSteamer} from './assets/household/bamboo-steamer.mjs';
-import {makeTripoAsset,hasTripoAsset} from './tripo-assets.mjs';
+import {makeTripoAsset,hasTripoAsset} from './tripo-assets.mjs?rev=sharedCatalog';
 import {makeSolidItem,makeCampaignProp,hasSolidItem,hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,localizedObjectName} from './solid-items.mjs';
 import * as THREE from './node_modules/three/build/three.module.js';
 import {ITEMS} from './data/levels.mjs';

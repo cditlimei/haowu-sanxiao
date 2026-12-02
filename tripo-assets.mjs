@@ -1,6 +1,7 @@
 import * as THREE from './node_modules/three/build/three.module.js';
 import {GLTFLoader} from './node_modules/three/examples/jsm/loaders/GLTFLoader.js';
-const manifest=await fetch(new URL('./data/tripo-assets.json',import.meta.url),{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Asset catalog unavailable');return r.json();}).catch(error=>{console.warn('Tripo catalog unavailable; using existing objects',error.message);return {};});
+import {tripoCatalog} from './model-catalogs.mjs';
+const manifest=await tripoCatalog.then(({data,error})=>{if(error)throw error;return data;}).catch(error=>{console.warn('Tripo catalog unavailable; using existing objects',error.message);return {};});
 const loader=new GLTFLoader(),loaded=new Map(),pending=new Map(),shared=new Map();
 export const hasTripoAsset=id=>loaded.has(String(id));
 export async function prepareTripoAssets(items){

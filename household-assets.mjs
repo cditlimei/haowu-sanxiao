@@ -1,12 +1,8 @@
 import * as THREE from './node_modules/three/build/three.module.js';
 import {GLTFLoader} from './node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+import {householdCatalog} from './model-catalogs.mjs';
 const loader=new GLTFLoader(),loaded=new Map(),pending=new Map(),errors=new Map(),stats=new Map();
-const catalog=await fetch(new URL('./data/household-assets.json',import.meta.url),{cache:'no-cache'})
- .then(response=>{
-  if(!response.ok)throw Error('Household catalog unavailable');
-  return response.json();
- })
- .catch(error=>{
+const catalog=await householdCatalog.then(({data,error})=>{if(error)throw error;return data;}).catch(error=>{
   errors.set('catalog',error.message);
   console.warn('Household catalog unavailable; retaining native models',error.message);
   return {};

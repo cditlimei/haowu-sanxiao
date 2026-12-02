@@ -37,13 +37,13 @@ import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-r
 import {dailyRebuildKind,dailyVariantKind,makeDailyRebuild} from './assets/glazed-objects/daily-rebuild.mjs?rev=bookCoverInk';
 import {orchardRebuildKind,makeOrchardRebuild} from './assets/glazed-objects/orchard-rebuild.mjs';
 import {hasToyGardenRebuild,makeToyGardenRebuild} from './assets/glazed-objects/toy-garden-rebuild.mjs';
-import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdAssetKey} from './household-assets.mjs';
+import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdAssetKey} from './household-assets.mjs?rev=sharedCatalog';
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs?rev=partialInstanceUpload';
-import {tripoAssetStatus} from './tripo-assets.mjs';
+import {tripoAssetStatus} from './tripo-assets.mjs?rev=sharedCatalog';
 import {buildPile,settlePile} from './pile-geometry.mjs?rev=pace2200';
 import {preparePileProfile,profileFor} from './pile-profiles.mjs';
-import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
+import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs?rev=sharedCatalog';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';
 import * as THREE from './node_modules/three/build/three.module.js';
 import {createState,pick,blockedTeaPick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=twoStalls';

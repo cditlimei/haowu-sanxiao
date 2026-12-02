@@ -140,7 +140,7 @@ function pencil(enamel=gold){
 
 function notebook(){
  const group=new THREE.Group();
- const cover=surface('Laminated turquoise cover','#5bb7a5',.33,.51);
+ const cover=surface('Satin turquoise book cover','#5bb7a5',.39,.34);
  rounded(group,.726,.874,.128,.044,paper,0,0,0);
  rounded(group,.756,.898,.049,.027,cover,0,0,.074);
  rounded(group,.756,.898,.044,.025,cover,0,0,-.072);
@@ -150,13 +150,18 @@ function notebook(){
   rounded(group,.012,.785,.006,.002,paperShadow,.347,0,z);
  }
  const label=printedFace(512,640,(ctx,w,h)=>{
-  ctx.fillStyle='#337e71';ctx.fillRect(0,0,w,h);
-  ctx.fillStyle='#fff3d5';ctx.fillRect(21,123,470,337);
-  ctx.strokeStyle='#a09166';ctx.lineWidth=3;ctx.strokeRect(31,133,450,317);
-  ctx.fillStyle='#122d28';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='700 138px "PingFang SC","Noto Sans CJK SC",sans-serif';
-  printInk(ctx,'练习本',w/2,265,438);
-  ctx.fillStyle='#9a9778';ctx.fillRect(89,374,334,4);
+  const shade=ctx.createLinearGradient(0,0,w,h);
+  shade.addColorStop(0,'#3f9384');shade.addColorStop(1,'#286759');
+  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#b9d8b9';ctx.lineWidth=4;ctx.strokeRect(18,18,w-36,h-36);
+  ctx.fillStyle='#fff5d8';
+  ctx.beginPath();ctx.roundRect(16,149,480,304,11);ctx.fill();
+  ctx.fillStyle='#0f2620';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='800 154px "PingFang SC","Noto Sans CJK SC",sans-serif';
+  ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=7;ctx.lineJoin='round';
+  ctx.strokeText('练习本',w/2,274,452);
+  printInk(ctx,'练习本',w/2,274,452);
+  ctx.fillStyle='#678171';ctx.fillRect(65,396,382,4);
  },surface('Notebook title ink','#ffffff',.82,.02));
  add(group,new THREE.PlaneGeometry(.697,.820),label,0,0,.100);
  group.rotation.set(.15,-.12,-.07);

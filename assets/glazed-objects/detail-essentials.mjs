@@ -118,21 +118,29 @@ function boundBook({coil=false,title='',color='#4d7ca3',label=''}={}){
       wire.rotation.z=-.15;
     }
   } else box(g,color,.071,.180,.827,.028,-.299,-.004,0,'satin');
-  printed(g,.572,.774,.014,.095,0,(ctx,size)=>{
+  const cover=printed(g,.572,.774,.014,.095,0,(ctx,size)=>{
     ctx.fillStyle=color;ctx.fillRect(0,0,size,size);
     ctx.strokeStyle='#c2ad88';ctx.lineWidth=7;ctx.strokeRect(34,31,444,449);
     ctx.lineWidth=2;ctx.strokeRect(48,43,416,426);
     ctx.fillStyle='#ead7af';
     if(title){
-      ctx.fillStyle='#fff1d1';ctx.fillRect(38,132,436,213);
-      ctx.fillStyle='#233832';ctx.textAlign='center';ctx.font='bold 106px sans-serif';printInk(ctx,title,256,254,406);
-      ctx.font='34px sans-serif';printInk(ctx,label,256,317,370);
+      ctx.fillStyle='#fff4d5';
+      ctx.beginPath();ctx.roundRect(16,122,480,244,8);ctx.fill();
+      const glyphSize=Math.min(152,Math.floor(454/Array.from(title).length));
+      ctx.fillStyle='#283128';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font=`800 ${glyphSize}px "PingFang SC","Noto Sans CJK SC",sans-serif`;
+      printInk(ctx,title,256,label?222:244,454);
+      if(label){
+        ctx.font='600 40px "PingFang SC","Noto Sans CJK SC",sans-serif';
+        printInk(ctx,label,256,313,388);
+      }
     }else{
       ctx.beginPath();ctx.roundRect(121,104,277,115,14);ctx.fill();
       ctx.strokeStyle='#8d9c9c';ctx.lineWidth=3;
       for(let y=150;y<=188;y+=16){ctx.beginPath();ctx.moveTo(156,y);ctx.lineTo(370,y);ctx.stroke();}
     }
-  });
+  },title ? .83 : .62);
+  if(title)cover.material.clearcoat=.04;
   return turn(g,.22);
 }
 function ruler(flexible,color=flexible?'#729fb4':'#5d8fac'){

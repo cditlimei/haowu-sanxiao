@@ -26,7 +26,7 @@ import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-sur
 import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
 import {finishLessonVinyl} from './assets/glazed-objects/lesson-vinyl.mjs';
 import {preparePanel} from './assets/glazed-objects/crystal-board.mjs';
-import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs?rev=snowEdge';
+import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects/detail-essentials.mjs?rev=bookCoverInk';
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs?rev=skateGrip1';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
 import {createTrayMatchFeedback} from './assets/tray-match-feedback.mjs?rev=toast1500';
@@ -34,7 +34,7 @@ import {captureRound,restoreRound} from './round-save.mjs?rev=toyRestack';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
-import {dailyRebuildKind,dailyVariantKind,makeDailyRebuild} from './assets/glazed-objects/daily-rebuild.mjs';
+import {dailyRebuildKind,dailyVariantKind,makeDailyRebuild} from './assets/glazed-objects/daily-rebuild.mjs?rev=bookCoverInk';
 import {orchardRebuildKind,makeOrchardRebuild} from './assets/glazed-objects/orchard-rebuild.mjs';
 import {hasToyGardenRebuild,makeToyGardenRebuild} from './assets/glazed-objects/toy-garden-rebuild.mjs';
 import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdAssetKey} from './household-assets.mjs';

@@ -12,13 +12,13 @@ import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stallView} from './assets/stall-view.mjs';
 import {closedStallLane} from './assets/two-stall.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=relief10700';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=pace11300';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
-import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceCupMatch569';
-import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceCupLabels569';
+import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceClearGlass569';
+import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceServingColors569';
 import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=juiceMatch';
-import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
-import {parcelView} from './assets/parcel-view.mjs?rev=relief10700';
+import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearchCurrent';
+import {parcelView} from './assets/parcel-view.mjs?rev=pace11300';
 import {counterRows} from './assets/breakfast-counter.mjs';
 import {availableHeads,breakfastBoard,tapeFlipped,stackOrder} from './assets/stack-order.mjs?rev=twoStalls';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
@@ -2878,7 +2878,11 @@ function renderLevelList(){
  const search=$('level-search').value.trim().normalize('NFKC');
  const number=/^(?:第\s*)?(\d+)(?:\s*关)?$/.exec(search);
  const completed=new Set(progress.completed);
- const missing=search==='未通关';
+ const missing=search==='未通关'||handbookTrial&&search==='本次未通关';
+ for(const filter of levelFilters){
+  const active=filter.dataset.query==='未通关'?missing:filter.dataset.query===search;
+  filter.setAttribute('aria-pressed',String(active));
+ }
  let results=LEVELS;
  if(missing)results=LEVELS.filter(config=>!completed.has(config.id));
  else if(number){
@@ -2952,13 +2956,25 @@ function renderLevelList(){
  $('level-range').textContent=`第 ${levelPage+1} / ${lastPage+1} 页`;
  $('level-pages').hidden=Boolean(search)&&lastPage===0;
  $('level-search-status').hidden=!search;
- $('level-search-status').textContent=missing?(results.length?'还有 '+results.length+' 关未通关':'全部关卡已通关'):results.length?'找到 '+results.length+' 关':number?'没有找到这个关号':'没有找到这个玩法，可输入关号查找';
+ $('level-search-status').textContent=missing?(results.length?
+  (handbookTrial?'本次试玩还有 ':'还有 ')+results.length+' 关未通关':
+  (handbookTrial?'本次试玩已通关全部关卡':'全部关卡已通关')):results.length?'找到 '+results.length+' 关':number?'没有找到这个关号':'没有找到这个玩法，可输入关号查找';
 }
 
-$('level-search').oninput=()=>{
+const levelFilters=$('level-filters').querySelectorAll('button');
+for(const filter of levelFilters){
+ const query=handbookTrial&&filter.dataset.query==='未通关'?'本次未通关':filter.dataset.query;
+ if(query==='本次未通关')filter.textContent=query;
+ filter.onclick=()=>{
+  $('level-search').value=query;
+  updateLevelSearch();
+ };
+}
+ function updateLevelSearch(){
  levelPage=$('level-search').value.trim()?0:Math.floor(levelsByNumber.get(progress.current).index/levelsPerPage);
  renderLevelList();
-};
+}
+$('level-search').oninput=updateLevelSearch;
 $('level-search').onkeydown=event=>{
  if(event.key!=='Enter'||event.isComposing||event.keyCode===229||!$('level-search').value.trim()||!$('level-pages').hidden||$('level-list').childElementCount!==1)return;
  event.preventDefault();

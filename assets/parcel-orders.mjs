@@ -13,14 +13,27 @@ const orders = new Map([
  [15012, {seed:2061269726, mode:'choice', seals:[[1,0,46],[0,1,44]], opening:[3,3,0,2,4,4,2,5], reverse:[0,2,2,4,4,5,3,3]}],
 ]);
 
-// Older saves at the juice stand can still contain the retired parcel board.
+// Older saves at the juice stand and after the tea table can still contain retired parcel boards.
 export function* campaignParcelModes(){
  for(const [level,entry] of orders){
-  if(level!==569)yield [level,entry.mode??(entry.seals.length===1?'single':'sequence')];
+  if(level!==569&&level!==1601)yield [level,entry.mode??(entry.seals.length===1?'single':'sequence')];
  }
 }
 
 const parcelRevisionSeeds = new Map([
+ [10731,2061823916],
+ [10747,2061824076],
+ [10811,2061824716],
+ [10837,2061824976],
+ [10894,2061825546],
+ [10924,2061825846],
+ [11034,2061886946],
+ [11047,2061887076],
+ [11104,2061887646],
+ [11117,2061887776],
+ [11184,2061888446],
+ [11197,2061888576],
+ [11284,2061889446],
  [10114,2061697746],
  [10201,2061698616],
  [10227,2061698876],

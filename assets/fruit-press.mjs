@@ -29,7 +29,7 @@ function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,red
  ellipse(glassX,base+5,43,5,tint);
  line([[235,base+5],[247,base+9],[308,base+9],[319,base+5]],3,color);
  const cup=()=>{c.moveTo(232,top);c.lineTo(244,base);c.quadraticCurveTo(glassX,base+9,310,base);c.lineTo(322,top);c.closePath();};
- c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(231,0,322,0,[[0,color+'ac'],[.12,light+'8d'],[.46,'#ffffff56'],[.77,tint+'a0'],[1,color+'b0']]);c.fillRect(231,top-1,92,100);
+ c.save();c.beginPath();cup();c.clip();c.fillStyle=grad(231,0,322,0,[[0,'#cae1d688'],[.12,'#ffffffb8'],[.46,'#ffffff24'],[.77,'#f2fff54a'],[1,'#b7d4c299']]);c.fillRect(231,top-1,92,100);
  if(volume>.006){
   c.fillStyle=grad(0,level,0,base+6,[[0,light],[.12,color],[.60,color],[1,dark]]);c.fillRect(231,level,92,base+12-level);
   const wave=reduced?0:Math.sin(time*.016)*1.6*flow;
@@ -60,7 +60,7 @@ function paintGlass(c,{grad,ellipse,rect,line},recipe,fruit,volume,flow,time,red
   c.restore();
  }
  line([[243,top+8],[252,base-9]],2.5,'#ffffffbd');line([[312,top+8],[304,base-8]],1.6,'#fffefaab');c.restore();
- line([[232,top],[244,base],[254,base+3],[300,base+3],[310,base],[322,top]],1.8,dark+'a6');
+ line([[232,top],[244,base],[254,base+3],[300,base+3],[310,base],[322,top]],1.8,'#7b998f9c');
  c.beginPath();c.ellipse(glassX,top,45,5,0,0,Math.PI*2);
  c.strokeStyle=grad(0,top-5,0,top+5,[[0,color],[.45,light],[1,dark]]);c.lineWidth=4.5;c.stroke();
  // Match the serving tray before anything has flowed into the cup.

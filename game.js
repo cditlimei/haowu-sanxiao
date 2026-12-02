@@ -2048,9 +2048,10 @@ function nearbyTouchTarget(event,rect,groups){
  return nearest;
 }
 // Keep exposed lower pieces distinct from empty tabletop when extending a tap target.
-function coveredSurface(raycaster){
+function boardSurfaces(){return [...groups.values()].filter(item=>!item.userData.returning&&item.scale.x>0);}
+function chainSurface(raycaster,surfaces){
  if(!state.config.layout?.chainStacks)return null;
- return hitBoardGroup(raycaster,[...groups.values()].filter(item=>!item.userData.returning),false);
+ return hitBoardGroup(raycaster,surfaces??boardSurfaces(),false);
 }
 canvas.addEventListener('pointerup',e=>{
  if(releaseZoomFinger(e.pointerId))return;
@@ -2064,10 +2065,13 @@ canvas.addEventListener('pointerup',e=>{
   ray.setFromCamera(pointer,camera);
  }
  function handleSurface(x,y){
-  const group=hitBoardGroup(ray,candidates);
-  if(group){select(group.userData.id);return true;}
-  if(coveredHead!==null&&hitBoardGroup(ray,[groups.get(coveredHead)])){servingLid.click();return true;}
-  const under=coveredSurface(ray);
+  const surface=chainSurface(ray);
+  // A covered item can sit in front of a selectable object in a neighbouring pile.
+  // Only use the approximate pick surface in empty space.
+  const group=surface??hitBoardGroup(ray,candidates);
+  if(group&&(!surface||candidates.includes(group))){select(group.userData.id);return true;}
+  if(coveredHead!==null&&(surface?surface.userData.id===coveredHead:hitBoardGroup(ray,[groups.get(coveredHead)]))){servingLid.click();return true;}
+  const under=surface;
   if(under){
    const layout=state.config.layout;
    const fans=layout.restack?stackOrder(layout,shuffleCount,false,state.rackSide):layout.fans;
@@ -3043,13 +3047,20 @@ function visiblePickPoint(group,selectable,board,ray,lime){
  const scale=lime?group.scale.x:usesMarketStyle(state.level)?Math.min(1,group.scale.x):1;
  const fineProbe=group.userData.hasPickAssist||state.level===37&&boardDefinition(type).sourceItemId===18;
  const offsets=fineProbe?[0,-.09,.09,-.2,.2,-.32,.32,-.44,.44]:[0,-.2,.2,-.4,.4];
+ const chained=Boolean(state.config.layout?.chainStacks);
+ const surfaces=chained?boardSurfaces():null;
+ let fallback=null;
  for(const dx of offsets)for(const dy of offsets){
   const point=group.position.clone().add(new THREE.Vector3(dx*scale,dy*scale,0)).project(camera);
   aimAtPixel(point);
-  let hit=hitBoardGroup(ray,selectable);
-  if(!hit&&state.config.layout?.chainStacks&&!coveredSurface(ray))hit=nearbyTouchTarget({clientX:board.left+(point.x+1)*board.width/2,clientY:board.top+(1-point.y)*board.height/2},board,selectable);
-  if(hit!==group)continue;
-  return point;
+  const surface=chained?chainSurface(ray,surfaces):null;
+  if(surface===group)return point;
+  if(surface)continue;
+  const hit=hitBoardGroup(ray,selectable);
+  if(!chained&&hit===group)return point;
+  if(chained&&!fallback&&(hit===group||!hit&&nearbyTouchTarget({
+   clientX:board.left+(point.x+1)*board.width/2,clientY:board.top+(1-point.y)*board.height/2
+  },board,selectable)===group))fallback=point;
  }
  // A hollow frame can surround another item. Probe its projected rim as well as its centre.
  if(state.config.layout?.chainStacks){
@@ -3059,11 +3070,11 @@ function visiblePickPoint(group,selectable,board,ray,lime){
   for(const u of rim)for(const v of rim){
    const point=centre.clone().add(new THREE.Vector3(u*size.x,v*size.y,0)).project(camera);
    aimAtPixel(point);
-   if(hitBoardGroup(ray,selectable)!==group)continue;
+   if(chainSurface(ray,surfaces)!==group)continue;
    return point;
   }
  }
- return null;
+ return fallback;
 }
 window.prototypeState=(options={})=>{
  const topDepth=Math.max(...[...groups.values()].map(group=>group.userData.depth??0));

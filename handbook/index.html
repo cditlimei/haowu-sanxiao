@@ -361,7 +361,12 @@ function render(id,record,group){
  const receipt=parcelReceipts[id];
  if(receipt){const full=node('a');full.href=receipt;const shot=node('img');shot.loading='lazy';shot.src=receipt;shot.alt='第 '+id+' 关拆包过程实跑图';full.append(shot);fig.append(full,node('figcaption',r.parcelMode==='picnic'?'番茄、鸡蛋任选先手，再用吐司开主盒':r.parcelMode==='choice'?'先开哪包 · 两种先手实跑':'开包顺序 · 两次拆包实跑'))}
  }else{showAlternateOpening(fig,id,r,opening)}
- if(r.piles.length)info.append(node('p','点到被压住的物件时，圈出的堆顶可以先拿。'));
+ if(r.piles.length)info.append(node('p','两堆交叠时，点到被压住的物件会圈出它所在那堆可以先拿的物件。'));
+ if(r.main&&id===10487){
+  const comparison=node('a','查看交叠处同一触点的修正前后');
+  comparison.href='shots/play/10487-front-surface-222180d7d62b.jpg';
+  info.append(comparison);
+ }
  if(id===2924&&r.v===1)info.append(node('p','三块雪板扇形叠放。点露出的板头可取下层，点交叠处取最上层。'));
  if(id===2955&&r.v===1){
   const details=node('details'),link=node('a'),shot=node('img');link.href='shots/play/2955-neck-604adf3d8777.webp';shot.alt='第2955关点下层琴头，再取走圈内擀面杖';shot.style.maxWidth='100%';

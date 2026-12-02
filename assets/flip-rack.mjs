@@ -30,6 +30,8 @@ export function turnRack(state, side) {
   if (!state.config.layout?.flipRack || state.status !== 'playing' || state.rackSide !== null ||
       (side !== 0 && side !== 1)) return false;
   const ids = new Set(state.items.map(item => item.id));
+  if(state.config.layout.restack&&
+     (state.items.length!==state.config.layout.fans.flat().length||state.config.boosters.shuffle!==state.uses.shuffle))return false;
   if (!state.config.layout.fans.some((fan,lane) =>
     lane%2===side && fan.filter(id=>ids.has(id)).length>1)) return false;
   state.rackSide = side;

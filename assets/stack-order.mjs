@@ -1,3 +1,4 @@
+import {borrowPosition} from './restack.mjs';
 import {coveredBoard} from './eighth-hundred.mjs';
 import {closedJuiceTrays} from './juice-stand.mjs';
 import {hasAnchorPair} from './balloon-wind.mjs';
@@ -9,6 +10,10 @@ export function tapeFlipped(layout,collected){
 }
 export function stackOrder(layout,shuffle,flipped=false,rackSide=null){
  const reversed=Boolean(shuffle%2&&!layout.juiceStand&&!layout.parcels&&!layout.market?.baskets.length)!==flipped;
+ if(layout.restack){
+  const fans=rackSide===null?layout.fans:borrowPosition(layout.fans,rackSide);
+  return reversed?fans.map(fan=>[...fan].reverse()):fans;
+ }
  if(layout.flipRack&&rackSide!==null)return layout.fans.map((fan,lane)=>reversed!==(lane%2===rackSide)?[...fan].reverse():fan);
  return reversed?layout.fans.map(fan=>[...fan].reverse()):layout.fans;
 }

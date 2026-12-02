@@ -9,7 +9,7 @@ import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {kitMembers} from './assets/ball-kit.mjs';
 import {relayItems} from './assets/stage-relay.mjs';
-import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=flipRack1700c';
+import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=toyRestack';
 import {getLevel,ITEMS} from './data/levels.mjs';
 import {closedParcels,sealedIds} from './assets/parcel-orders.mjs?rev=marketPilot1';
 function windStalled(s){return s.config.layout?.balloons&&availableHeads(s).size===0;}

@@ -1,3 +1,4 @@
+import {borrowPosition,restackDeal} from '../restack.mjs';
 import {flipRackDeal} from '../flip-rack.mjs';
 import {teaQueueDeal,teaOrderWaiting} from '../tea-queue.mjs';
 import {fifteenthHundredDeal} from '../fifteenth-hundred.mjs';
@@ -1577,8 +1578,8 @@ function reshapeRegularRecovery(plan,seed){
 }
 export function design(config,...options){
  let plan=baseDesign(config,...options);
- const rack=options.length?options[21]:flipRackDeal(config);
- if(rack)return {...plan,pace:rack.flipRack?'挑战':'缓冲',flipRack:rack.flipRack,starAfter:0,
+ const rack=options.length?options[21]:(restackDeal(config)??flipRackDeal(config));
+ if(rack)return {...plan,pace:rack.flipRack?'挑战':'缓冲',flipRack:rack.flipRack,restack:rack.restack,unshiftedRoute:rack.unshiftedRoute,capacity:rack.capacity??plan.capacity,starAfter:0,
   piles:rack.piles.map(pile=>[...pile]),route:[...rack.route],alternateRoute:rack.alternateRoute,
   goals:rack.goals.map(([type,count])=>({type,count}))};
  const tea=options.length?options[20]:teaQueueDeal(config);
@@ -1845,14 +1846,17 @@ export function move(p,d,i,star=false){
 export function turnEditorRack(p,d,side){
  if(!d.flipRack||p.status!=='playing'||p.rackTurned||(side!==0&&side!==1))return false;
  if(!p.piles.some((pile,lane)=>lane%2===side&&pile.length>1))return false;
- for(const [lane,pile] of p.piles.entries())if(lane%2===side)pile.reverse();
+ if(d.restack){
+  if(p.piles.some((pile,lane)=>pile.length!==d.piles[lane].length))return false;
+  p.piles=borrowPosition(p.piles,side);
+ }else for(const [lane,pile] of p.piles.entries())if(lane%2===side)pile.reverse();
  p.rackTurned=true;
  return true;
 }
 export function certify(d,rackSide=0){
  if(!basketPreviewsMatch(d)||d.juiceStand?.trays.some(t=>d.piles[t.lane]?.at(-1)!==t.revealType))return null;
  const p=createPlay(d);let peak=0;
- if(d.flipRack)turnEditorRack(p,d,rackSide);
+ if(d.flipRack&&rackSide!==null&&!turnEditorRack(p,d,rackSide))return null;
  for(const i of d.route){if(p.status==='won')break;if(!move(p,d,i))return null;peak=Math.max(peak,p.tray.length);}
  return p.status==='won'?{peak,steps:d.route.length}:null;
 }

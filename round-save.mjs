@@ -3,7 +3,7 @@ import {phraseMembers} from './assets/ninth-hundred.mjs';
 import {recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {createState} from './rules.mjs?rev=flipRack1700c';
+import {createState} from './rules.mjs?rev=toyRestack';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={

@@ -2188,7 +2188,7 @@ document.addEventListener('keydown',event=>{
 $('quick-zoom').onclick=()=>{
  setBoardTools(false);
  changeZoom(boardZoom>1?1:2);
- if(boardZoom>1)toast('双指缩放，拖动查看');
+ if(boardZoom>1)toast('拖动查看，双指缩放','拖动查看 · 双指缩放');
 };
 $('zoom-in').onclick=()=>changeZoom(boardZoom+.5);
 $('zoom-out').onclick=()=>changeZoom(boardZoom-.5);
@@ -2228,7 +2228,7 @@ function updateConfiguration(){
  options.value=state.config.variant??0;
  const canSwitch=variants.length>1;
  const canZoom=canZoomBoard();
- $('quick-zoom').hidden=!canZoom||state.config.inventory.reduce((count,item)=>count+item.count,0)<60;
+ $('quick-zoom').hidden=!canZoom||Boolean(state.config.layout?.juiceStand?.counterDesign);
  const hasReference=false;
  $('board-controls').hidden=!(canSwitch||canZoom||hasReference);
  $('configuration-row').hidden=!canSwitch;

@@ -1,9 +1,28 @@
 import * as THREE from './node_modules/three/build/three.module.js';
 
+function streamingAttribute(attribute){
+ attribute.setUsage(THREE.DynamicDrawUsage);
+ attribute.onUpload(()=>attribute.clearUpdateRanges());
+ return attribute;
+}
+
+function uploadRange(attribute,first,last,stride){
+ if(first>last)return;
+ let start=first*stride,end=(last+1)*stride;
+ const pending=attribute.updateRanges[0];
+ if(pending){
+  start=Math.min(start,pending.start);
+  end=Math.max(end,pending.start+pending.count);
+ }
+ attribute.clearUpdateRanges();
+ attribute.addUpdateRange(start,end-start);
+ attribute.needsUpdate=true;
+}
+
 // Keep the authored meshes for exact hit testing. Only the visible copies are instanced.
 export function createPileInstances(scene){
  let batches=[],activeRoots=[];
- const inverse=new THREE.Matrix4(),matrix=new THREE.Matrix4(),shade=new THREE.Color();
+ const inverse=new THREE.Matrix4(),matrix=new THREE.Matrix4();
  function release(batch){scene.remove(batch.mesh);batch.mesh.dispose();}
  function clear(){for(const batch of batches)release(batch);batches=[];activeRoots=[];}
  function rebuild(roots){
@@ -40,7 +59,11 @@ export function createPileInstances(scene){
     retained.add(old);
    }else{
     mesh=new THREE.InstancedMesh(geometry,material,objects.length);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    streamingAttribute(mesh.instanceMatrix);
+    if(shaded){
+     const colors=new Float32Array(objects.length*3).fill(1);
+     mesh.instanceColor=streamingAttribute(new THREE.InstancedBufferAttribute(colors,3));
+    }
     mesh.frustumCulled=false;
     scene.add(mesh);
    }
@@ -57,17 +80,35 @@ export function createPileInstances(scene){
   inverse.copy(scene.matrixWorld).invert();
   for(const root of activeRoots)root.updateWorldMatrix(root.parent!==scene,true);
   for(const {mesh,objects,shaded} of batches){
-   objects.forEach(({object,root},i)=>{
-    mesh.setMatrixAt(i,matrix.multiplyMatrices(inverse,object.matrixWorld));
-    if(shaded){
+   const transforms=mesh.instanceMatrix.array,colors=shaded?mesh.instanceColor.array:null;
+   let firstMatrix=objects.length,lastMatrix=-1,firstColor=objects.length,lastColor=-1;
+   for(const [i,{object,root}] of objects.entries()){
+    const elements=matrix.multiplyMatrices(inverse,object.matrixWorld).elements;
+    let changed=false;
+    for(let component=0;component<16;component++){
+     const offset=i*16+component,value=Math.fround(elements[component]);
+     if(transforms[offset]!==value){
+      transforms[offset]=value;
+      changed=true;
+     }
+    }
+    if(changed){
+     firstMatrix=Math.min(firstMatrix,i);
+     lastMatrix=i;
+    }
+    if(colors){
      const aboveContact=Math.max(0,root.position.z-root.userData.target.z);
      const amount=(1-(root.userData.ambientOcclusion??1))*Math.max(0,1-aboveContact/1.25);
-     shade.setRGB(1-amount,1-amount,1-amount);
-     mesh.setColorAt(i,shade);
+     const value=Math.fround(1-amount),offset=i*3;
+     if(colors[offset]!==value){
+      colors[offset]=colors[offset+1]=colors[offset+2]=value;
+      firstColor=Math.min(firstColor,i);
+      lastColor=i;
+     }
     }
-   });
-   mesh.instanceMatrix.needsUpdate=true;
-   if(shaded)mesh.instanceColor.needsUpdate=true;
+   }
+   uploadRange(mesh.instanceMatrix,firstMatrix,lastMatrix,16);
+   if(colors)uploadRange(mesh.instanceColor,firstColor,lastColor,3);
   }
  }
  return {rebuild,sync,clear};

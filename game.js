@@ -37,7 +37,7 @@ import {orchardRebuildKind,makeOrchardRebuild} from './assets/glazed-objects/orc
 import {hasToyGardenRebuild,makeToyGardenRebuild} from './assets/glazed-objects/toy-garden-rebuild.mjs';
 import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdAssetKey} from './household-assets.mjs';
 import {createCollisionPile} from './pile-collision.mjs';
-import {createPileInstances} from './instance-pile.mjs?rev=retain-batches1';
+import {createPileInstances} from './instance-pile.mjs?rev=partialInstanceUpload';
 import {tripoAssetStatus} from './tripo-assets.mjs';
 import {buildPile,settlePile} from './pile-geometry.mjs?rev=flipRack1700c';
 import {preparePileProfile,profileFor} from './pile-profiles.mjs';

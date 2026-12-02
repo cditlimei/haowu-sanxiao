@@ -20,10 +20,17 @@ export function* campaignParcelModes(){
  }
 }
 
+function parcelEdition(level, seed) {
+ const entry=orders.get(level);
+ // The revised board supplies its own route while retaining both original seals.
+ if(level===7631 && seed===2061250916)return {...entry,seed,opening:[]};
+ return entry;
+}
+
 export function parcelLayout(level, variant, seed, fans) {
  const entry = level===15946 && seed===2061279066
    ? {seed,mode:'sequence',seals:[[1,0,12580],[0,0,44]]}
-   : orders.get(level);
+   : parcelEdition(level,seed);
  if (variant !== 6 || entry?.seed !== seed) return {};
  const parcels = entry.seals.map(([lane, above, type]) => {
   const fan = fans[lane];
@@ -32,8 +39,8 @@ export function parcelLayout(level, variant, seed, fans) {
  return {parcels, parcelMode:entry.mode ?? (parcels.length===1?'single':'sequence')};
 }
 
-export function withParcelPlan(config, plan) {
- const entry = orders.get(config.id);
+export function withParcelPlan(config, plan, seed) {
+ const entry = parcelEdition(config.id,seed);
  if (!entry || config.variant !== 6) return plan;
  const rest = plan.route.slice();
  for (const lane of entry.opening) {

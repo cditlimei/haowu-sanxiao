@@ -6,7 +6,7 @@ import {toastIngredient,findToastOrder} from '../toast-orders.mjs';
 import {shelfSide} from '../balance-shelf.mjs';
 import {fourteenthHundredDeal} from '../fourteenth-hundred.mjs';
 import {thirteenthHundredDeal} from '../thirteenth-hundred.mjs';
-import {authoredRecovery} from './recovery-layouts.mjs?rev=pace7600';
+import {authoredRecovery} from './recovery-layouts.mjs?rev=pace7700';
 import {recoveryDeals} from './recovery-deals.mjs?rev=recoveryReconcile';
 import {cadenceVariation} from '../cadence-variation.mjs?rev=lateRhythm';
 import {twelfthHundredDeal} from '../twelfth-hundred.mjs';
@@ -28,7 +28,7 @@ import {secondHundredDeal,marketStage} from '../second-hundred.mjs';
 import {stageByLane,relayStage} from '../stage-relay.mjs';
 import {firstHundredDeal,picnic} from '../front-century.mjs';
 import {closedStallLane} from '../two-stall.mjs';
-import {withParcelPlan} from '../parcel-orders.mjs?rev=seal15946';
+import {withParcelPlan} from '../parcel-orders.mjs?rev=pace7700';
 import {curveOffset} from './curve-offsets.mjs?rev=opening25';
 import {LEVELS} from '../../data/levels.mjs';
 import {challengeDeals} from './challenge-deals.mjs';
@@ -2753,7 +2753,7 @@ export function design(config,...options){
   plan={...plan,...(stallGates?{stallGates}:{}),...(edgeSafe?{edgeSafe:true}:{}),piles:piles.map(pile=>[...pile]),route:[...route]};
  }else if(revision)plan=reshapeRegularRecovery(plan,config.seed+revision.offset);
  // Runtime selects gates by the exact versioned seed, the editor opens the current deal.
- return options.length?plan:withParcelPlan(config,plan);
+ return options.length?plan:withParcelPlan(config,plan,revision?.seed);
 }
 function baseDesign(config,tuned=true,useSample=true,useCadence=true,useOpening=true,useLate=true,originalTransition=false,useCurve=true,useTwoGoalOpening=true){
  const prior=previousDeal(config,tuned,useSample,useCadence,useOpening,useLate,originalTransition);

@@ -211,6 +211,12 @@ function render(id,record,group){
   const image=node('img');image.alt='茶点接单的暂存、上桌和下一关茶歇实跑';image.loading='lazy';image.src='shots/play/1600-tea-770784f14712.jpg';image.style.cssText='display:block;width:100%;height:auto';
   const link=node('a');link.href=image.src;link.append(image);info.append(link);
  }
+
+ if(id===1700&&r.main&&r.technique==='翻面玩具架'){
+  section(info,'左架和右架实跑',node('p','320 × 640 和 390 × 844 的手机尺寸均已从第1699关连续点到第1702关。第1700关左架36次、右架33次无道具通关，最高占5格。第1701关18次收齐、最高占2格。'));
+  const image=node('img');image.alt='翻左架和翻右架的手机实跑';image.loading='lazy';image.src='shots/play/1700-rack-3bb1fa034631.jpg';image.style.cssText='display:block;width:100%;height:auto';
+  const link=node('a');link.href=image.src;link.append(image);info.append(link);
+ }
  if(id===1500&&r.main&&r.technique==='双色吐司铺'){
   section(info,'两种先手',node('p','可以先出番茄蛋，也可以先出牛油果蛋。两条无道具实跑路线各点38次，最高占5格。'));
   const image=node('img');image.alt='双色吐司先手实跑与第1501关';image.loading='lazy';image.src='shots/play/1500-toast-61785b42763d.jpg';image.style.cssText='display:block;width:100%;height:auto';
@@ -307,7 +313,7 @@ function render(id,record,group){
  const opening=button('看开局图',()=>{const link=fig.querySelector('button')??fig.querySelector('a');if(link){link.focus({preventScroll:true});fig.scrollIntoView({block:'start'});}});
  opening.hidden=!r.main;
  nav.insertBefore(opening,prev);
- if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url=r.juice?'shots/play/569-flavors-2df3614bf0d9.png':bowling?'shots/play/1000-bowling-cb1a72e529df.png':'shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+(r.juice||[1399,1400,1401,1499,1500,1501,1599,1600,1601,1602].includes(id)?'milestone-matches-v1':version);
+ if(r.main){const file=id+'-'+r.v+'-'+r.seed+'.webp';const url=r.juice?'shots/play/569-flavors-2df3614bf0d9.png':bowling?'shots/play/1000-bowling-cb1a72e529df.png':'shots/'+rev+'/'+Math.floor((id-1)/200)+'/'+file+'?v='+(r.juice||[1399,1400,1401,1499,1500,1501,1599,1600,1601,1602,1699,1700,1701,1702].includes(id)?'milestone-matches-v1':version);
  const a=node('a');a.href=url;a.setAttribute('aria-label','查看第 '+id+' 关开局原图');const img=node('img');img.width=390;img.height=844;img.alt='第 '+id+' 关手机开局实跑图';a.append(img);const cap=node('figcaption','开局实跑');
  img.onload=()=>{img.width=img.naturalWidth;img.height=img.naturalHeight;cap.textContent='开局实跑 · '+img.naturalWidth+' × '+img.naturalHeight;const proof=group.mobileProof;if(proof&&proof.seed===r.seed)cap.textContent+=' · 无道具通关 '+proof.moves+' 次点选，最高占 '+proof.peak+' 格';};retryOpeningImage(img,cap,url);fig.append(a,cap);img.src=url;
  if(r.market==='choice'){
@@ -350,8 +356,8 @@ function render(id,record,group){
  if(r.wins!==null)detail.append(node('p','固定策略模拟通关 '+r.wins+' / 32 次。'));
  const tools=[['hint','吸尘器',3],['undo','撤回',5],['shuffle','重排',7],['freeze','冰冻',9]].map(([k,n,l])=>n+' '+(id<l?'未解锁':(r.boost[k]??0)+' 次'));if(r.boost.star)tools.push('连消星 '+r.boost.star+' 次，先消 '+r.star+' 组');detail.append(node('p',bowling?'本关使用投球开道；每消两组再得一球。':tools.join(' · ')),node('p','种子 '+r.seed));more('难度指标与道具',detail);
  if(r.piles.length){const ol=node('ol');for(const p of r.piles)ol.append(node('li',p.map(name).join(' → ')));more('逐堆物件（从底到顶）',ol)}
- const route=node('p',r.route.join(' → '));route.className='route';more(bowling?'无道具解（投球方向与取物位置）':r.juice?'先榨橙汁 · 无道具点选顺序':r.technique==='双色吐司铺'?'番茄蛋先上桌 · 无道具解（堆号）':r.technique==='双仓配货'?'爱心先成组 · 无道具解（堆号）':r.technique==='双路理货'?'先收齐粉纹球瓶 · 无道具解（堆号）':r.piles.length?'无道具解（堆号）':'无道具解（实例编号）',route);
- if(r.alternateRoute){const alt=node('p',r.alternateRoute.join(' → '));alt.className='route';more(r.juice?'先榨草莓汁 · 无道具点选顺序':r.technique==='茶点接单'?'先暂存后单 · 无道具解（堆号）':r.technique==='双色吐司铺'?'牛油果蛋先上桌 · 无道具解（堆号）':r.technique==='双仓配货'?'金星先成组 · 无道具解（堆号）':r.technique==='双路理货'?'先收齐黄礼盒 · 无道具解（堆号）':r.technique==='鼓沙合奏'?'沙锤领奏的无道具解（堆号）':r.technique==='礼物包装台'?'先开绿盒的无道具解（堆号）':r.technique==='街角早餐铺'?'换一排先出餐的无道具解':r.technique==='双面录音带'?'晚翻面无道具解（堆号）':'先开另一包的无道具解（堆号）',alt)}
+ const route=node('p',r.route.join(' → '));route.className='route';more(bowling?'无道具解（投球方向与取物位置）':r.juice?'先榨橙汁 · 无道具点选顺序':r.technique==='翻面玩具架'?'翻左架 · 无道具解（堆号）':r.technique==='双色吐司铺'?'番茄蛋先上桌 · 无道具解（堆号）':r.technique==='双仓配货'?'爱心先成组 · 无道具解（堆号）':r.technique==='双路理货'?'先收齐粉纹球瓶 · 无道具解（堆号）':r.piles.length?'无道具解（堆号）':'无道具解（实例编号）',route);
+ if(r.alternateRoute){const alt=node('p',r.alternateRoute.join(' → '));alt.className='route';more(r.juice?'先榨草莓汁 · 无道具点选顺序':r.technique==='翻面玩具架'?'翻右架 · 无道具解（堆号）':r.technique==='茶点接单'?'先暂存后单 · 无道具解（堆号）':r.technique==='双色吐司铺'?'牛油果蛋先上桌 · 无道具解（堆号）':r.technique==='双仓配货'?'金星先成组 · 无道具解（堆号）':r.technique==='双路理货'?'先收齐黄礼盒 · 无道具解（堆号）':r.technique==='鼓沙合奏'?'沙锤领奏的无道具解（堆号）':r.technique==='礼物包装台'?'先开绿盒的无道具解（堆号）':r.technique==='街角早餐铺'?'换一排先出餐的无道具解':r.technique==='双面录音带'?'晚翻面无道具解（堆号）':'先开另一包的无道具解（堆号）',alt)}
  card.hidden=false;document.title='第 '+id+' 关 · 好物三消逐关手册';
 }
 async function load(){
@@ -359,7 +365,7 @@ async function load(){
  if(!/^\d+$/.test(raw)||id<1||id>max){statusNode.textContent='请输入 1 至 '+max+' 之间的关号。';return}
  statusNode.textContent='正在读取第 '+id+' 关…';
  try{const index=Math.floor((id-1)/blockSize);let chunk=cache.get(index);
- if(!chunk){const res=await fetch('data/'+([79,80].includes(index)?'a09f0c96992d-ec0aeba9ec-b6ffb6be9e':[74,75].includes(index)?'a09f0c96992d-ec0aeba9ec-87f61910d2':[69,70].includes(index)?'a09f0c96992d-ec0aeba9ec-4a7729751e':version)+'/'+index+'.json');if(res.status===404&&token===sequence){
+ if(!chunk){const res=await fetch('data/'+([84,85].includes(index)?'a09f0c96992d-ec0aeba9ec-fac1d5abbb':[79,80].includes(index)?'a09f0c96992d-ec0aeba9ec-b6ffb6be9e':[74,75].includes(index)?'a09f0c96992d-ec0aeba9ec-87f61910d2':[69,70].includes(index)?'a09f0c96992d-ec0aeba9ec-4a7729751e':version)+'/'+index+'.json');if(res.status===404&&token===sequence){
    const fresh=new URL(location.href);
    if(fresh.searchParams.get('refresh')!==version){fresh.searchParams.set('refresh',version);location.replace(fresh.href);return}
   }

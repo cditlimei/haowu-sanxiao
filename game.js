@@ -1,3 +1,4 @@
+import {turnRack} from './assets/flip-rack.mjs';
 import {currentTeaOrder} from './assets/tea-queue.mjs';
 import {toastRecipes,toastServings} from './assets/toast-orders.mjs';
 import {fullShelfSide,shelfProgress} from './assets/balance-shelf.mjs';
@@ -9,7 +10,7 @@ import {marketStallReceipt,showMarketStall} from './assets/market-stall.mjs';
 import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {stageForState} from './assets/stage-relay.mjs';
-import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=teaQueue1600c';
+import {campaignConfig,createCampaignState} from './assets/campaign-level.mjs?rev=flipRack1700c';
 import {marketBasketView} from './assets/market-basket-view.mjs?rev=ticket1';
 import {finishedDrink,pressPreview} from './assets/fruit-press.mjs?rev=juiceFlavor569';
 import {juiceStandView} from './assets/juice-stand-view.mjs?rev=juiceFlavor569';
@@ -17,7 +18,7 @@ import {juiceCharges,pourJuice,recipes} from './assets/juice-stand.mjs?rev=juice
 import {campaignParcelModes} from './assets/parcel-orders.mjs?rev=parcelSearch';
 import {parcelView} from './assets/parcel-view.mjs?rev=ringTap';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {availableHeads,breakfastBoard,tapeFlipped} from './assets/stack-order.mjs?rev=rotating800a';
+import {availableHeads,breakfastBoard,tapeFlipped,stackOrder} from './assets/stack-order.mjs?rev=flipRack1700c';
 import {variantLooks,variantAppearances} from './assets/real-surfaces/variant-looks.mjs';
 import {prepareIndividualAtlas,releaseIndividualAtlases} from './assets/real-surfaces/individual-finish.mjs';
 import {prepareSurfaces,photographedAsset,realFinish} from './assets/real-surfaces/materials.mjs';
@@ -27,7 +28,7 @@ import {detailEssentialsKind,makeDetailEssentials} from './assets/glazed-objects
 import {denseRebuildKind,counterRebuildKind,familyRebuildKind,playroomRebuildKind,makePlayroomRebuild} from './assets/glazed-objects/playroom-rebuild.mjs';
 import {kitchenRebuildKind,makeKitchenRebuild} from './assets/glazed-objects/kitchen-rebuild.mjs';
 import {createTrayMatchFeedback} from './assets/tray-match-feedback.mjs?rev=toast1500';
-import {captureRound,restoreRound} from './round-save.mjs?rev=toast1500';
+import {captureRound,restoreRound} from './round-save.mjs?rev=flipRack1700c';
 import {renderTools} from './lime-tools.mjs';
 import {referenceTableLayout,referenceVisuals} from './assets/glazed-objects/reference-visuals.mjs';
 import {sportRebuildKind,makeSportRebuild} from './assets/glazed-objects/sport-rebuild.mjs';
@@ -38,12 +39,12 @@ import {prepareHouseholdAssets,householdAssetStatus,householdAssetTag,householdA
 import {createCollisionPile} from './pile-collision.mjs';
 import {createPileInstances} from './instance-pile.mjs?rev=retain-batches1';
 import {tripoAssetStatus} from './tripo-assets.mjs';
-import {buildPile,settlePile} from './pile-geometry.mjs?rev=balance1400a';
+import {buildPile,settlePile} from './pile-geometry.mjs?rev=flipRack1700c';
 import {preparePileProfile,profileFor} from './pile-profiles.mjs';
 import {make,referenceTexturesReady,releaseReferenceTextures,hasSolidModel} from './models.mjs';
 import {LEVELS,ITEMS,nextLevelId,getLevelVariants,sequenceAssetLevel} from './data/levels.mjs';
 import * as THREE from './node_modules/three/build/three.module.js';
-import {createState,pick,blockedTeaPick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=teaQueue1600c';
+import {createState,pick,blockedTeaPick,undo,vacuum,clearStarStack,ringJuiceBell,tick,resolvedSets,settledGoalRemaining} from './rules.mjs?rev=flipRack1700c';
 import {hasSewnVolleyball,hasMantelClock,hasRotaryTelephone,hasArcadeCabinet,hasCampingMatchbox,solidItemSphereRadius,solidItemDisplayName,solidItemTexturesReady,localizedObjectName} from './solid-items.mjs';
 renderTools();
 let renderDirty=true;
@@ -800,12 +801,12 @@ function layout(){
  if(usesPileLayout()){
   const flipped=tapeFlipped(state.config.layout,state.collected);
   const counterDesign=state.config.layout?.juiceStand?.counterDesign;
-  const key=state.level+':'+state.config.variant+':'+shuffleCount+':'+flipped+(counterDesign?':counter':'');
+  const key=state.level+':'+state.config.variant+':'+shuffleCount+':'+flipped+(counterDesign?':counter':'')+(state.config.layout?.flipRack?':rack'+state.rackSide:'');
   if(pileKey!==key){
    const opening=createState(state.level,state.config.variant,state.config).items;
    const geometryConfig=pileConfig();
    const profile=profileFor(geometryConfig,usesLimeReference())?.resolve(geometryConfig,shuffleCount);
-   pile=buildPile(opening,geometryConfig,shuffleCount,{solid:true,tapeFlipped:flipped,foregroundGoals:usesLimeReference(),studio:state.level!==719},profile);
+   pile=buildPile(opening,geometryConfig,shuffleCount,{solid:true,tapeFlipped:flipped,rackSide:state.rackSide,foregroundGoals:usesLimeReference(),studio:state.level!==719},profile);
    if(state.config.vinyl){
     for(const {id,type} of opening){
      const pose=pile.positions.get(id);
@@ -1304,6 +1305,58 @@ function voiceFeedback(type,phrase){
   (phrase??[type]).forEach((note,i)=>drumBeat(audio,note===state.config.layout.duet[0],audio.currentTime+i*.15));
  }catch{}
 }
+function updateFlipRack(){
+ const panel=$('flip-rack'),layout=state.config.layout;
+ panel.hidden=!layout?.flipRack;
+ $('rack-divider').hidden=panel.hidden;
+ if(panel.hidden)return;
+ const hint=state.rackSide===null?'看底层预览，选一侧翻面。整局只翻一次。':(state.rackSide===0?'左架':'右架')+'已翻，原先藏在底部的物件到了上面。';
+ panel.firstElementChild.textContent=hint;
+ const fans=stackOrder(layout,shuffleCount,false,state.rackSide),pieces=new Map(state.items.map(item=>[item.id,item]));
+ const sideHeads=[[],[]],turnable=[false,false];
+ const shortNames={'游戏手柄':'手柄','掌上游戏机':'掌机','玩具卡车':'卡车','玩具士兵':'士兵','蓝色电视':'电视','玉米罐头':'玉米罐','番茄罐头':'番茄罐','青柠罐头':'青柠罐','玉米卷饼':'卷饼'};
+ for(const [lane,fan] of fans.entries()){
+  const stock=fan.filter(id=>pieces.has(id));
+  if(stock.length>1){
+   turnable[lane%2]=true;
+   sideHeads[lane%2].push(pieces.get(stock[0]).type);
+  }
+ }
+ for(const [side,button] of Array.from(panel.lastElementChild.children).entries()){
+  const sideName=side===0?'左架':'右架',label=button.firstElementChild,images=button.lastElementChild;
+  button.disabled=state.rackSide!==null||!turnable[side];
+  button.dataset.turned=String(state.rackSide===side);
+  label.textContent=state.rackSide===side?sideName+'已翻':state.rackSide===null?'翻'+sideName:sideName+'保持原样';
+  const types=state.rackSide===null?sideHeads[side]:[];
+  const key=types.join(',');
+  if(images.dataset.types!==key){
+   images.dataset.types=key;
+   images.replaceChildren(...types.map(type=>{
+    const entry=document.createElement('span'),img=new Image();
+    updateItemImage(img,type);
+    img.alt=boardItemName(type);
+    const name=document.createElement('small');name.textContent=shortNames[img.alt]??img.alt;
+    entry.append(img,name);return entry;
+   }));
+  }
+  button.setAttribute('aria-label',types.length?label.textContent+'，底层有'+types.map(boardItemName).join('、'):label.textContent);
+ }
+}
+for(const [side,button] of Array.from($('flip-rack').lastElementChild.children).entries()){
+ button.onclick=()=>{
+  if(!turnRack(state,side))return;
+  cancelFlights();
+  starArmed=false;
+  layout();pileInstances.rebuild(groups.values());renderDirty=true;
+  if(!reduceMotion.matches)$('rack-divider').children[side].animate([
+   {opacity:0,transform:'scaleX(.86)'},{opacity:1,offset:.38,transform:'scaleX(1)'},
+   {opacity:0,transform:'scaleX(1)'},
+  ],{duration:540,easing:'ease-out'});
+  beep(true);toast('玩具架已翻面，看看原来的底层','玩具架已翻');
+  update();
+  saveRound();
+ };
+}
 function updateTeaQueue(){
  const panel=$('tea-queue'),orders=state.config.layout?.teaQueue;
  panel.hidden=!orders;
@@ -1455,6 +1508,7 @@ function update(){
   $('level').replaceChildren(levelNumber,title);
  }else if(state.config.layout?.juiceStand)$('level').textContent='第569关 · 鲜榨果汁摊';
  if(state.config.layout?.stocktake)$('level').textContent='第1300关 · 双路理货';
+ if(state.config.layout?.flipRack)$('level').textContent='第1700关 · 翻面玩具架';
  if(state.config.layout?.teaQueue)$('level').textContent='第1600关 · 茶点接单';
  if(state.config.layout?.toastOrders)$('level').textContent='第1500关 · 双色吐司铺';
  if(state.config.layout?.balanceShelf)$('level').textContent='第1400关 · 双仓配货';
@@ -1467,6 +1521,7 @@ function update(){
  updateBalanceShelf();
  updateToastOrders();
  updateTeaQueue();
+ updateFlipRack();
  marketBaskets.refresh(state,groups);
  juiceStand.refresh(state,groups);
  juiceBell.refresh(state);
@@ -2093,6 +2148,7 @@ const openingTips=new Map([
  [15013,{seed:2061270736,text:'先收吐司，再找露出的煎蛋'}],
 ]);
 function showLevelTip(){
+ if(state.config.layout?.flipRack){$('toast').style.opacity=0;return;}
  if(state.config.layout?.teaQueue){toast('先收亮着的茶点，后面的单可先留两件','先做亮着的单');return;}
  if(state.config.layout?.toastOrders){toast('拿一片吐司和一个煎蛋，再配番茄或牛油果','按菜单各拿一件');return;}
  if(state.config.layout?.balanceShelf){toast('按货签的左右数量取物，两单任选先做','按货签配货');return;}
@@ -2275,6 +2331,7 @@ function showResult(firstClear=false){
   const fair=state.config.layout?.stageRelay;
   $('modal-title').textContent=state.config.layout?.breakfast?'早餐出齐啦！':state.config.layout?.balloons?'游园好物收齐啦！':state.config.layout?.shelfKeys?'礼物包好啦！':state.config.layout?.tapeTrigger!==undefined?'双面录制完成！':state.config.layout?.ballKit?'全能赛夺冠！':fair?'庙会圆满！':picnic?'野餐盒集齐！':'好物收齐！';
   $('modal-text').textContent=state.config.layout?.breakfast?'五百关达成 · 三份早餐已上桌':state.config.layout?.balloons?'七百关达成 · 气球游园会圆满收场':state.config.layout?.shelfKeys?'六百关达成 · 礼物打包完毕':state.config.layout?.tapeTrigger!==undefined?'四百关达成 · A、B 两面收录完成':state.config.layout?.ballKit?'三百关达成 · 三组配球全部完成':fair?'二百关达成 · 两台好物收齐':picnic?'百关达成 · 三道封签全开':'第 '+level+' 关完成';
+  if(state.config.layout?.flipRack){$('modal-title').textContent='玩具架收好啦！';$('modal-text').textContent='魔方、玩具士兵和相机全部归位';}
   if(state.config.layout?.teaQueue){$('modal-title').textContent='四单茶点都上桌了！';$('modal-text').textContent='茶杯、纸杯蛋糕、华夫饼、茶杯，依次送齐';}
   if(state.config.layout?.toastOrders){$('modal-title').textContent='四份吐司上桌！';$('modal-text').textContent='番茄蛋与牛油果蛋吐司各两份';}
   if(state.config.layout?.balanceShelf){$('modal-title').textContent='双仓配齐！';$('modal-text').textContent='第 1400 关 · 两边货单全部送达';}

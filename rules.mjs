@@ -9,7 +9,7 @@ import {hasAnchorPair} from './assets/balloon-wind.mjs';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {kitMembers} from './assets/ball-kit.mjs';
 import {relayItems} from './assets/stage-relay.mjs';
-import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=rotating800a';
+import {availableHeads,breakfastBoard} from './assets/stack-order.mjs?rev=flipRack1700c';
 import {getLevel,ITEMS} from './data/levels.mjs';
 import {closedParcels,sealedIds} from './assets/parcel-orders.mjs?rev=marketPilot1';
 function windStalled(s){return s.config.layout?.balloons&&availableHeads(s).size===0;}
@@ -20,7 +20,7 @@ export function createState(level=1,variant,config=getLevel(level,variant)){
  const items=config.inventory.flatMap(({type,count})=>
   Array.from({length:count-carried.filter(t=>t===type).length},()=>({id:id++,type})));
  const tray=carried.map(type=>({id:id++,type}));
- return {level,config,items,tray,...(config.layout?.juiceStand?{juicePours:[],juiceBellUsed:false,juiceBellGroups:0}:{}),collected:Array(ITEMS.length).fill(0),goals:config.goals.map(g=>({...g})),status:'ready',remaining:config.seconds,frozen:0,uses:{...config.boosters},last:null};
+ return {level,config,items,tray,...(config.layout?.flipRack?{rackSide:null}:{}),...(config.layout?.juiceStand?{juicePours:[],juiceBellUsed:false,juiceBellGroups:0}:{}),collected:Array(ITEMS.length).fill(0),goals:config.goals.map(g=>({...g})),status:'ready',remaining:config.seconds,frozen:0,uses:{...config.boosters},last:null};
 }
 export function settledGoalRemaining(s,type){
  const goal=s.goals.find(goal=>goal.type===type);

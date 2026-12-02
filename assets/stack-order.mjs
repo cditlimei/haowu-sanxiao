@@ -7,8 +7,10 @@ import {sealedIds} from './parcel-orders.mjs?rev=marketPilot1';
 export function tapeFlipped(layout,collected){
  return layout?.tapeTrigger!==undefined&&collected[layout.tapeTrigger]>=3;
 }
-export function stackOrder(layout,shuffle,flipped=false){
- return (Boolean(shuffle%2&&!layout.juiceStand&&!layout.parcels&&!layout.market?.baskets.length)!==flipped)?layout.fans.map(fan=>[...fan].reverse()):layout.fans;
+export function stackOrder(layout,shuffle,flipped=false,rackSide=null){
+ const reversed=Boolean(shuffle%2&&!layout.juiceStand&&!layout.parcels&&!layout.market?.baskets.length)!==flipped;
+ if(layout.flipRack&&rackSide!==null)return layout.fans.map((fan,lane)=>reversed!==(lane%2===rackSide)?[...fan].reverse():fan);
+ return reversed?layout.fans.map(fan=>[...fan].reverse()):layout.fans;
 }
 export function breakfastBoard(state){
  const layout=state.config.layout,byId=new Map(state.items.map(item=>[item.id,item]));
@@ -29,7 +31,7 @@ export function availableHeads(state){
  const ids=new Set(state.items.map(item=>item.id));
  const sealed=layout.parcels||layout.market?.baskets.length?sealedIds(state):null;
  const stage=layout.stageRelay?stageForState(state):null;
- const heads=new Set(stackOrder(layout,state.config.boosters.shuffle-state.uses.shuffle,tapeFlipped(layout,state.collected))
+ const heads=new Set(stackOrder(layout,state.config.boosters.shuffle-state.uses.shuffle,tapeFlipped(layout,state.collected),state.rackSide)
   .map((fan,i)=>stage===null||stageByLane[i]===stage?fan.findLast(id=>ids.has(id)):undefined).filter(id=>id!==undefined&&!sealed?.has(id)));
  if(layout.carousel){const cover=coveredBoard(state);if(cover)heads.delete(cover.head);}
  if(layout.juiceStand)for(const tray of closedJuiceTrays(state))for(const id of tray.ids)heads.delete(id);

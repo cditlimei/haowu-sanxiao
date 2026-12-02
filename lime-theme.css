@@ -1423,3 +1423,20 @@ body.game-shell { gap: 0; }
 #tea-queue li img { width: 25px; height: 25px; object-fit: contain; }
 #tea-queue li strong { line-height: 1.15; }
 #tea-queue li b { font-weight: 600; font-size: 10px; }
+
+#flip-rack:not([hidden]) { display:grid; gap:4px; padding:2px 0 4px; text-align:center; }
+#flip-rack p { margin:0; color:#60472d; font-size:12px; }
+#flip-rack > div { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+#flip-rack button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:42px; margin:0;
+ padding:3px 6px; border:1px solid #b59a68; border-radius:8px; color:#583a16; background:linear-gradient(#fff0cb,#f0dba9); font:inherit; font-size:12px; }
+#flip-rack button strong { white-space:nowrap; }
+#flip-rack button > span { display:flex; gap:2px; min-width:0; }
+#flip-rack button > span > span { display:grid; justify-items:center; gap:1px; }
+#flip-rack button img { width:clamp(21px,7.4vw,32px); height:22px; object-fit:contain; transform:scale(1.25); }
+#flip-rack button small { color:#66502c; font-size:9px; line-height:1.1; white-space:nowrap; }
+#flip-rack button:disabled { opacity:1; border-color:#cfc4ae; color:#756957; background:#eee8d6; }
+#flip-rack button[data-turned="true"] { color:#364a22; background:#e0ebcb; border-color:#9caf80; }
+#rack-divider:not([hidden]) { position:absolute; inset:5% 4% 4%; pointer-events:none; display:grid; grid-template-columns:1fr 1fr; }
+#rack-divider::before { position:absolute; content:''; top:1%; bottom:1%; left:50%; width:2px; border-radius:2px;
+ background:linear-gradient(transparent,#81894977 12%,#81894977 88%,transparent); box-shadow:1px 0 1px #ffffd398; }
+#rack-divider i { border-radius:20px; opacity:0; box-shadow:inset 0 0 19px #ffed97; }

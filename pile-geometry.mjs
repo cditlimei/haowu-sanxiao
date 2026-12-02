@@ -1,5 +1,5 @@
 import {leftShelfLanes} from './assets/balance-shelf.mjs';
-import {stackOrder} from './assets/stack-order.mjs?rev=rotating800a';
+import {stackOrder} from './assets/stack-order.mjs?rev=flipRack1700c';
 
 // The envelope comes from the reference image; per-object positions remain an approximation.
 export function random(seed){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
@@ -8,19 +8,24 @@ export function buildPile(items,config,shuffle=0,presentation={},profile=null){
  const width=10,height=width/aspect,[left,top,right,bottom]=layout.bounds;
  const x0=(left-.5)*width,x1=(right-.5)*width,y0=(.5-bottom)*height,y1=(.5-top)*height;
  if(layout.chainStacks){
-  const positions=new Map(),slots=[0,5,1,2,3,4];
+  const positions=new Map(),slots=layout.flipRack?[0,1,2,3,4,5]:[0,5,1,2,3,4];
   if(shuffle&&layout.breakfast){
    // Move both lanes of each physical row together so partners stay neighbours.
    const rows=[0,1,2];
    for(let i=2;i>0;i--){const j=Math.floor(rand()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]];}
    for(let lane=0;lane<slots.length;lane++){const slot=slots[lane];slots[lane]=2*rows[Math.floor(slot/2)]+slot%2;}
+  }else if(shuffle&&layout.flipRack){
+   for(const side of [0,1])for(let row=2;row>0;row--){
+    const a=row*2+side,b=Math.floor(rand()*(row+1))*2+side;
+    [slots[a],slots[b]]=[slots[b],slots[a]];
+   }
   }else if(shuffle&&(layout.stageRelay||layout.juiceStand||layout.balanceShelf)){
    // Keep each stage on its labelled side when the rearrange booster is used.
    for(const column of [leftShelfLanes,[1,2,4]])for(let i=column.length-1;i>0;i--){
     const a=column[i],b=column[Math.floor(rand()*(i+1))];[slots[a],slots[b]]=[slots[b],slots[a]];
    }
   }else if(shuffle&&!layout.carousel)for(let i=slots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}
-  const fans=stackOrder(layout,shuffle,presentation.tapeFlipped);
+  const fans=stackOrder(layout,shuffle,presentation.tapeFlipped,presentation.rackSide);
   if(layout.juiceStand?.counterDesign){
    const rows=[.15,.50,.82];
    fans.forEach((ids,lane)=>{

@@ -3,7 +3,7 @@ import {phraseMembers} from './assets/ninth-hundred.mjs';
 import {recipes} from './assets/juice-stand.mjs?rev=fresh569c';
 import {shelfCapacity} from './assets/gift-shelf.mjs';
 import {counterRows} from './assets/breakfast-counter.mjs';
-import {createState} from './rules.mjs?rev=music900a';
+import {createState} from './rules.mjs?rev=flipRack1700c';
 import {typeId} from './data/levels.mjs';
 
 const legacyRoundItems={
@@ -102,6 +102,7 @@ export function captureRound(state,boardOrder){
   if(count)collected.set(type,count);
  }
  return {
+  ...(state.config.layout?.flipRack?{rackSide:state.rackSide}:{}),
   ...(state.config.layout?.parcels?{parcelEdition:1}:{}),
   ...(state.config.layout?.juiceStand?{juicePours:[...state.juicePours],juiceBellUsed:state.juiceBellUsed,juiceBellGroups:state.juiceBellGroups}:{}),
   ...(state.juiceStrokes?{juiceStrokes:{...state.juiceStrokes}}:{}),
@@ -182,6 +183,10 @@ export function restoreRound(saved,level,variant,makeState=createState){
  }
  if(saved.frozen>10*(config.boosters.freeze-state.uses.freeze))return null;
 
+ if(config.layout?.flipRack){
+  if(![null,0,1].includes(saved.rackSide))return null;
+  state.rackSide=saved.rackSide;
+ }
  const onBoard=new Set(saved.boardOrder);
  if(config.layout?.juiceStand){
   const {orangeType,trays}=config.layout.juiceStand,pours=saved.juicePours;
